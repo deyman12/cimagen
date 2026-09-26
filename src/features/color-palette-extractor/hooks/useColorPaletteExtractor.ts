@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildPaletteCssVariables,
   buildPaletteHexList,
@@ -81,12 +81,8 @@ export default function useColorPaletteExtractor() {
   });
   const sampledPixelsRef = useRef<SampledPixel[]>([]);
 
-  useEffect(() => {
-    workerRef.current = createPaletteWorker();
-
-    workerRef.current.onmessage = (
-      event: MessageEvent<PaletteWorkerResponse>,
-    ) => {
+  const handleWorkerMessage = useCallback(
+    (event: MessageEvent<PaletteWorkerResponse>) => {
       const data = event.data;
 
       if (data.id !== requestIdRef.current) {
@@ -106,12 +102,37 @@ export default function useColorPaletteExtractor() {
       }
 
       setIsProcessing(false);
-    };
+    },
+    [],
+  );
+
+  // SEC-010: a crashed worker used to leave `isProcessing` stuck forever because
+  // `onerror` was never wired. Reject the in-flight request and drop the worker;
+  // the next request rebuilds it via ensureWorker().
+  const ensureWorker = useCallback((): Worker => {
+    if (!workerRef.current) {
+      const worker = createPaletteWorker();
+      worker.onmessage = handleWorkerMessage;
+      worker.onerror = (event: ErrorEvent) => {
+        setError(event.message || "Palette worker crashed.");
+        setRawResult(null);
+        setIsProcessing(false);
+        worker.terminate();
+        workerRef.current = null;
+      };
+      workerRef.current = worker;
+    }
+    return workerRef.current;
+  }, [handleWorkerMessage]);
+
+  useEffect(() => {
+    ensureWorker();
 
     return () => {
       workerRef.current?.terminate();
+      workerRef.current = null;
     };
-  }, []);
+  }, [ensureWorker]);
 
   useEffect(() => {
     if (!imageSrc || !workerRef.current) {
@@ -133,7 +154,7 @@ export default function useColorPaletteExtractor() {
           pixels,
           colorCount: settings.colorCount,
         } satisfies PaletteWorkerRequest;
-        workerRef.current?.postMessage(request);
+        ensureWorker().postMessage(request);
       })
       .catch((processingError: unknown) => {
         console.error(processingError);
@@ -145,7 +166,7 @@ export default function useColorPaletteExtractor() {
             : "Failed to extract palette.",
         );
       });
-  }, [imageSrc, settings.colorCount, settings.sampleLimit]);
+  }, [imageSrc, settings.colorCount, settings.sampleLimit, ensureWorker]);
 
   const result = useMemo<PaletteResult | null>(() => {
     if (!rawResult) {
