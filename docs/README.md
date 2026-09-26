@@ -9,6 +9,7 @@ deployed to GitHub Pages.
 | [architecture.md](architecture.md) | Application structure, feature-slice layout, shared contracts, worker model |
 | [development.md](development.md) | Local setup, scripts, quality gates, adding a new tool |
 | [deployment.md](deployment.md) | Build pipeline, GitHub Pages workflow, SEO prerendering |
+| [testing.md](testing.md) | Playwright browser suite: running it, fixtures, selector policy, coverage limits |
 | [offline.md](offline.md) | What "offline" actually means today, per-tool network needs |
 | [contributing.md](contributing.md) | Commit conventions, review expectations, change discipline |
 | [release-process.md](release-process.md) | Semantic versioning, tags, changelog and release rules |

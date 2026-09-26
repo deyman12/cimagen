@@ -13,9 +13,12 @@
 | `npm run dev:force` | Dev server with dependency re-optimization |
 | `npm run build` | `vite build` + `node scripts/generateSEO.js` (prerendered per-route HTML stubs) |
 | `npm run preview` | Serve the production `dist/` locally |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | `eslint src` |
+| `npm run typecheck` | `tsc --noEmit` for `src` and `tsc --noEmit -p tests` |
+| `npm run lint` | `eslint src tests` |
 | `npm run generate-seo` | Rerun the prerender script alone |
+| `npm test` | Playwright browser suite (runs `npm run build` first via `pretest`) |
+| `npm run test:headed` | Suite with a visible browser |
+| `npm run test:ui` | Suite in Playwright UI mode |
 
 The dev server serves the app under the `/cimagen/` base path configured in
 `vite.config.js` (same as production GitHub Pages).
@@ -25,13 +28,15 @@ The dev server serves the app under the `/cimagen/` base path configured in
 Every change should leave these passing, as they do on `main`:
 
 ```bash
-npm run typecheck   # 0 errors
+npm run typecheck   # 0 errors (src + tests projects)
 npm run build       # exit 0, dist/ with 30 prerendered HTML stubs
 npm run lint        # 0 errors (a baseline of non-blocking warnings exists)
+npm test            # Playwright suite green against the production build
 ```
 
-There is no automated test suite yet; verification is gate-based plus manual
-feature flows (see [contributing.md](contributing.md)).
+The browser suite lives in `tests/` and runs the built app under `vite
+preview` — see [testing.md](testing.md) for what it covers and what it
+deliberately does not.
 
 ## Adding a tool
 

@@ -1,0 +1,124 @@
+# Browser Testing
+
+CimaGen has a Playwright regression suite that runs against the **production
+build**, not the dev server. `npm test` builds `dist/` (via `pretest`), serves
+it with `vite preview` on port 4611 under the real `/cimagen/` base path, and
+drives a browser through it — the same artifact shape GitHub Pages serves.
+
+## Running
+
+| Command | Purpose |
+|---------|---------|
+| `npm test` | Full suite (builds first; ~1 minute) |
+| `npm run test:headed` | Same, with a visible browser window |
+| `npm run test:ui` | Playwright UI mode for authoring/debugging |
+| `npx playwright test --config tests/playwright.config.ts <path>` | A single spec or folder |
+
+Environment:
+
+- `PW_CHANNEL` — browser channel. Default `chrome` (system Chrome, no
+  download). Set `PW_CHANNEL=""` in CI to use Playwright's own Chromium
+  (install it with `npx playwright install chromium`).
+- `CI=1` — disables `reuseExistingServer`, 2 workers, 2 retries.
+
+A detached `vite preview` already on port 4611 is reused locally; otherwise
+the config starts its own (`--strictPort`).
+
+## Layout
+
+```
+tests/
+  playwright.config.ts   # preview server, baseURL, traces, channels
+  tsconfig.json          # checked by `npm run typecheck`
+  fixtures/              # deterministic input images + invalid.txt
+  helpers/               # app.ts, upload.ts, downloads.ts, global-setup.ts
+  smoke/                 # every registered route renders
+  tools/                 # critical functional flows (8 specs)
+  security/              # SEC-004 / SEC-005 / SEC-006 regressions
+  workers/               # SEC-010 worker crash -> recovery
+  persistence/           # localStorage history survives reload
+```
+
+`helpers/global-setup.ts` fails fast if the served page is not CimaGen
+(title check) — so a wrong port or stale build cannot produce fake greens.
+
+## Fixtures
+
+`tests/fixtures/` holds committed, byte-stable inputs (no runtime image
+generation, no network fetches for inputs):
+
+| Fixture | Used for |
+|---------|----------|
+| `small-image.png` | generic upload (app-icon, meme, SVG preview, invalid-then-valid) |
+| `text-image.png` | OCR recognition |
+| `face-photo.png` | face-blur — a **real face** photo (face-api models are trained on real faces) |
+| `gps-image.jpg` | SEC-006 — embeds known GPS EXIF (decodes to `40.500000, 12.008333` after DMS rational round-trip) |
+| `invalid.txt` | negative path: rejected with an inline error, UI stays usable |
+
+## Helper contracts
+
+- `uploadImage(page, file, opts?)` — clicks the trigger button and answers the
+  file chooser; falls back to `setInputFiles` on the hidden
+  `input[type="file"]`. The fallback matters: Chrome can reject
+  `input.showPicker()` **asynchronously**, which the app's synchronous
+  try/catch cannot see, leaving the chooser never opened. The chooser wait is
+  capped at 5s so the fallback always runs.
+- `expectDownload(page, action, { extension })` — uses Playwright's download
+  API (never machine-specific download folders), asserts the extension and
+  non-zero size, plus magic bytes for known types (PNG/JPG/WEBP/ZIP/PDF/ICO);
+  text formats (TXT/JSON) are size-checked only.
+- `trackErrors(page)` + `realErrors(errors)` — collects page errors, console
+  errors and HTTP >= 400 responses; `realErrors` filters a known-benign set
+  (favicon 404s, React DevTools notice, ResizeObserver loop, root-path
+  probes). Specs end with `expect(realErrors(errors)).toEqual([])`.
+
+## Selector policy
+
+Preferred order: `getByRole` + name → label → visible text → semantic
+attributes (`title`, `data-*`) → test IDs. Two justified exceptions use
+XPath, because the UI genuinely lacks an association:
+
+- Palette range inputs (`Dominant Colors`, …) have a visual label but no
+  `for`/`aria-labelledby` → located as
+  `following::input[@type='range'][1]` after the label.
+- The CreatorSelect dropdown trigger is a sibling of its label text →
+  `following-sibling::button[1]`.
+
+Closed CreatorSelect dropdowns keep their options in the DOM (opacity-0),
+which trips Playwright strict mode; locate option buttons via
+`[role="listbox"] button` and readout cards via `strong` text instead of
+`getByText` on duplicated strings.
+
+## What is intentionally NOT covered
+
+- **Functional depth**: 8 of 29 tools get end-to-end flows (palette,
+  background-remover, OCR, upscaler, face-blur, app-icon, meme, plus the
+  invalid-input path). The remaining tools get a smoke test only (route
+  renders, no console/HTTP errors). A green suite is **not** full
+  end-to-end coverage.
+- **SEC-004 fragment pastes**: fragments are shell-wrapped **unsanitized** —
+  frozen pre-existing behavior (audits/maintenance/03). The spec covers the
+  full-document path only and must not be broadened unless the product
+  changes.
+- Visual/screenshot regression, cross-browser matrix (Chromium channel only),
+  mobile viewports, performance budgets.
+- No CI workflow is wired to run the suite (structure documented here so a
+  future workflow is mechanical).
+- Watermark tool, BlueArchive logo generator and the art-transformation
+  family beyond their smoke presence.
+
+## Known caveats
+
+- `tests/tools/upscaler.spec.ts` downloads real model weights from jsDelivr
+  (that is the product path under test, not a mock) — it needs network and
+  takes ~40s.
+- `tests/security/sec004-html-sanitization.spec.ts` hooks
+  `Node.prototype.appendChild` before app code runs to snapshot the hidden
+  capture iframe (it is removed immediately after html2canvas reads it). It
+  historically flaked under batch parallelism; a detach-time snapshot safety
+  net plus a diagnostic counter (`__sec004Appends`) are in place. Chrome also
+  logs "Blocked script execution" console **errors** while the sandboxed
+  iframe refuses the embedded `<script>` — that message is the defense
+  working and is filtered in that one spec.
+- Tests must not be skipped to tame flakes; a flaky spec gets diagnostics
+  first (see sec004 above).
