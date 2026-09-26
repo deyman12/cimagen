@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import PokemonCardExportCard from "../components/pokemon-card-creator/PokemonCardExportCard.jsx";
 import PokemonCardLayout from "../components/pokemon-card-creator/PokemonCardLayout.jsx";
 import PokemonCardPreviewCard from "../components/pokemon-card-creator/PokemonCardPreviewCard.jsx";

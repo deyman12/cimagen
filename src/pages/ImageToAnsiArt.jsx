@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import AnsiErrorBanner from "../components/image-to-ansi-art/AnsiErrorBanner.jsx";
 import AnsiExportCard from "../components/image-to-ansi-art/AnsiExportCard.jsx";
 import AnsiPreviewCard from "../components/image-to-ansi-art/AnsiPreviewCard.jsx";

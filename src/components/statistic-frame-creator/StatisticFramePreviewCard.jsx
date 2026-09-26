@@ -1,5 +1,5 @@
 import { ImageIcon, Loader2 } from "lucide-react";
-import CreatorPreviewHeader from "../creator/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
 
 const hiddenInputStyle = {
   position: "absolute",

@@ -1,5 +1,5 @@
 import { Loader2, Type } from "lucide-react";
-import CreatorPreviewHeader from "../creator/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
 
 export default function BlackpinkPreviewCard({
   hasContent,

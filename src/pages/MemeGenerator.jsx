@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import MemeErrorBanner from "../components/meme-generator/MemeErrorBanner.jsx";
 import MemeLayersPanel from "../components/meme-generator/MemeLayersPanel.jsx";
 import MemePageHeader from "../components/meme-generator/MemePageHeader.jsx";

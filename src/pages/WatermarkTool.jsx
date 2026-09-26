@@ -15,13 +15,13 @@ import {
   Type,
   Upload,
 } from "lucide-react";
-import CreatorCheckbox from "../components/creator/CreatorCheckbox.jsx";
-import CreatorSelect from "../components/creator/CreatorSelect.jsx";
-import CreatorUploadDropzone from "../components/creator/CreatorUploadDropzone.jsx";
+import CreatorCheckbox from "../shared/ui/CreatorCheckbox.jsx";
+import CreatorSelect from "../shared/ui/CreatorSelect.jsx";
+import CreatorUploadDropzone from "../shared/ui/CreatorUploadDropzone.jsx";
 import WatermarkImageStrip from "../components/watermark/WatermarkImageStrip.jsx";
 import WatermarkSelectionOverlay from "../components/watermark/WatermarkSelectionOverlay.jsx";
 import WatermarkTemplatePreview from "../components/watermark/WatermarkTemplatePreview.jsx";
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import { downloadBlob, downloadCanvas } from "../shared/lib/exportImage.js";
 import {
   getImageAcceptAttribute,

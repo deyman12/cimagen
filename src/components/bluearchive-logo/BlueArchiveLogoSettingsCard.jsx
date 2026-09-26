@@ -1,4 +1,4 @@
-import CreatorCheckbox from "../creator/CreatorCheckbox.jsx";
+import CreatorCheckbox from "../../shared/ui/CreatorCheckbox.jsx";
 import BlueArchiveLogoPositionControls from "./BlueArchiveLogoPositionControls.jsx";
 
 export default function BlueArchiveLogoSettingsCard({

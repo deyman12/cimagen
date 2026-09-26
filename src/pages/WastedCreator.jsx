@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import useWastedCreator from "../hooks/wasted-creator/useWastedCreator.js";
 import WastedExportCard from "../components/wasted-creator/WastedExportCard.jsx";
 import WastedLayout from "../components/wasted-creator/WastedLayout.jsx";

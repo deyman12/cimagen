@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import MetadataExportCard from "../components/metadata-viewer/MetadataExportCard.jsx";
 import MetadataLocationCard from "../components/metadata-viewer/MetadataLocationCard.jsx";
 import MetadataPreviewCard from "../components/metadata-viewer/MetadataPreviewCard.jsx";

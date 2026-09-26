@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import BackgroundRemoverErrorBanner from "../components/background-remover/BackgroundRemoverErrorBanner.jsx";
 import BackgroundRemoverLayout from "../components/background-remover/BackgroundRemoverLayout.jsx";
 import BackgroundRemoverSettings from "../components/background-remover/BackgroundRemoverSettings.jsx";

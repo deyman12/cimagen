@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import BlueArchiveLogoErrorBanner from "../components/bluearchive-logo/BlueArchiveLogoErrorBanner.jsx";
 import BlueArchiveLogoExportCard from "../components/bluearchive-logo/BlueArchiveLogoExportCard.jsx";
 import BlueArchiveLogoLayout from "../components/bluearchive-logo/BlueArchiveLogoLayout.jsx";

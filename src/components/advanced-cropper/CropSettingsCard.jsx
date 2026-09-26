@@ -1,5 +1,5 @@
-import CreatorCheckbox from "../creator/CreatorCheckbox.jsx";
-import CreatorSelect from "../creator/CreatorSelect.jsx";
+import CreatorCheckbox from "../../shared/ui/CreatorCheckbox.jsx";
+import CreatorSelect from "../../shared/ui/CreatorSelect.jsx";
 import CropToolbar from "./CropToolbar.jsx";
 import RangeField from "./RangeField.jsx";
 

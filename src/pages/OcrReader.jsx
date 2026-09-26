@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import OcrExportCard from "../components/ocr-reader/OcrExportCard.jsx";
 import OcrReaderErrorBanner from "../components/ocr-reader/OcrReaderErrorBanner.jsx";
 import OcrReaderLayout from "../components/ocr-reader/OcrReaderLayout.jsx";

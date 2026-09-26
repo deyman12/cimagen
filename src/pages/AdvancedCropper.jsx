@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import AdvancedCropperErrorBanner from "../components/advanced-cropper/AdvancedCropperErrorBanner.jsx";
 import AdvancedCropperHeader from "../components/advanced-cropper/AdvancedCropperHeader.jsx";
 import CropSettingsCard from "../components/advanced-cropper/CropSettingsCard.jsx";

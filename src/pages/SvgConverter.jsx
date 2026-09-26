@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import SvgExportCard from "../components/svg-converter/SvgExportCard.jsx";
 import SvgLayout from "../components/svg-converter/SvgLayout.jsx";
 import SvgPreviewCard from "../components/svg-converter/SvgPreviewCard.jsx";

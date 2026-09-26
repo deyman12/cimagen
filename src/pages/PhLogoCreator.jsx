@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import PhLogoExportCard from "../components/phlogo-creator/PhLogoExportCard.jsx";
 import PhLogoLayout from "../components/phlogo-creator/PhLogoLayout.jsx";
 import PhLogoPreviewCard from "../components/phlogo-creator/PhLogoPreviewCard.jsx";

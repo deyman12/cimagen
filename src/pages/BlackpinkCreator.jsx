@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import BlackpinkExportCard from "../components/blackpink-creator/BlackpinkExportCard.jsx";
 import BlackpinkLayout from "../components/blackpink-creator/BlackpinkLayout.jsx";
 import BlackpinkPreviewCard from "../components/blackpink-creator/BlackpinkPreviewCard.jsx";

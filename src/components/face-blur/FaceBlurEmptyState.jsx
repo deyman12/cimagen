@@ -1,5 +1,5 @@
 import { Upload } from "lucide-react";
-import CreatorUploadDropzone from "../creator/CreatorUploadDropzone.jsx";
+import CreatorUploadDropzone from "../../shared/ui/CreatorUploadDropzone.jsx";
 
 export default function FaceBlurEmptyState({
   isDragging,

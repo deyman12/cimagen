@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import AppIconExportCard from "../components/app-icon-generator/AppIconExportCard.jsx";
 import AppIconLayout from "../components/app-icon-generator/AppIconLayout.jsx";
 import AppIconPreviewCard from "../components/app-icon-generator/AppIconPreviewCard.jsx";

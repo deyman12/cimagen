@@ -1,4 +1,4 @@
-import CreatorTopBar from "../creator/CreatorTopBar.jsx";
+import CreatorTopBar from "../../shared/ui/CreatorTopBar.jsx";
 
 export default function PdfConverterTopBar() {
   return (

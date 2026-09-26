@@ -1,5 +1,5 @@
 import { Loader2, Sparkles } from "lucide-react";
-import CreatorPreviewHeader from "../creator/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
 
 const checkerboardStyle = {
   backgroundColor: "#f8fafc",

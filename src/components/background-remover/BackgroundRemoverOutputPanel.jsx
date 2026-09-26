@@ -1,5 +1,5 @@
 import { Download, Loader2, Upload, X } from "lucide-react";
-import CreatorSelect from "../creator/CreatorSelect.jsx";
+import CreatorSelect from "../../shared/ui/CreatorSelect.jsx";
 import { HIDDEN_INPUT_STYLE } from "../../utils/background-remover/backgroundRemovalConstants.js";
 
 export default function BackgroundRemoverOutputPanel({

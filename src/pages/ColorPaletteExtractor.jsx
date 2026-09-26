@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import ColorPaletteExtractorLayout from "../components/color-palette-extractor/ColorPaletteExtractorLayout.jsx";
 import PaletteErrorBanner from "../components/color-palette-extractor/PaletteErrorBanner.jsx";
 import PaletteExportCard from "../components/color-palette-extractor/PaletteExportCard.jsx";

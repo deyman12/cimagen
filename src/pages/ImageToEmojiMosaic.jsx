@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import EmojiExportCard from "../components/image-to-emoji-mosaic/EmojiExportCard.jsx";
 import EmojiMosaicErrorBanner from "../components/image-to-emoji-mosaic/EmojiMosaicErrorBanner.jsx";
 import EmojiMosaicPreviewCard from "../components/image-to-emoji-mosaic/EmojiMosaicPreviewCard.jsx";

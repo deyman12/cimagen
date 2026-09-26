@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import CreatorPreviewHeader from "../creator/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
 import OcrImagePreviewPane from "./OcrImagePreviewPane.jsx";
 import OcrTextEditorPane from "./OcrTextEditorPane.jsx";
 

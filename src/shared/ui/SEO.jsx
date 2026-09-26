@@ -1,5 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import { seoConfig, generateStructuredData } from "../config/seo.js";
+import { seoConfig, generateStructuredData } from "../../config/seo.js";
 
 export default function SEO({
   pageKey = "home",

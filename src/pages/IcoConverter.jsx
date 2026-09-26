@@ -1,4 +1,4 @@
-import SEO from "../components/SEO.jsx";
+import SEO from "../shared/ui/SEO.jsx";
 import IcoExportCard from "../components/ico-converter/IcoExportCard.jsx";
 import IcoLayout from "../components/ico-converter/IcoLayout.jsx";
 import IcoPreviewCard from "../components/ico-converter/IcoPreviewCard.jsx";
