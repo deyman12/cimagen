@@ -32,6 +32,8 @@ not a feature.
 
 ## Roadmap
 
-Real offline support (a service worker plus bundling model/OCR data with
-the app instead of CDN fetches) is a known, tracked improvement — it is not
-part of the v2.x guarantee today.
+Real offline support — a service worker that precaches the app shell, plus
+model/OCR data served as ordinary hashed static files (acquired lazily and
+kept in Cache Storage, not pulled into the JavaScript bundle) instead of
+CDN fetches — is a known, tracked improvement. It is not part of the v2.x
+guarantee today.
