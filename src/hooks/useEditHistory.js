@@ -23,6 +23,10 @@ export function useEditHistory(toolId) {
 
   // Save a new entry
   const saveEntry = useCallback(
+    /**
+     * @param {unknown} state
+     * @param {string | null} [previewDataUrl]
+     */
     (state, previewDataUrl = null) => {
       setHistory((prev) => {
         const entry = {

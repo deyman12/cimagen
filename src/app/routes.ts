@@ -15,15 +15,15 @@ export const appRoutes: readonly AppRoute[] = [
   { path: "/", loader: () => import("../pages/Home.jsx") },
   {
     path: "/thumbnail-creator",
-    loader: () => import("../pages/ThumbnailCreator.jsx"),
+    loader: () => import("../features/thumbnail-creator/index.js"),
   },
   {
     path: "/statistic-frame-creator",
-    loader: () => import("../pages/StatisticFrameCreator.jsx"),
+    loader: () => import("../features/statistic-frame-creator/index.js"),
   },
   {
     path: "/duotone-creator",
-    loader: () => import("../pages/DuotoneCreator.jsx"),
+    loader: () => import("../features/duotone-creator/index.js"),
   },
   {
     path: "/metadata-viewer",
@@ -31,23 +31,23 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/blackpink-creator",
-    loader: () => import("../pages/BlackpinkCreator.jsx"),
+    loader: () => import("../features/blackpink-creator/index.js"),
   },
   {
     path: "/wasted-creator",
-    loader: () => import("../pages/WastedCreator.jsx"),
+    loader: () => import("../features/wasted-creator/index.js"),
   },
   {
     path: "/phlogo-creator",
-    loader: () => import("../pages/PhLogoCreator.jsx"),
+    loader: () => import("../features/phlogo-creator/index.js"),
   },
   {
     path: "/paperwriter-creator",
-    loader: () => import("../pages/PaperWriterCreator.jsx"),
+    loader: () => import("../features/paperwriter-creator/index.js"),
   },
   {
     path: "/pokemon-card-creator",
-    loader: () => import("../pages/PokemonCardCreator.jsx"),
+    loader: () => import("../features/pokemon-card-creator/index.js"),
   },
   { path: "/ico-converter", loader: () => import("../features/ico-converter/index.js") },
   { path: "/pdf-converter", loader: () => import("../features/pdf-converter/index.js") },
