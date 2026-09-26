@@ -1,5 +1,5 @@
 import { CheckCircle, Copy, FileJson, FileText } from "lucide-react";
-import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.jsx";
+import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.tsx";
 
 function ExportButton({ children, disabled, onClick }) {
   return (

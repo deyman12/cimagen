@@ -1,4 +1,10 @@
-export default function SvgLayout({ left, right }) {
+export default function SvgLayout({
+  left,
+  right,
+}: {
+  left: React.ReactNode;
+  right: React.ReactNode;
+}) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_420px] gap-8 items-start">
       <div className="min-w-0">{left}</div>

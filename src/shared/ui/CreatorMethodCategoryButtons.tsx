@@ -1,13 +1,20 @@
 import { Cpu, SlidersHorizontal, Sparkles, Zap } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
 
-const DEFAULT_ICONS = {
+const DEFAULT_ICONS: Record<string, ComponentType<{ size?: number }>> = {
   fast: Zap,
   balanced: SlidersHorizontal,
   quality: Sparkles,
   heavy: Cpu,
 };
 
-function resolveIcon(option) {
+export type MethodCategoryOption = {
+  id: string;
+  label: ReactNode;
+  icon?: ComponentType<{ size?: number }>;
+};
+
+function resolveIcon(option: MethodCategoryOption): ComponentType<{ size?: number }> {
   return option.icon || DEFAULT_ICONS[option.id] || SlidersHorizontal;
 }
 
@@ -16,6 +23,11 @@ export default function CreatorMethodCategoryButtons({
   options,
   selectedValue,
   onChange,
+}: {
+  label?: ReactNode;
+  options: MethodCategoryOption[];
+  selectedValue: string;
+  onChange: (id: string) => void;
 }) {
   return (
     <div>

@@ -1,16 +1,30 @@
 import { ImageIcon, Upload } from "lucide-react";
+import type { ComponentType, DragEvent } from "react";
+
+type IconComponent = ComponentType<{ size?: number; style?: object }>;
 
 export default function CreatorUploadDropzone({
   description,
   desktopMinHeightClass = "sm:min-h-[520px]",
-  dragIcon: DragIcon = Upload,
-  idleIcon: IdleIcon = ImageIcon,
+  dragIcon: DragIcon = Upload as IconComponent,
+  idleIcon: IdleIcon = ImageIcon as IconComponent,
   isDragging,
   onDragLeave,
   onDragOver,
   onDrop,
   onOpenImagePicker,
   title,
+}: {
+  description?: string;
+  desktopMinHeightClass?: string;
+  dragIcon?: IconComponent;
+  idleIcon?: IconComponent;
+  isDragging: boolean;
+  onDragLeave: (event: DragEvent<HTMLDivElement>) => void;
+  onDragOver: (event: DragEvent<HTMLDivElement>) => void;
+  onDrop: (event: DragEvent<HTMLDivElement>) => void;
+  onOpenImagePicker: () => void;
+  title: string;
 }) {
   const ActiveIcon = isDragging ? DragIcon : IdleIcon;
 

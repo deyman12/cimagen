@@ -21,7 +21,7 @@ import {
   Skull,
 } from "lucide-react";
 import LazyImage from "../components/LazyImage.jsx";
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import ToolSearch from "../components/ToolSearch.jsx";
 import tools from "../content/tools.js";
 

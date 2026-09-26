@@ -51,7 +51,10 @@ export const appRoutes: readonly AppRoute[] = [
   },
   { path: "/ico-converter", loader: () => import("../pages/IcoConverter.jsx") },
   { path: "/pdf-converter", loader: () => import("../pages/PdfConverter.jsx") },
-  { path: "/svg-converter", loader: () => import("../pages/SvgConverter.jsx") },
+  {
+    path: "/svg-converter",
+    loader: () => import("../features/svg-converter/index.js"),
+  },
   {
     path: "/lowres-generator",
     loader: () => import("../pages/LowResGenerator.jsx"),

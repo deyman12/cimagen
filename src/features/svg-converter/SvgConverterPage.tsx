@@ -1,10 +1,10 @@
-import SEO from "../shared/ui/SEO.jsx";
-import SvgExportCard from "../components/svg-converter/SvgExportCard.jsx";
-import SvgLayout from "../components/svg-converter/SvgLayout.jsx";
-import SvgPreviewCard from "../components/svg-converter/SvgPreviewCard.jsx";
-import SvgSettingsCard from "../components/svg-converter/SvgSettingsCard.jsx";
-import SvgTopBar from "../components/svg-converter/SvgTopBar.jsx";
-import useSvgConverter from "../hooks/svg-converter/useSvgConverter.js";
+import SEO from "../../shared/ui/SEO.tsx";
+import SvgExportCard from "./components/SvgExportCard.tsx";
+import SvgLayout from "./components/SvgLayout.tsx";
+import SvgPreviewCard from "./components/SvgPreviewCard.tsx";
+import SvgSettingsCard from "./components/SvgSettingsCard.tsx";
+import SvgTopBar from "./components/SvgTopBar.tsx";
+import useSvgConverter from "./hooks/useSvgConverter.js";
 
 export default function SvgConverter() {
   const { exportCard, pageState, previewCard, settingsCard } =

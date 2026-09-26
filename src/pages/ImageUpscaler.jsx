@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import ImageUpscalerErrorBanner from "../components/image-upscaler/ImageUpscalerErrorBanner.jsx";
 import ImageUpscalerLayout from "../components/image-upscaler/ImageUpscalerLayout.jsx";
 import UpscalerPreviewCard from "../components/image-upscaler/UpscalerPreviewCard.jsx";

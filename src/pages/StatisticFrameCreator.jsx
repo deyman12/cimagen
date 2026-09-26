@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import StatisticFrameExportCard from "../components/statistic-frame-creator/StatisticFrameExportCard.jsx";
 import StatisticFrameLayout from "../components/statistic-frame-creator/StatisticFrameLayout.jsx";
 import StatisticFramePreviewCard from "../components/statistic-frame-creator/StatisticFramePreviewCard.jsx";

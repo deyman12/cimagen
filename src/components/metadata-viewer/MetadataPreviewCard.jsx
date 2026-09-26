@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.tsx";
 import MetadataBasicInfoPanel from "./MetadataBasicInfoPanel.jsx";
 import MetadataPreviewEmptyState from "./MetadataPreviewEmptyState.jsx";
 

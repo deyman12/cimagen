@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import type { ReactNode } from "react";
 
 export default function CreatorCheckbox({
   checked,
@@ -8,6 +9,14 @@ export default function CreatorCheckbox({
   disabled = false,
   label,
   onChange,
+}: {
+  checked: boolean;
+  className?: string;
+  compact?: boolean;
+  description?: ReactNode;
+  disabled?: boolean;
+  label: ReactNode;
+  onChange: (checked: boolean) => void;
 }) {
   return (
     <label

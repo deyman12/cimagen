@@ -1,5 +1,5 @@
-import CreatorCheckbox from "../../shared/ui/CreatorCheckbox.jsx";
-import CreatorSelect from "../../shared/ui/CreatorSelect.jsx";
+import CreatorCheckbox from "../../shared/ui/CreatorCheckbox.tsx";
+import CreatorSelect from "../../shared/ui/CreatorSelect.tsx";
 import { MEME_FONTS } from "../../utils/meme-generator/memeConstants.js";
 
 export default function MemeTextControls({ layer, onUpdateLayer }) {

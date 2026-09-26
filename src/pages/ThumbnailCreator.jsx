@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import ThumbnailCreatorLayout from "../components/thumbnail-creator/ThumbnailCreatorLayout.jsx";
 import ThumbnailExportCard from "../components/thumbnail-creator/ThumbnailExportCard.jsx";
 import ThumbnailPreviewCard from "../components/thumbnail-creator/ThumbnailPreviewCard.jsx";

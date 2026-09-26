@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import HtmlErrorBanner from "../components/html-to-image/HtmlErrorBanner.jsx";
 import HtmlExportCard from "../components/html-to-image/HtmlExportCard.jsx";
 import HtmlPreviewCard from "../components/html-to-image/HtmlPreviewCard.jsx";

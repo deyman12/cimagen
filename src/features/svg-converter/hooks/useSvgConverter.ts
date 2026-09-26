@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { convertToSvg } from "../../utils/svgConverter.js";
+import { convertToSvg, type SvgConvertMode } from "../lib/svgConverter.js";
 import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../shared/lib/fileValidation.js";
+} from "../../../shared/lib/fileValidation.js";
 
-function openFilePicker(input) {
+function openFilePicker(input: HTMLInputElement | null): void {
   if (!input) return;
   if (typeof input.showPicker === "function") {
     try {
@@ -17,23 +17,29 @@ function openFilePicker(input) {
   input.click();
 }
 
+export type SvgConverterViewModel = ReturnType<typeof useSvgConverter>;
+export type SvgPreviewCardProps = SvgConverterViewModel["previewCard"];
+export type SvgSettingsCardProps = SvgConverterViewModel["settingsCard"];
+export type SvgExportCardProps = SvgConverterViewModel["exportCard"];
+
 export default function useSvgConverter() {
-  const [imageSrc, setImageSrc] = useState(null);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
   const [isDragging, setIsDragging] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [svgOutput, setSvgOutput] = useState(null);
-  const [sourceCanvas, setSourceCanvas] = useState(null);
-  const [mode, setMode] = useState("logo");
+  const [svgOutput, setSvgOutput] = useState<string | null>(null);
+  const [sourceCanvas, setSourceCanvas] =
+    useState<HTMLCanvasElement | null>(null);
+  const [mode, setMode] = useState<SvgConvertMode>("logo");
   const [colors, setColors] = useState(8);
   const [smoothing, setSmoothing] = useState(2);
   const [detail, setDetail] = useState(5);
   const [width, setWidth] = useState(800);
   const [height, setHeight] = useState(600);
   const [preserveAspectRatio, setPreserveAspectRatio] = useState(true);
-  const fileInputRef = useRef(null);
-  const debounceRef = useRef(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!sourceCanvas) {
@@ -63,7 +69,9 @@ export default function useSvgConverter() {
         setIsProcessing(false);
       }
     }, 250);
-    return () => debounceRef.current && clearTimeout(debounceRef.current);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [
     sourceCanvas,
     mode,
@@ -74,7 +82,7 @@ export default function useSvgConverter() {
     height,
     preserveAspectRatio,
   ]);
-  const handleFileSelect = (file) => {
+  const handleFileSelect = (file: File | null): void => {
     if (!file) return;
     if (!isValidImage(file)) {
       setError(
@@ -90,25 +98,31 @@ export default function useSvgConverter() {
     setImageFilename(file.name);
     const reader = new FileReader();
     reader.onload = (e) => {
+      const result =
+        typeof e.target?.result === "string" ? e.target.result : "";
       const img = new Image();
       img.onload = () => {
-        setImageSrc(e.target?.result || null);
+        setImageSrc(result || null);
         const canvas = document.createElement("canvas");
         canvas.width = img.width;
         canvas.height = img.height;
         const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setError("Failed to read the file. Please try again.");
+          return;
+        }
         ctx.drawImage(img, 0, 0);
         setSourceCanvas(canvas);
         setWidth(img.width);
         setHeight(img.height);
       };
-      img.src = e.target?.result || "";
+      img.src = result;
     };
     reader.onerror = () =>
       setError("Failed to read the file. Please try again.");
     reader.readAsDataURL(file);
   };
-  const removeImage = () => {
+  const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setSourceCanvas(null);
@@ -116,7 +130,7 @@ export default function useSvgConverter() {
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
-  const handleExport = () => {
+  const handleExport = (): void => {
     if (!svgOutput) return;
     const blob = new Blob([svgOutput], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
@@ -134,7 +148,7 @@ export default function useSvgConverter() {
         ["Colors", colors],
         ["Detail", detail],
         ["Output", svgOutput ? `${width}×${height}` : "-"],
-      ],
+      ] as Array<[string, string | number]>,
       isProcessing,
       onExport: handleExport,
     },
@@ -146,19 +160,24 @@ export default function useSvgConverter() {
       inputAccept: getImageAcceptAttribute(),
       isDragging,
       svgOutput,
-      onImageInputChange: (e) => {
+      // NOTE (behavior freeze): the original hook never forwarded isProcessing to
+      // previewCard, so the "Converting to SVG..." spinner is dead code in
+      // SvgPreviewCard. Fixing it changes UX; logged, not fixed here.
+      onImageInputChange: (
+        e: React.ChangeEvent<HTMLInputElement>,
+      ) => {
         handleFileSelect(e.target.files?.[0] || null);
         e.target.value = "";
       },
-      onDragLeave: (e) => {
+      onDragLeave: (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(false);
       },
-      onDragOver: (e) => {
+      onDragOver: (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(true);
       },
-      onDrop: (e) => {
+      onDrop: (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(false);
         handleFileSelect(e.dataTransfer.files?.[0] || null);

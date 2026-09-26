@@ -1,6 +1,6 @@
 import { CheckCircle2, Copy, Download, Loader2 } from "lucide-react";
-import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.jsx";
-import CreatorSelect from "../../shared/ui/CreatorSelect.jsx";
+import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.tsx";
+import CreatorSelect from "../../shared/ui/CreatorSelect.tsx";
 
 export default function BlueArchiveLogoExportCard({
   copyState,

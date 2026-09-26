@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import FaceBlurErrorBanner from "../components/face-blur/FaceBlurErrorBanner.jsx";
 import FaceBlurLayout from "../components/face-blur/FaceBlurLayout.jsx";
 import FaceBlurPreviewCard from "../components/face-blur/FaceBlurPreviewCard.jsx";

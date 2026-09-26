@@ -1,15 +1,28 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
-export default function CreatorSelect({
+export type CreatorSelectOption<T extends string = string> = {
+  value: T;
+  label: ReactNode;
+  description?: ReactNode;
+};
+
+export default function CreatorSelect<T extends string>({
   label,
   value,
   options,
   disabled = false,
   onChange,
+}: {
+  label?: ReactNode;
+  value: T;
+  options: Array<CreatorSelectOption<T>>;
+  disabled?: boolean;
+  onChange: (value: T) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value) || options[0],
     [options, value],
@@ -20,8 +33,8 @@ export default function CreatorSelect({
       return undefined;
     }
 
-    const handleOutsideClick = (event) => {
-      if (!rootRef.current?.contains(event.target)) {
+    const handleOutsideClick = (event: globalThis.MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     };

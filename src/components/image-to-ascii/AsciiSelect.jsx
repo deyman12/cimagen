@@ -1,4 +1,4 @@
-import CreatorSelect from "../../shared/ui/CreatorSelect.jsx";
+import CreatorSelect from "../../shared/ui/CreatorSelect.tsx";
 
 export default function AsciiSelect(props) {
   return <CreatorSelect {...props} />;

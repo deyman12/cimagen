@@ -1,12 +1,13 @@
 import { Download, Loader2 } from "lucide-react";
-import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.jsx";
+import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import type { SvgExportCardProps } from "../hooks/useSvgConverter.js";
 
 export default function SvgExportCard({
   disabled,
   exportMetadata,
   isProcessing,
   onExport,
-}) {
+}: SvgExportCardProps) {
   return (
     <CreatorExportCardShell
       description="Export stays enabled once a valid SVG preview exists."

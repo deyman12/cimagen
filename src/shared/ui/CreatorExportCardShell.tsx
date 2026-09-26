@@ -1,8 +1,17 @@
+import type { ReactNode } from "react";
+
+export type ExportCardMetadata = Array<[string, ReactNode]>;
+
 export default function CreatorExportCardShell({
   children,
   description,
   metadata = [],
   title = "Export / Download",
+}: {
+  children?: ReactNode;
+  description?: string;
+  metadata?: ExportCardMetadata;
+  title?: string;
 }) {
   return (
     <div

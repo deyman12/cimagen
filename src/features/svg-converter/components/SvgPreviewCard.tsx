@@ -1,5 +1,10 @@
 import { Loader2, Palette } from "lucide-react";
-import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
+import type { SvgPreviewCardProps as PreviewCardBase } from "../hooks/useSvgConverter.js";
+
+// The original JSX destructured isProcessing even though the hook never
+// forwarded it (frozen dead-spinner bug, see useSvgConverter note).
+type SvgPreviewCardProps = PreviewCardBase & { isProcessing?: boolean };
 
 const hiddenInputStyle = {
   position: "absolute",
@@ -11,14 +16,13 @@ const hiddenInputStyle = {
   clip: "rect(0, 0, 0, 0)",
   whiteSpace: "nowrap",
   border: 0,
-};
+} as const satisfies React.CSSProperties;
 
 export default function SvgPreviewCard({
   fileInputRef,
   hasImage,
   imageFilename,
   inputAccept,
-  isDragging,
   isProcessing,
   svgOutput,
   onImageInputChange,
@@ -27,7 +31,7 @@ export default function SvgPreviewCard({
   onDrop,
   onOpenImagePicker,
   onRemoveImage,
-}) {
+}: SvgPreviewCardProps) {
   return (
     <div
       className="rounded-xl border overflow-hidden"
@@ -56,6 +60,8 @@ export default function SvgPreviewCard({
 
       {svgOutput ? (
         <div className="p-8" style={{ backgroundColor: "var(--bg-tertiary)" }}>
+          {/* SEC-005: renders locally generated SVG markup; hardening is tracked
+              in audits/security-privacy, behavior frozen here. */}
           <div
             dangerouslySetInnerHTML={{ __html: svgOutput }}
             style={{ maxWidth: "100%", height: "auto" }}

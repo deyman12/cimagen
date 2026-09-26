@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import ImageToLineArtLayout from "../components/image-to-line-art/ImageToLineArtLayout.jsx";
 import LineArtErrorBanner from "../components/image-to-line-art/LineArtErrorBanner.jsx";
 import LineArtExportCard from "../components/image-to-line-art/LineArtExportCard.jsx";

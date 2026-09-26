@@ -1,5 +1,5 @@
 import { Download, Loader2 } from "lucide-react";
-import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.jsx";
+import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.tsx";
 
 export default function IcoExportCard({
   disabled,

@@ -1,3 +1,8 @@
+import type { SvgSettingsCardProps } from "../hooks/useSvgConverter.js";
+import type { SvgConvertMode } from "../lib/svgConverter.js";
+
+const MODES: SvgConvertMode[] = ["logo", "photo"];
+
 export default function SvgSettingsCard({
   colors,
   detail,
@@ -13,7 +18,7 @@ export default function SvgSettingsCard({
   onPreserveAspectRatioChange,
   onSmoothingChange,
   onWidthChange,
-}) {
+}: SvgSettingsCardProps) {
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -43,7 +48,7 @@ export default function SvgSettingsCard({
             Mode
           </label>
           <div className="grid grid-cols-2 gap-2">
-            {["logo", "photo"].map((value) => (
+            {MODES.map((value) => (
               <button
                 key={value}
                 type="button"

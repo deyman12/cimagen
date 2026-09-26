@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ImageIcon, Loader2, Upload, X } from "lucide-react";
-import CreatorUploadDropzone from "../../shared/ui/CreatorUploadDropzone.jsx";
+import CreatorUploadDropzone from "../../shared/ui/CreatorUploadDropzone.tsx";
 
 const hiddenInputStyle = {
   position: "absolute",

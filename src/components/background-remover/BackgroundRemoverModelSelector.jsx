@@ -1,5 +1,5 @@
-import CreatorMethodCategoryButtons from "../../shared/ui/CreatorMethodCategoryButtons.jsx";
-import CreatorSelect from "../../shared/ui/CreatorSelect.jsx";
+import CreatorMethodCategoryButtons from "../../shared/ui/CreatorMethodCategoryButtons.tsx";
+import CreatorSelect from "../../shared/ui/CreatorSelect.tsx";
 
 export default function BackgroundRemoverModelSelector({ modelState }) {
   const {

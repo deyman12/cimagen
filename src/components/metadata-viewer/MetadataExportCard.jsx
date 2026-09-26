@@ -6,7 +6,7 @@ import {
   FileText,
   FileX,
 } from "lucide-react";
-import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.jsx";
+import CreatorExportCardShell from "../../shared/ui/CreatorExportCardShell.tsx";
 
 function ActionButton({ children, disabled, onClick }) {
   return (

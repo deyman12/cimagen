@@ -1,4 +1,5 @@
 import { ImageIcon, Upload } from "lucide-react";
+import type { ReactNode } from "react";
 
 export default function CreatorPreviewHeader({
   fileLabel,
@@ -7,6 +8,13 @@ export default function CreatorPreviewHeader({
   onRemove,
   right,
   title = "Preview",
+}: {
+  fileLabel?: string | null;
+  hasReplace?: boolean;
+  onOpenPicker?: () => void;
+  onRemove?: () => void;
+  right?: ReactNode;
+  title?: string;
 }) {
   return (
     <div

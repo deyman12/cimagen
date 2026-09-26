@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import ImageToPixelLayout from "../components/image-to-pixel/ImageToPixelLayout.jsx";
 import PixelErrorBanner from "../components/image-to-pixel/PixelErrorBanner.jsx";
 import PixelExportCard from "../components/image-to-pixel/PixelExportCard.jsx";

@@ -1,5 +1,5 @@
 import { Loader2, Type } from "lucide-react";
-import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.tsx";
 
 export default function PhLogoPreviewCard({
   hasContent,

@@ -1,7 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 
-export default function CreatorTopBar({ right = null }) {
+export default function CreatorTopBar({ right = null }: { right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 mb-8">
       <Link

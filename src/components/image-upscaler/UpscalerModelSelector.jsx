@@ -1,4 +1,4 @@
-import CreatorMethodCategoryButtons from "../../shared/ui/CreatorMethodCategoryButtons.jsx";
+import CreatorMethodCategoryButtons from "../../shared/ui/CreatorMethodCategoryButtons.tsx";
 import UpscalerSelect from "./UpscalerSelect.jsx";
 
 export default function UpscalerModelSelector({ modelState }) {

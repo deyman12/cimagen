@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import PdfConverterErrorBanner from "../components/pdf-converter/PdfConverterErrorBanner.jsx";
 import PdfConverterLayout from "../components/pdf-converter/PdfConverterLayout.jsx";
 import PdfConverterTopBar from "../components/pdf-converter/PdfConverterTopBar.jsx";

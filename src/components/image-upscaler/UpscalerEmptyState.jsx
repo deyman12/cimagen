@@ -1,5 +1,5 @@
 import { Upload } from "lucide-react";
-import CreatorUploadDropzone from "../../shared/ui/CreatorUploadDropzone.jsx";
+import CreatorUploadDropzone from "../../shared/ui/CreatorUploadDropzone.tsx";
 
 export default function UpscalerEmptyState({
   isDragging,

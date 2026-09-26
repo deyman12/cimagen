@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import PaperWriterExportCard from "../components/paperwriter-creator/PaperWriterExportCard.jsx";
 import PaperWriterLayout from "../components/paperwriter-creator/PaperWriterLayout.jsx";
 import PaperWriterPreviewCard from "../components/paperwriter-creator/PaperWriterPreviewCard.jsx";

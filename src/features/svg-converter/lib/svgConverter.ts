@@ -1,17 +1,39 @@
 /**
- * Image to SVG converter utility
- * Converts raster images to SVG using edge detection and path tracing
+ * Image to SVG converter — raster posterization + contour tracing (formerly
+ * src/utils/svgConverter.js; algorithm unchanged).
+ *
+ * Pixel loops address indices strictly inside `i + 2 < data.length` style bounds,
+ * so the `!` assertions below encode loop invariants the compiler cannot see
+ * (noUncheckedIndexedAccess), not unchecked external input.
  */
 
-/**
- * Converts image to SVG using posterization
- * @param {HTMLCanvasElement} canvas - Source canvas
- * @param {Object} options - Conversion options
- * @returns {string} SVG string
- */
-export function convertToSvg(canvas, options = {}) {
+export type SvgConvertMode = "logo" | "photo";
+
+export type SvgConvertOptions = {
+  mode?: SvgConvertMode;
+  colors?: number;
+  smoothing?: number;
+  detail?: number;
+  width?: number;
+  height?: number;
+  preserveAspectRatio?: boolean;
+};
+
+type ColorLayer = {
+  color: string;
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+};
+
+type Point = [number, number];
+
+export function convertToSvg(
+  canvas: HTMLCanvasElement,
+  options: SvgConvertOptions = {},
+): string {
   const {
-    mode = "logo", // 'logo' or 'photo'
+    mode = "logo",
     colors = 8,
     smoothing = 2,
     detail = 5,
@@ -21,6 +43,9 @@ export function convertToSvg(canvas, options = {}) {
   } = options;
 
   const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to acquire 2D canvas context");
+  }
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
   // Posterize image
@@ -52,43 +77,37 @@ export function convertToSvg(canvas, options = {}) {
   return svg;
 }
 
-/**
- * Posterizes an image to reduce colors
- * @param {ImageData} imageData - Source image data
- * @param {number} colors - Number of colors
- * @param {string} mode - 'logo' or 'photo'
- * @returns {ImageData} Posterized image data
- */
-function posterizeImage(imageData, colors, mode) {
+function posterizeImage(
+  imageData: ImageData,
+  colors: number,
+  mode: SvgConvertMode,
+): ImageData {
   const data = new Uint8ClampedArray(imageData.data);
   const levels = mode === "logo" ? colors : Math.max(colors, 16);
   const step = 255 / (levels - 1);
 
   for (let i = 0; i < data.length; i += 4) {
-    data[i] = Math.round(data[i] / step) * step;
-    data[i + 1] = Math.round(data[i + 1] / step) * step;
-    data[i + 2] = Math.round(data[i + 2] / step) * step;
+    data[i] = Math.round((data[i] ?? 0) / step) * step;
+    data[i + 1] = Math.round((data[i + 1] ?? 0) / step) * step;
+    data[i + 2] = Math.round((data[i + 2] ?? 0) / step) * step;
   }
 
   return new ImageData(data, imageData.width, imageData.height);
 }
 
-/**
- * Extracts color layers from posterized image
- * @param {ImageData} imageData - Posterized image data
- * @param {number} maxColors - Maximum number of colors
- * @returns {Array} Array of color layers
- */
-function extractColorLayers(imageData, maxColors) {
-  const colorMap = new Map();
+function extractColorLayers(
+  imageData: ImageData,
+  maxColors: number,
+): ColorLayer[] {
+  const colorMap = new Map<string, number>();
   const data = imageData.data;
 
   // Count colors
   for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    const a = data[i + 3];
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
+    const a = data[i + 3] ?? 0;
 
     if (a < 128) continue; // Skip transparent pixels
 
@@ -102,8 +121,8 @@ function extractColorLayers(imageData, maxColors) {
     .slice(0, maxColors);
 
   // Create layers
-  return sortedColors.map(([colorKey, count]) => {
-    const [r, g, b] = colorKey.split(",").map(Number);
+  return sortedColors.map(([colorKey]) => {
+    const [r = 0, g = 0, b = 0] = colorKey.split(",").map(Number);
     const layer = new Uint8ClampedArray(imageData.width * imageData.height);
 
     for (let i = 0, j = 0; i < data.length; i += 4, j++) {
@@ -111,7 +130,7 @@ function extractColorLayers(imageData, maxColors) {
         data[i] === r &&
         data[i + 1] === g &&
         data[i + 2] === b &&
-        data[i + 3] >= 128
+        (data[i + 3] ?? 0) >= 128
       ) {
         layer[j] = 1;
       }
@@ -126,16 +145,9 @@ function extractColorLayers(imageData, maxColors) {
   });
 }
 
-/**
- * Traces a path from a binary layer
- * @param {Object} layer - Color layer
- * @param {number} smoothing - Smoothing factor
- * @param {number} detail - Detail level
- * @returns {string} SVG path data
- */
-function tracePath(layer, smoothing, detail) {
+function tracePath(layer: ColorLayer, smoothing: number, detail: number): string {
   const { data, width, height } = layer;
-  const paths = [];
+  const paths: string[] = [];
   const visited = new Uint8Array(data.length);
 
   // Find contours
@@ -151,22 +163,22 @@ function tracePath(layer, smoothing, detail) {
     }
   }
 
+  // `detail` is part of the historical public options surface but was never
+  // consumed by the tracer; preserved verbatim (behavior freeze).
+  void detail;
   return paths.join(" ");
 }
 
-/**
- * Traces a contour starting from a point
- * @param {Uint8ClampedArray} data - Layer data
- * @param {Uint8Array} visited - Visited pixels
- * @param {number} width - Image width
- * @param {number} height - Image height
- * @param {number} startX - Start X
- * @param {number} startY - Start Y
- * @returns {Array} Contour points
- */
-function traceContour(data, visited, width, height, startX, startY) {
-  const contour = [];
-  const directions = [
+function traceContour(
+  data: Uint8ClampedArray,
+  visited: Uint8Array,
+  width: number,
+  height: number,
+  startX: number,
+  startY: number,
+): Point[] {
+  const contour: Point[] = [];
+  const directions: Point[] = [
     [1, 0],
     [1, 1],
     [0, 1],
@@ -189,8 +201,9 @@ function traceContour(data, visited, width, height, startX, startY) {
     let found = false;
     for (let i = 0; i < 8; i++) {
       const newDir = (dir + i) % 8;
-      const nx = x + directions[newDir][0];
-      const ny = y + directions[newDir][1];
+      const [dx = 0, dy = 0] = directions[newDir] ?? [];
+      const nx = x + dx;
+      const ny = y + dy;
 
       if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
         const nidx = ny * width + nx;
@@ -210,13 +223,7 @@ function traceContour(data, visited, width, height, startX, startY) {
   return contour;
 }
 
-/**
- * Converts contour points to SVG path
- * @param {Array} contour - Contour points
- * @param {number} smoothing - Smoothing factor
- * @returns {string} SVG path data
- */
-function contourToPath(contour, smoothing) {
+function contourToPath(contour: Point[], smoothing: number): string {
   if (contour.length === 0) return "";
 
   // Simplify contour
@@ -224,23 +231,18 @@ function contourToPath(contour, smoothing) {
 
   if (simplified.length < 2) return "";
 
-  let path = `M${simplified[0][0]},${simplified[0][1]}`;
+  let path = `M${simplified[0]?.[0]},${simplified[0]?.[1]}`;
 
   for (let i = 1; i < simplified.length; i++) {
-    path += ` L${simplified[i][0]},${simplified[i][1]}`;
+    path += ` L${simplified[i]?.[0]},${simplified[i]?.[1]}`;
   }
 
   path += " Z";
   return path;
 }
 
-/**
- * Simplifies a path using Douglas-Peucker algorithm
- * @param {Array} points - Path points
- * @param {number} tolerance - Simplification tolerance
- * @returns {Array} Simplified points
- */
-function simplifyPath(points, tolerance) {
+/** Douglas-Peucker path simplification. */
+function simplifyPath(points: Point[], tolerance: number): Point[] {
   if (points.length <= 2) return points;
 
   const sqTolerance = tolerance * tolerance;
@@ -249,11 +251,11 @@ function simplifyPath(points, tolerance) {
   let maxDist = 0;
   let maxIndex = 0;
 
-  const first = points[0];
-  const last = points[points.length - 1];
+  const first = points[0] as Point;
+  const last = points[points.length - 1] as Point;
 
   for (let i = 1; i < points.length - 1; i++) {
-    const dist = perpendicularDistanceSq(points[i], first, last);
+    const dist = perpendicularDistanceSq(points[i] as Point, first, last);
     if (dist > maxDist) {
       maxDist = dist;
       maxIndex = i;
@@ -270,14 +272,12 @@ function simplifyPath(points, tolerance) {
   return [first, last];
 }
 
-/**
- * Calculates squared perpendicular distance from point to line
- * @param {Array} point - Point [x, y]
- * @param {Array} lineStart - Line start [x, y]
- * @param {Array} lineEnd - Line end [x, y]
- * @returns {number} Squared distance
- */
-function perpendicularDistanceSq(point, lineStart, lineEnd) {
+/** Squared perpendicular distance from a point to a segment. */
+function perpendicularDistanceSq(
+  point: Point,
+  lineStart: Point,
+  lineEnd: Point,
+): number {
   const dx = lineEnd[0] - lineStart[0];
   const dy = lineEnd[1] - lineStart[1];
 

@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import DuotoneExportCard from "../components/duotone-creator/DuotoneExportCard.jsx";
 import DuotoneLayout from "../components/duotone-creator/DuotoneLayout.jsx";
 import DuotonePreviewCard from "../components/duotone-creator/DuotonePreviewCard.jsx";

@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { HEIGHT, WIDTH } from "../../utils/thumbnailRenderer.js";
-import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.jsx";
+import CreatorPreviewHeader from "../../shared/ui/CreatorPreviewHeader.tsx";
 
 export default function ThumbnailPreviewCard({
   isRendering,

@@ -1,14 +1,26 @@
 import { Helmet } from "react-helmet-async";
 import { seoConfig, generateStructuredData } from "../../config/seo.js";
 
+type SeoProps = {
+  pageKey?: string;
+  customTitle?: string;
+  customDescription?: string;
+};
+
 export default function SEO({
   pageKey = "home",
   customTitle,
   customDescription,
-}) {
-  const page = seoConfig.pages[pageKey] || seoConfig.pages.home;
+}: SeoProps) {
+  const pages = seoConfig.pages as Record<
+    string,
+    { title: string; description: string; keywords: string; image: string }
+  > & { home: { title: string; description: string; keywords: string; image: string } };
+  const page = pages[pageKey] || pages.home;
   const title = customTitle || page.title;
   const description = customDescription || page.description;
+  // NOTE: pageKey is camelCase but route paths are kebab-case; the resulting
+  // og:url is wrong for sub-pages. Behavior frozen; logged for the docs pass.
   const url = `${seoConfig.siteUrl}${pageKey === "home" ? "" : `/${pageKey}`}`;
   const imageUrl = page.image
     ? `${seoConfig.siteUrl}${page.image}`

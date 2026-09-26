@@ -1,4 +1,4 @@
-import SEO from "../shared/ui/SEO.jsx";
+import SEO from "../shared/ui/SEO.tsx";
 import AsciiErrorBanner from "../components/image-to-ascii/AsciiErrorBanner.jsx";
 import AsciiExportCard from "../components/image-to-ascii/AsciiExportCard.jsx";
 import AsciiPreviewCard from "../components/image-to-ascii/AsciiPreviewCard.jsx";
