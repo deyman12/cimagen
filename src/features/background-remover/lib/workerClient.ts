@@ -11,7 +11,7 @@ import type { BackgroundRemovalTask } from "../../../shared/workers/protocol.js"
 const client = createRequestWorker<BackgroundRemovalRequest>({
   label: "background-removal",
   createWorker: () =>
-    new Worker(new URL("../worker.js", import.meta.url), { type: "module" }),
+    new Worker(new URL("../worker.ts", import.meta.url), { type: "module" }),
   classify: (data): ClassifiedResponse | null => {
     if (
       typeof data === "object" &&

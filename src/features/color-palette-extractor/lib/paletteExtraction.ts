@@ -74,8 +74,9 @@ export async function sampleImagePixels(
 
 export function createPaletteWorker(): Worker {
   // Vite requires the literal `new URL("./rel", import.meta.url)` form for worker
-  // bundling; this factory must stay in a module that ships `../worker.js`.
-  return new Worker(new URL("../worker.js", import.meta.url), {
+  // bundling; this factory must stay in a module that ships `../worker.ts`
+  // (Vite compiles the TS worker entry at build time).
+  return new Worker(new URL("../worker.ts", import.meta.url), {
     type: "module",
   });
 }

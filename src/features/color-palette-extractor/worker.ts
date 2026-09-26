@@ -1,8 +1,24 @@
-function clamp(value, min, max) {
+/**
+ * Palette extraction worker (formerly worker.js; algorithm kept verbatim).
+ * Runs as a dedicated module worker. Request/response envelopes are frozen by
+ * src/shared/workers/protocol.ts (`PaletteWorkerRequest` in,
+ * `PaletteWorkerResponse` out).
+ */
+import type {
+  Hsl,
+  PaletteColor,
+  PaletteInputPixel,
+  PaletteSwatch,
+  PaletteWorkerRequest,
+  PaletteWorkerResponse,
+  Rgb,
+} from "../../shared/workers/protocol.js";
+
+function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function rgbToHex(red, green, blue) {
+function rgbToHex(red: number, green: number, blue: number): string {
   return `#${[red, green, blue]
     .map((value) =>
       clamp(Math.round(value), 0, 255).toString(16).padStart(2, "0"),
@@ -10,7 +26,7 @@ function rgbToHex(red, green, blue) {
     .join("")}`;
 }
 
-function rgbToHsl(red, green, blue) {
+function rgbToHsl(red: number, green: number, blue: number): Hsl {
   const r = red / 255;
   const g = green / 255;
   const b = blue / 255;
@@ -47,19 +63,22 @@ function rgbToHsl(red, green, blue) {
   };
 }
 
-function colorDistance(left, right) {
+function colorDistance(left: Rgb, right: Rgb): number {
   return Math.sqrt(
     (left.r - right.r) ** 2 + (left.g - right.g) ** 2 + (left.b - right.b) ** 2,
   );
 }
 
-function clusterPixels(pixels, count) {
-  const clusters = [];
+function clusterPixels(pixels: PaletteInputPixel[], count: number): Rgb[] {
+  const clusters: Rgb[] = [];
   const limit = Math.min(count, pixels.length);
 
   for (let index = 0; index < limit; index += 1) {
+    // NOTE: `index < limit <= pixels.length` (and `limit >= 1` whenever this
+    // loop body runs) keeps both reads in-bounds; `!` is type-only — the
+    // emitted JS is identical to the previous worker.js.
     const pixel =
-      pixels[Math.floor((index / limit) * pixels.length)] || pixels[0];
+      pixels[Math.floor((index / limit) * pixels.length)!] || pixels[0]!;
     clusters.push({ ...pixel });
   }
 
@@ -78,10 +97,12 @@ function clusterPixels(pixels, count) {
         }
       });
 
-      buckets[nearestIndex].r += pixel.r;
-      buckets[nearestIndex].g += pixel.g;
-      buckets[nearestIndex].b += pixel.b;
-      buckets[nearestIndex].total += 1;
+      // NOTE: `nearestIndex` is a valid `clusters` index and `buckets` is
+      // `clusters.map(...)`, so the read is in-bounds; `!` is type-only.
+      buckets[nearestIndex]!.r += pixel.r;
+      buckets[nearestIndex]!.g += pixel.g;
+      buckets[nearestIndex]!.b += pixel.b;
+      buckets[nearestIndex]!.total += 1;
     });
 
     buckets.forEach((bucket, index) => {
@@ -100,7 +121,10 @@ function clusterPixels(pixels, count) {
   return clusters;
 }
 
-function assignPercentages(pixels, clusters) {
+function assignPercentages(
+  pixels: PaletteInputPixel[],
+  clusters: Rgb[],
+): PaletteSwatch[] {
   const totals = clusters.map(() => 0);
 
   pixels.forEach((pixel) => {
@@ -115,7 +139,9 @@ function assignPercentages(pixels, clusters) {
       }
     });
 
-    totals[nearestIndex] += 1;
+    // NOTE: in-bounds by construction (same reasoning as `clusterPixels`);
+    // `!` is type-only.
+    totals[nearestIndex]! += 1;
   });
 
   return clusters
@@ -129,13 +155,14 @@ function assignPercentages(pixels, clusters) {
         },
         hex: rgbToHex(cluster.r, cluster.g, cluster.b),
         hsl,
-        percentage: pixels.length ? (totals[index] / pixels.length) * 100 : 0,
+        // NOTE: `totals[index]` exists for every `clusters` index; `!` is type-only.
+        percentage: pixels.length ? (totals[index]! / pixels.length) * 100 : 0,
       };
     })
     .sort((left, right) => right.percentage - left.percentage);
 }
 
-function averageColor(pixels) {
+function averageColor(pixels: PaletteInputPixel[]): PaletteColor {
   const totals = pixels.reduce(
     (accumulator, pixel) => {
       accumulator.r += pixel.r;
@@ -169,21 +196,32 @@ function averageColor(pixels) {
   };
 }
 
-self.onmessage = (event) => {
+// NOTE (typing): this file runs as a dedicated module worker, where the runtime
+// global is DedicatedWorkerGlobalScope. The project compiles against the DOM
+// lib only (whose `self.postMessage` would require a targetOrigin argument), so
+// `self` is aliased through a minimal structural worker-scope type. This is a
+// compile-time-only cast; the emitted `onmessage`/`postMessage` calls are
+// identical to the previous worker.js.
+const ctx = self as unknown as {
+  onmessage: ((event: MessageEvent<PaletteWorkerRequest>) => void) | null;
+  postMessage(message: PaletteWorkerResponse): void;
+};
+
+ctx.onmessage = (event) => {
   const { id, pixels, colorCount = 8 } = event.data;
 
   try {
     const clusters = clusterPixels(pixels, colorCount);
     const palette = assignPercentages(pixels, clusters);
 
-    self.postMessage({
+    ctx.postMessage({
       id,
       palette,
       average: averageColor(pixels),
       sampleCount: pixels.length,
     });
   } catch (error) {
-    self.postMessage({
+    ctx.postMessage({
       id,
       error:
         error instanceof Error ? error.message : "Palette extraction failed",
