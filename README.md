@@ -1,8 +1,23 @@
 # CimaGen
 
-Static client-side image processing toolkit built with React and Vite, deployed to GitHub Pages. Each route exposes a focused browser tool for image transformation, export, inspection, or generation. The processing pipeline stays in the browser runtime, so there is no application server handling user files.
+Static client-side image processing toolkit built with React 19, TypeScript
+and Vite 7, deployed to GitHub Pages. Each route exposes a focused browser
+tool for image transformation, export, inspection, or generation. All image
+data is processed entirely in the browser — files are never uploaded.
 
 Live site: [https://motebaya.github.io/cimagen/](https://motebaya.github.io/cimagen/)
+
+**Version / generation:** Gen 2, `2.0.0` ([CHANGELOG.md](CHANGELOG.md)).
+Gen 2 is an architectural generation: the whole source tree moved to strict
+TypeScript feature slices; behavior was preserved, not reinvented.
+
+**Documentation:** [docs/](docs/README.md) —
+[architecture](docs/architecture.md) ·
+[development](docs/development.md) ·
+[deployment](docs/deployment.md) ·
+[offline expectations](docs/offline.md) ·
+[contributing](docs/contributing.md) ·
+[release process](docs/release-process.md)
 
 ## Overview
 
@@ -45,7 +60,7 @@ The project is intentionally designed around static hosting. It does not depend 
 | 20 | <img src="public/images/sample_image_to_emoji.webp" alt="Image to Emoji Mosaic" width="120"> | Image to Emoji Mosaic | Convert images into emoji mosaics with preset libraries, custom emoji sets, grid controls, text export, and rendered image downloads. | [Open](https://motebaya.github.io/cimagen/image-to-emoji-mosaic) |
 | 21 | <img src="public/images/sample_image_to_line_art.webp" alt="Image to Line Art" width="120"> | Image to Line Art | Extract clean edges, sketch-like contours, or stencil-style line art with live threshold tuning, cleanup controls, and high-resolution export. | [Open](https://motebaya.github.io/cimagen/image-to-line-art) |
 | 22 | <img src="public/images/sample_image_to_ansi_art.webp" alt="Image to ANSI Art" width="120"> | Image to ANSI Art | Render images into terminal-ready ANSI blocks with truecolor, 256-color, grayscale, or monochrome modes plus copyable console output. | [Open](https://motebaya.github.io/cimagen/image-to-ansi-art) |
-| 23 | <img src="public/images/sample_image_upscaler.webp" alt="Image Upscaler" width="120"> | Image Upscaler | Upscale images offline with classic interpolation or an enhanced detail recovery mode while keeping preview rendering lightweight. | [Open](https://motebaya.github.io/cimagen/image-upscaler) |
+| 23 | <img src="public/images/sample_image_upscaler.webp" alt="Image Upscaler" width="120"> | Image Upscaler | Upscale images with classic interpolation or an enhanced detail recovery mode (enhanced mode downloads model weights on first use) while keeping preview rendering lightweight. | [Open](https://motebaya.github.io/cimagen/image-upscaler) |
 | 24 | <img src="public/images/sample_html_toimage.webp" alt="HTML to Image" width="120"> | HTML to Image | Render pasted HTML or same-origin pages into exportable screenshots with viewport presets, device framing, padding, and shadow. | [Open](https://motebaya.github.io/cimagen/html-to-image) |
 | 25 | <img src="public/images/sample_face_blur.webp" alt="Face Blur Tool" width="120"> | Face Blur Tool | Detect faces offline, click which regions stay blurred, and export image-safe results with blur, pixelate, or mosaic masking. | [Open](https://motebaya.github.io/cimagen/face-blur) |
 | 26 | <img src="public/images/sample_advanced_cropper.webp" alt="Advanced Cropper" width="120"> | Advanced Cropper | Crop with aspect templates, shaped masks, zoom, rotation, drag repositioning, and export-ready background options. | [Open](https://motebaya.github.io/cimagen/advanced-cropper) |
@@ -68,7 +83,7 @@ There is no server-side image pipeline. The only required network activity is th
 
 | Layer | Implementation |
 |------|----------------|
-| Application runtime | React 19, React Router, Vite 7 |
+| Application runtime | React 19 (TypeScript-only source tree), React Router, Vite 7 |
 | Styling | Tailwind CSS v4, CSS variables, component-level utility classes |
 | Imaging pipeline | Canvas API, Blob/ObjectURL APIs, FileReader, FontFace API |
 | Text and logo rendering | Canvas 2D text metrics, custom font loading, sliced WOFF2 font sets |
@@ -81,34 +96,41 @@ There is no server-side image pipeline. The only required network activity is th
 
 ## Performance and Offline Notes
 
-- Images are processed in memory inside the browser process. The app does not upload user files to an external service.
+- Images are processed in memory inside the browser process. The app does not upload user files to an external service. This privacy property holds completely.
+- Offline is **not** a guarantee: there is no service worker or manifest, so offline use relies on browser HTTP-cache luck. A few tools also reach third-party CDNs on first run (upscaler model weights, OCR trained data, consented map tiles). The full breakdown lives in [docs/offline.md](docs/offline.md).
 - Heavier tools use route-level lazy loading, so large dependencies are not loaded on every page visit.
-- Some workflows rely on worker-backed processing or model assets. The first run can take longer because the browser needs to fetch and cache those assets.
-- After the app bundle and tool-specific assets are cached, the tools are usable offline as long as the browser cache remains available.
 - Export speed and memory usage depend on image dimensions, number of layers or pages, model weight, and the selected route.
 
-## Development Notes
-
-Run the project locally with:
+## Development
 
 ```bash
-npm install
-npm run dev
+npm install        # Node >= 22
+npm run dev        # dev server (served under /cimagen/)
+npm run build      # production bundle + prerendered SEO stubs
+npm run preview    # serve dist/ locally
+npm run typecheck  # tsc --noEmit
+npm run lint       # eslint src
 ```
 
-Build the production bundle with:
-
-```bash
-npm run build
-npm run preview
-```
+All three gates (typecheck, build, lint) pass on `main` and are enforced by
+the GitHub Pages workflow. See [docs/development.md](docs/development.md)
+for conventions and how to add a tool, and
+[docs/deployment.md](docs/deployment.md) for the Pages pipeline.
 
 Notes:
 
 - The production deployment targets GitHub Pages under the `/cimagen/` base path.
-- Tool metadata used by the homepage lives in `src/content/tools.js`.
+- Tool metadata used by the homepage lives in `src/content/tools.ts`.
 - Static SEO pages are generated during the build with `scripts/generateSEO.js`.
-- Most tools are organized as feature modules with page-level composition and supporting hooks, components, and utilities.
+- Tools are TypeScript feature slices under `src/features/` — see
+  [docs/architecture.md](docs/architecture.md).
+
+## Contributing
+
+Behavior changes and refactors go in separate commits, gates stay green,
+and user-facing claims stay honest. See
+[docs/contributing.md](docs/contributing.md) and the release rules in
+[docs/release-process.md](docs/release-process.md).
 
 ## License
 
