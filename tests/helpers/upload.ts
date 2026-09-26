@@ -24,12 +24,18 @@ export async function uploadImage(
   const buttons = page.getByRole("button", { name: triggerPattern });
   const trigger = buttons.first();
   if ((await buttons.count()) > 0 && (await trigger.isVisible())) {
-    const [chooser] = await Promise.all([
-      page.waitForEvent("filechooser"),
-      trigger.click(),
-    ]);
-    await chooser.setFiles(filePath);
-    return;
+    try {
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser", { timeout: 5_000 }),
+        trigger.click(),
+      ]);
+      await chooser.setFiles(filePath);
+      return;
+    } catch {
+      // Chrome can silently reject input.showPicker() (its promise is not
+      // covered by the app's sync try/catch), leaving no chooser open.
+      // Fall through to the direct-input path instead of hanging.
+    }
   }
 
   const input = page.locator('input[type="file"]').first();
