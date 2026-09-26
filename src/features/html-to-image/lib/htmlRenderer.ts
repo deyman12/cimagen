@@ -48,8 +48,8 @@ function createHiddenIframe(width: number, height: number): HTMLIFrameElement {
   iframe.style.height = `${height}px`;
   iframe.style.border = "0";
   iframe.style.opacity = "0";
-  // NOTE (SEC-004 trust boundary): sandbox policy frozen as-is; planned
-  // URI-allowlist hardening of iframe/URL handling is a separate refactor.
+  // NOTE (SEC-004 trust boundary): sandbox policy frozen as-is; URI-allowlist
+  // hardening landed in htmlParser.ts (absolutizeUrl) on 2026-09-27.
   iframe.setAttribute("sandbox", "allow-same-origin");
   document.body.appendChild(iframe);
   return iframe;

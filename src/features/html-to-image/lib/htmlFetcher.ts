@@ -10,8 +10,8 @@ export type HtmlFetchedMarkup = {
   url: string;
 };
 
-// NOTE (SEC-004 trust boundary): protocol checks frozen here; planned
-// URI-allowlist hardening of this URL handling is a separate later refactor.
+// SEC-004: fetch target is restricted to http/https here; document-embedded
+// URLs are allowlisted in htmlParser.ts (absolutizeUrl).
 export function validateFetchUrl(input: string): string {
   const normalized = normalizeUrlInput(input);
   if (!normalized) {

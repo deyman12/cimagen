@@ -26,13 +26,28 @@ export type HtmlParsedDocument = {
   htmlDocument: string;
 };
 
-function absolutizeUrl(value: string, baseUrl: string): string {
+/** SEC-004: schemes that may survive URL normalization; others are stripped. */
+const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "data:", "blob:"]);
+
+/**
+ * Returns the normalized absolute URL, the original value when unparseable
+ * (relative markup without a usable base), or null for disallowed schemes
+ * (javascript:, file:, …) so callers remove the attribute instead.
+ */
+function absolutizeUrl(
+  value: string,
+  baseUrl: string,
+): string | null {
   if (!value || value.startsWith("data:") || value.startsWith("blob:")) {
     return value;
   }
 
   try {
-    return new URL(value, baseUrl).toString();
+    const resolved = new URL(value, baseUrl);
+    if (!SAFE_URL_PROTOCOLS.has(resolved.protocol)) {
+      return null;
+    }
+    return resolved.toString();
   } catch {
     return value;
   }
@@ -48,8 +63,12 @@ function rewriteSrcset(value: string, baseUrl: string): string {
       // exists; `!` only satisfies noUncheckedIndexedAccess.
       const [urlPart, descriptor] = entry.split(/\s+/, 2);
       const absolute = absolutizeUrl(urlPart!, baseUrl);
+      if (absolute === null) {
+        return null;
+      }
       return descriptor ? `${absolute} ${descriptor}` : absolute;
     })
+    .filter((entry): entry is string => entry !== null)
     .join(", ");
 }
 
@@ -60,7 +79,11 @@ function rewriteStyleUrls(styleValue: string, baseUrl: string): string {
       if (!url || url.startsWith("data:") || url.startsWith("blob:")) {
         return match;
       }
-      return `url(${quote}${absolutizeUrl(url, baseUrl)}${quote})`;
+      const absolute = absolutizeUrl(url, baseUrl);
+      if (absolute === null) {
+        return "";
+      }
+      return `url(${quote}${absolute}${quote})`;
     },
   );
 }
@@ -128,10 +151,12 @@ function sanitizeElementAttributes(element: Element, baseUrl: string): void {
     }
 
     if (["src", "href", "poster"].includes(attribute.name)) {
-      element.setAttribute(
-        attribute.name,
-        absolutizeUrl(attribute.value, baseUrl),
-      );
+      const absolute = absolutizeUrl(attribute.value, baseUrl);
+      if (absolute === null) {
+        element.removeAttribute(attribute.name);
+      } else {
+        element.setAttribute(attribute.name, absolute);
+      }
       return;
     }
 
