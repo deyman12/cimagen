@@ -1,4 +1,4 @@
-import { createCanvas } from "../canvasUtils.js";
+import { createCanvas } from "../../shared/lib/canvasUtils.js";
 import {
   clamp,
   progressiveUpscale,

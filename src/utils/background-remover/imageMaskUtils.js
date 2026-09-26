@@ -1,4 +1,4 @@
-import { createCanvas } from "../canvasUtils.js";
+import { createCanvas } from "../../shared/lib/canvasUtils.js";
 
 function smoothstep(edge0, edge1, value) {
   if (edge0 === edge1) {

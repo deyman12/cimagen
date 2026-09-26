@@ -1,4 +1,4 @@
-import { sourceToCanvas } from "../canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 
 export async function createPdfImageEntries(files) {
   const entries = [];

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadBlob, exportCanvasToBlob } from "../../utils/exportImage.js";
+import { downloadBlob, exportCanvasToBlob } from "../../shared/lib/exportImage.js";
 import {
   BLUEARCHIVE_EXPORT_FORMAT_OPTIONS,
   buildBlueArchiveFilename,

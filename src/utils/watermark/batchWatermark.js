@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { exportCanvasToBlob } from "../exportImage.js";
+import { exportCanvasToBlob } from "../../shared/lib/exportImage.js";
 import { exportWatermarkedCanvas } from "./watermarkRenderer.js";
 
 export async function exportBatchWatermark(files, layers, options = {}) {

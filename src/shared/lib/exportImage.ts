@@ -1,14 +1,19 @@
 /**
- * Converts a canvas to a Blob in the specified format.
- * Supports PNG (lossless), JPG/JPEG (lossy with quality control), and WEBP (lossy with quality control).
- *
- * @param {HTMLCanvasElement} canvas - Canvas element to export
- * @param {string} [format='png'] - Output format: 'png', 'jpg', or 'webp'
- * @param {number} [quality=0.92] - Quality for lossy formats (0.0-1.0), ignored for PNG
- * @returns {Promise<Blob>} Blob containing the encoded image data
- * @throws {Error} If canvas is null, blob creation fails, or format is unsupported
+ * Canvas export pipeline (formerly src/utils/exportImage.js — behavior unchanged).
  */
-export function exportCanvasToBlob(canvas, format = "png", quality = 0.92) {
+import type { ImageFormat } from "./exportTypes.js";
+import { IMAGE_FORMAT_MIME } from "./exportTypes.js";
+
+/**
+ * Converts a canvas to a Blob in the specified format.
+ * PNG is lossless; JPG/WEBP honor `quality`. Unknown format values (possible from
+ * untyped callers) fall back to PNG, matching the pre-migration lookup.
+ */
+export function exportCanvasToBlob(
+  canvas: HTMLCanvasElement,
+  format: ImageFormat = "png",
+  quality = 0.92,
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     if (!canvas) {
       reject(new Error("Canvas element is required"));
@@ -16,11 +21,8 @@ export function exportCanvasToBlob(canvas, format = "png", quality = 0.92) {
     }
 
     const mimeType =
-      {
-        png: "image/png",
-        jpg: "image/jpeg",
-        webp: "image/webp",
-      }[format] || "image/png";
+      IMAGE_FORMAT_MIME[format as keyof typeof IMAGE_FORMAT_MIME] ??
+      "image/png";
 
     const q = format === "png" ? undefined : quality;
 
@@ -41,19 +43,19 @@ export function exportCanvasToBlob(canvas, format = "png", quality = 0.92) {
         q,
       );
     } catch (err) {
-      reject(new Error(`Export failed: ${err.message}`));
+      reject(
+        new Error(
+          `Export failed: ${err instanceof Error ? err.message : String(err)}`,
+        ),
+      );
     }
   });
 }
 
 /**
  * Triggers a browser download for a Blob with the given filename.
- * Creates a temporary object URL, attaches it to an anchor element, and programmatically clicks it.
- *
- * @param {Blob} blob - Blob data to download
- * @param {string} filename - Filename for the downloaded file (including extension)
  */
-export function downloadBlob(blob, filename) {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -70,11 +72,11 @@ export function downloadBlob(blob, filename) {
  * Combines exportCanvasToBlob + downloadBlob.
  */
 export async function downloadCanvas(
-  canvas,
-  filename,
-  format = "png",
+  canvas: HTMLCanvasElement,
+  filename: string,
+  format: ImageFormat = "png",
   quality = 0.92,
-) {
+): Promise<Blob> {
   const blob = await exportCanvasToBlob(canvas, format, quality);
   const ext = format === "jpg" ? "jpg" : format;
   const name = filename.replace(/\.[^.]+$/, "") + "." + ext;

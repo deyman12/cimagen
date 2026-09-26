@@ -1,4 +1,4 @@
-import { downloadBlob, downloadCanvas } from "../exportImage.js";
+import { downloadBlob, downloadCanvas } from "../../shared/lib/exportImage.js";
 import { getTimestamp, rgbToHex } from "./pixelHelpers.js";
 
 export function createPixelSvg(pixelArt, options = {}) {

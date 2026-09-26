@@ -1,4 +1,4 @@
-import { createCanvas, sourceToCanvas } from "../canvasUtils.js";
+import { createCanvas, sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import { DEFAULT_SORTED_CHARSET } from "./asciiConstants.js";
 import { clamp, getCharsetString, normalizeScale } from "./asciiHelpers.js";
 

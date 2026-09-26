@@ -13,7 +13,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import useLineArtExport from "./useLineArtExport.js";
 import useLineArtPreview from "./useLineArtPreview.js";
 import useLineArtQuickModes from "./useLineArtQuickModes.js";

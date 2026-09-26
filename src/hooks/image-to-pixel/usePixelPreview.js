@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sourceToCanvas } from "../../utils/canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import {
   createPixelArt,
   createPixelPreviewOriginalCanvas,

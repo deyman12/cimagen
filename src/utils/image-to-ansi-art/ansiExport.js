@@ -1,4 +1,4 @@
-import { downloadBlob, downloadCanvas } from "../exportImage.js";
+import { downloadBlob, downloadCanvas } from "../../shared/lib/exportImage.js";
 import { getTimestamp } from "./ansiHelpers.js";
 import { renderAnsiArtCanvas } from "./ansiRenderer.js";
 

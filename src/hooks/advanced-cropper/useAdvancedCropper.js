@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadCanvas } from "../../utils/exportImage.js";
+import { downloadCanvas } from "../../shared/lib/exportImage.js";
 import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import {
   CROP_ASPECT_PRESETS,
   CROP_SHAPE_OPTIONS,

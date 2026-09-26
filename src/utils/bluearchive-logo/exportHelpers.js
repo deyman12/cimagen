@@ -1,4 +1,4 @@
-import { exportCanvasToBlob } from "../exportImage.js";
+import { exportCanvasToBlob } from "../../shared/lib/exportImage.js";
 
 function createCanvas(width, height) {
   const canvas = document.createElement("canvas");

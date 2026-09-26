@@ -3,7 +3,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import {
   buildOcrExportMetadata,
   buildOcrJsonPayload,

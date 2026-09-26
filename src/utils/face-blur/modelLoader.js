@@ -1,4 +1,4 @@
-import { getMediaPipeModelPath, loadVisionTasks } from "../mediapipeVision.js";
+import { getMediaPipeModelPath, loadVisionTasks } from "../../shared/lib/mediapipeVision.js";
 import {
   getDefaultFaceBlurModel,
   getFaceBlurModelById,

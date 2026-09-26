@@ -1,4 +1,4 @@
-import { loadFont } from "./fontLoader.js";
+import { loadFont } from "../shared/lib/fontLoader.js";
 
 const BASE = import.meta.env.BASE_URL;
 const WIDTH = 800;

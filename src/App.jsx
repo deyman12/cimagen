@@ -3,7 +3,7 @@ import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
-import { loadAllFonts } from "./utils/fontLoader.js";
+import { loadAllFonts } from "./shared/lib/fontLoader.js";
 
 const Home = lazy(() => import("./pages/Home.jsx"));
 const ThumbnailCreator = lazy(() => import("./pages/ThumbnailCreator.jsx"));

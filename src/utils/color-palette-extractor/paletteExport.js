@@ -1,4 +1,4 @@
-import { downloadBlob } from "../exportImage.js";
+import { downloadBlob } from "../../shared/lib/exportImage.js";
 import { getTimestamp } from "./paletteHelpers.js";
 
 export function downloadPaletteText(value, extension) {

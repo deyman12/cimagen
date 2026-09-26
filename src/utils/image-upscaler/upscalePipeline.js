@@ -1,4 +1,4 @@
-import { sourceToCanvas } from "../canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import { fitCanvasToMaxDimension } from "./imageUpscalerHelpers.js";
 import { loadUpscalerModel } from "./modelLoader.js";
 

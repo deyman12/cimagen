@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { downloadCanvas } from "../../utils/exportImage.js";
+import { downloadCanvas } from "../../shared/lib/exportImage.js";
 import {
   getTimestamp,
   loadImageElement,

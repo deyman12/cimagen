@@ -1,28 +1,54 @@
-export function createCanvas(width, height) {
+/**
+ * Canvas helpers (formerly src/utils/canvasUtils.js — behavior unchanged except
+ * that a null 2D context now throws an explicit Error instead of a TypeError).
+ */
+
+/** Anything sourceToCanvas accepts. */
+export type ImageSource =
+  | string
+  | Blob
+  | HTMLCanvasElement
+  | OffscreenCanvas
+  | ImageData
+  | HTMLImageElement
+  | ImageBitmap;
+
+export function createCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.floor(width));
   canvas.height = Math.max(1, Math.floor(height));
   return canvas;
 }
 
-export function cloneCanvas(source) {
-  const canvas = createCanvas(source.width, source.height);
+function getContext2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to acquire 2D canvas context");
+  }
+  return ctx;
+}
+
+export function cloneCanvas(
+  source: HTMLCanvasElement | OffscreenCanvas,
+): HTMLCanvasElement {
+  const canvas = createCanvas(source.width, source.height);
+  const ctx = getContext2d(canvas);
   ctx.drawImage(source, 0, 0);
   return canvas;
 }
 
-export function imageDataToCanvas(imageData) {
+export function imageDataToCanvas(imageData: ImageData): HTMLCanvasElement {
   const canvas = createCanvas(imageData.width, imageData.height);
-  const ctx = canvas.getContext("2d");
+  const ctx = getContext2d(canvas);
   ctx.putImageData(imageData, 0, 0);
   return canvas;
 }
 
-export function loadImageElement(source) {
+/** Loads a URL string or Blob (via temporary ObjectURL) into an <img>. */
+export function loadImageElement(source: string | Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    let objectUrl = null;
+    let objectUrl: string | null = null;
 
     image.onload = () => {
       if (objectUrl) {
@@ -54,7 +80,7 @@ export function loadImageElement(source) {
   });
 }
 
-export async function sourceToCanvas(source) {
+export async function sourceToCanvas(source: ImageSource): Promise<HTMLCanvasElement> {
   if (!source) {
     throw new Error("Image source is required");
   }
@@ -71,7 +97,7 @@ export async function sourceToCanvas(source) {
     source instanceof OffscreenCanvas
   ) {
     const canvas = createCanvas(source.width, source.height);
-    const ctx = canvas.getContext("2d");
+    const ctx = getContext2d(canvas);
     ctx.drawImage(source, 0, 0);
     return canvas;
   }
@@ -88,29 +114,37 @@ export async function sourceToCanvas(source) {
       source.naturalWidth || source.width,
       source.naturalHeight || source.height,
     );
-    const ctx = canvas.getContext("2d");
+    const ctx = getContext2d(canvas);
     ctx.drawImage(source, 0, 0);
     return canvas;
   }
 
   if (typeof ImageBitmap !== "undefined" && source instanceof ImageBitmap) {
     const canvas = createCanvas(source.width, source.height);
-    const ctx = canvas.getContext("2d");
+    const ctx = getContext2d(canvas);
     ctx.drawImage(source, 0, 0);
     return canvas;
   }
 
-  const image = await loadImageElement(source);
+  // Every canvas-like ImageSource arm is handled above; the remaining arms are
+  // string | Blob, which loadImageElement accepts (cast needed because the
+  // runtime `typeof X !== "undefined"` guards above prevent control-flow narrowing).
+  const image = await loadImageElement(source as string | Blob);
   const canvas = createCanvas(
     image.naturalWidth || image.width,
     image.naturalHeight || image.height,
   );
-  const ctx = canvas.getContext("2d");
+  const ctx = getContext2d(canvas);
   ctx.drawImage(image, 0, 0);
   return canvas;
 }
 
-export function getAspectFitScale(width, height, maxWidth, maxHeight) {
+export function getAspectFitScale(
+  width: number,
+  height: number,
+  maxWidth: number,
+  maxHeight: number,
+): number {
   const widthScale = maxWidth / width;
   const heightScale = maxHeight / height;
   return Math.min(widthScale, heightScale);

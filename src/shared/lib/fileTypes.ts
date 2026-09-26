@@ -1,5 +1,5 @@
 /**
- * File-input contracts — evidence: src/utils/fileValidation.js. These types encode
+ * File-input contracts — evidence: src/shared/lib/fileValidation.ts. These types encode
  * the CURRENT API shape (`{ valid, errors: string[] }`), not an aspirational one;
  * a structured rejection-reason result is a documented refactor (see
  * audits/code-quality), not a contract consumers may freeze against yet.

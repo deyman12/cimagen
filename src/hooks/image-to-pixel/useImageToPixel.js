@@ -15,7 +15,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import usePixelExport from "./usePixelExport.js";
 import usePixelPalette from "./usePixelPalette.js";
 import usePixelPreview from "./usePixelPreview.js";

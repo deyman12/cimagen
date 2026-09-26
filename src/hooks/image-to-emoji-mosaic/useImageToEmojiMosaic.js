@@ -11,7 +11,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import useEmojiMosaicExport from "./useEmojiMosaicExport.js";
 import useEmojiPalette from "./useEmojiPalette.js";
 import useEmojiPreviewMode from "./useEmojiPreviewMode.js";

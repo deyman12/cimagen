@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { sourceToCanvas } from "../../utils/canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import { degradeImage } from "../../utils/imageDegradation.js";
 import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
 

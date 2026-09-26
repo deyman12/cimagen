@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditHistory } from "../useEditHistory.js";
 import { useBeforeUnload } from "../useBeforeUnload.js";
-import { downloadCanvas } from "../../utils/exportImage.js";
+import { downloadCanvas } from "../../shared/lib/exportImage.js";
 import { renderPaperWriter } from "../../utils/paperWriterRenderer.js";
 
 export default function usePaperWriterCreator() {

@@ -1,4 +1,4 @@
-import { sourceToCanvas } from "../canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import { fitCanvasToMaxDimension } from "./faceBlurHelpers.js";
 import { PREVIEW_MAX_DIMENSION } from "./faceBlurConstants.js";
 import { applyFaceBlurToCanvas } from "./faceBlurCanvas.js";

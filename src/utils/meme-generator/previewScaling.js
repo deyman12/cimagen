@@ -1,4 +1,4 @@
-import { createCanvas, getAspectFitScale } from "../canvasUtils.js";
+import { createCanvas, getAspectFitScale } from "../../shared/lib/canvasUtils.js";
 
 export function fitCanvas(sourceCanvas, maxDimension) {
   if (Math.max(sourceCanvas.width, sourceCanvas.height) <= maxDimension) {

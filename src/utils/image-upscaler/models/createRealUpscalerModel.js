@@ -1,4 +1,4 @@
-import { sourceToCanvas } from "../../canvasUtils.js";
+import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import {
   applyAdaptiveEnhance,
   applyColorFinish,

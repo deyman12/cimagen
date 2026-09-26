@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getImageAcceptAttribute,
   validateImageFiles,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import {
   BACKGROUND_OPTIONS,
   buildPdfExportMetadata,

@@ -1,4 +1,4 @@
-import { createCanvas } from "../canvasUtils.js";
+import { createCanvas } from "../../shared/lib/canvasUtils.js";
 import { clamp } from "./faceBlurHelpers.js";
 
 function extractRegion(sourceCanvas, x, y, width, height) {

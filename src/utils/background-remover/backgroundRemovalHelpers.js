@@ -1,4 +1,4 @@
-import { createCanvas, getAspectFitScale } from "../canvasUtils.js";
+import { createCanvas, getAspectFitScale } from "../../shared/lib/canvasUtils.js";
 
 export function getTimestamp() {
   return Math.floor(Date.now() / 1000);

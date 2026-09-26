@@ -19,7 +19,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 
 function openFilePicker(input) {
   if (!input) return;

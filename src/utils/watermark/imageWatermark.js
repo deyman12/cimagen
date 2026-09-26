@@ -1,4 +1,4 @@
-import { loadImageElement } from "../canvasUtils.js";
+import { loadImageElement } from "../../shared/lib/canvasUtils.js";
 
 const IMAGE_CACHE = new Map();
 

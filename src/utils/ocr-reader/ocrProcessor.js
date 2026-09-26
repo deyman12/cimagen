@@ -1,4 +1,4 @@
-import { cloneCanvas, sourceToCanvas } from "../canvasUtils.js";
+import { cloneCanvas, sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 
 function normalizeProgress(progress) {
   if (!Number.isFinite(progress)) {

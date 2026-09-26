@@ -2,7 +2,7 @@ import {
   createCanvas,
   getAspectFitScale,
   sourceToCanvas,
-} from "../canvasUtils.js";
+} from "../../shared/lib/canvasUtils.js";
 import { drawImageWatermark } from "./imageWatermark.js";
 import { drawTemplateWatermark } from "./templateWatermark.js";
 import { drawTextWatermark } from "./textWatermark.js";

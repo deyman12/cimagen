@@ -1,5 +1,5 @@
 /**
- * Export pipeline contracts — evidence: src/utils/exportImage.js (actual format keys
+ * Export pipeline contracts — evidence: src/shared/lib/exportImage.ts (actual format keys
  * are "png" | "jpg" | "webp"; unknown formats fall back to PNG) and the ~8 duplicated
  * EXPORT_FORMATS constants (audit CQ-106). Single source of truth.
  */

@@ -11,7 +11,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import useAsciiExport from "./useAsciiExport.js";
 import useAsciiPreviewMode from "./useAsciiPreviewMode.js";
 import useAsciiRenderer from "./useAsciiRenderer.js";

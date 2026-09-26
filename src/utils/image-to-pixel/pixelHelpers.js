@@ -1,4 +1,4 @@
-import { createCanvas } from "../canvasUtils.js";
+import { createCanvas } from "../../shared/lib/canvasUtils.js";
 
 export function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));

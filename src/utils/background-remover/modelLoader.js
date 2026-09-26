@@ -1,4 +1,4 @@
-import { getMediaPipeModelPath, loadVisionTasks } from "../mediapipeVision.js";
+import { getMediaPipeModelPath, loadVisionTasks } from "../../shared/lib/mediapipeVision.js";
 import { extractMaskFromSegmentationResult } from "./imageMaskUtils.js";
 import { getBackgroundRemovalModelById } from "./modelRegistry.js";
 import { runBackgroundRemovalWorker } from "./workerClient.js";

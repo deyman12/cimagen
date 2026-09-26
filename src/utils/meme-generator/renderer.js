@@ -1,4 +1,4 @@
-import { createCanvas, sourceToCanvas } from "../canvasUtils.js";
+import { createCanvas, sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import { drawImageLayer } from "./imageRenderer.js";
 import {
   fitCanvas,

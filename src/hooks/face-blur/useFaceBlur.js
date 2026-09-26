@@ -14,7 +14,7 @@ import {
   syncFaceActivity,
 } from "../../utils/face-blur/index.js";
 import { renderFaceBlurPreview } from "../../utils/face-blur/blurPipeline.js";
-import { sourceToCanvas } from "../../utils/canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
 import useFaceBlurExport from "./useFaceBlurExport.js";
 import useFaceDetectionModels from "./useFaceDetectionModels.js";
@@ -22,7 +22,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 
 function openFilePicker(input) {
   if (!input) return;

@@ -1,4 +1,4 @@
-import { sourceToCanvas } from "../canvasUtils.js";
+import { sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 
 export async function sampleImagePixels(source, maxSamples = 8000) {
   const canvas = await sourceToCanvas(source);

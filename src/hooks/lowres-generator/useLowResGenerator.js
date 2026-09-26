@@ -3,7 +3,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import useLowResPreview from "./useLowResPreview.js";
 
 const DEFAULT_LOW_RES_SETTINGS = {

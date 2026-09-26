@@ -22,12 +22,12 @@ import WatermarkImageStrip from "../components/watermark/WatermarkImageStrip.jsx
 import WatermarkSelectionOverlay from "../components/watermark/WatermarkSelectionOverlay.jsx";
 import WatermarkTemplatePreview from "../components/watermark/WatermarkTemplatePreview.jsx";
 import SEO from "../components/SEO.jsx";
-import { downloadBlob, downloadCanvas } from "../utils/exportImage.js";
+import { downloadBlob, downloadCanvas } from "../shared/lib/exportImage.js";
 import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../utils/fileValidation.js";
+} from "../shared/lib/fileValidation.js";
 import {
   createImageLayer,
   createTextLayer,

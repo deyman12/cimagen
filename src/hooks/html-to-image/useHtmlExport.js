@@ -1,4 +1,4 @@
-import { downloadCanvas } from "../../utils/exportImage.js";
+import { downloadCanvas } from "../../shared/lib/exportImage.js";
 import { getTimestamp } from "../../utils/html-to-image/index.js";
 
 export default function useHtmlExport() {

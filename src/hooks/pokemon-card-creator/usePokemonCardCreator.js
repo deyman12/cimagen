@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditHistory } from "../useEditHistory.js";
 import { useBeforeUnload } from "../useBeforeUnload.js";
-import { downloadCanvas } from "../../utils/exportImage.js";
+import { downloadCanvas } from "../../shared/lib/exportImage.js";
 import {
   loadTemplateConfig,
   renderPokemonCard,
@@ -11,7 +11,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 
 function openFilePicker(input) {
   if (!input) return;

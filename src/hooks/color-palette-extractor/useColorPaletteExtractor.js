@@ -14,7 +14,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import usePaletteExport from "./usePaletteExport.js";
 import usePaletteImageOverlay from "./usePaletteImageOverlay.js";
 import usePaletteSelection from "./usePaletteSelection.js";

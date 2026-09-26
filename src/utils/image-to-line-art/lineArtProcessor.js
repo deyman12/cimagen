@@ -1,4 +1,4 @@
-import { createCanvas, sourceToCanvas } from "../canvasUtils.js";
+import { createCanvas, sourceToCanvas } from "../../shared/lib/canvasUtils.js";
 import {
   autoContrast,
   boxBlur,

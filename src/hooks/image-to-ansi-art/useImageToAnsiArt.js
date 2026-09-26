@@ -15,7 +15,7 @@ import {
   getImageAcceptAttribute,
   isValidImage,
   isValidSize,
-} from "../../utils/fileValidation.js";
+} from "../../shared/lib/fileValidation.js";
 import useAnsiExport from "./useAnsiExport.js";
 import useAnsiPreviewMode from "./useAnsiPreviewMode.js";
 import useAnsiRenderer from "./useAnsiRenderer.js";
