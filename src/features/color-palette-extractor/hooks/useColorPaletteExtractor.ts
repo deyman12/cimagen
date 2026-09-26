@@ -135,7 +135,9 @@ export default function useColorPaletteExtractor() {
   }, [ensureWorker]);
 
   useEffect(() => {
-    if (!imageSrc || !workerRef.current) {
+    // Deliberately NOT guarded on workerRef: after SEC-010 drops a crashed
+    // worker, the next request must reach ensureWorker() below to rebuild it.
+    if (!imageSrc) {
       setRawResult(null);
       return;
     }
