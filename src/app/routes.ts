@@ -66,11 +66,11 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/image-to-ascii",
-    loader: () => import("../pages/ImageToAsciiConverter.jsx"),
+    loader: () => import("../features/image-to-ascii/index.js"),
   },
   {
     path: "/image-to-pixel",
-    loader: () => import("../pages/ImageToPixelConverter.jsx"),
+    loader: () => import("../features/image-to-pixel/index.js"),
   },
   {
     path: "/color-palette-extractor",
@@ -78,15 +78,15 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/image-to-emoji-mosaic",
-    loader: () => import("../pages/ImageToEmojiMosaic.jsx"),
+    loader: () => import("../features/image-to-emoji-mosaic/index.js"),
   },
   {
     path: "/image-to-line-art",
-    loader: () => import("../pages/ImageToLineArt.jsx"),
+    loader: () => import("../features/image-to-line-art/index.js"),
   },
   {
     path: "/image-to-ansi-art",
-    loader: () => import("../pages/ImageToAnsiArt.jsx"),
+    loader: () => import("../features/image-to-ansi-art/index.js"),
   },
   {
     path: "/image-upscaler",
