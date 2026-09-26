@@ -60,11 +60,13 @@ export default function SvgPreviewCard({
 
       {svgOutput ? (
         <div className="p-8" style={{ backgroundColor: "var(--bg-tertiary)" }}>
-          {/* SEC-005: renders locally generated SVG markup; hardening is tracked
-              in audits/security-privacy, behavior frozen here. */}
-          <div
-            dangerouslySetInnerHTML={{ __html: svgOutput }}
-            style={{ maxWidth: "100%", height: "auto" }}
+          {/* SEC-005: render the generated SVG through an <img> so it is an
+              inert image resource (scripts/handlers cannot execute), instead
+              of injecting markup into the page. */}
+          <img
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgOutput)}`}
+            alt="Generated SVG preview"
+            style={{ maxWidth: "100%", height: "auto", display: "block" }}
           />
         </div>
       ) : (
