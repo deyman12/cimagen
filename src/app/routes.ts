@@ -90,13 +90,13 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/image-upscaler",
-    loader: () => import("../pages/ImageUpscaler.jsx"),
+    loader: () => import("../features/image-upscaler/index.js"),
   },
   {
     path: "/html-to-image",
     loader: () => import("../pages/HtmlToImage.jsx"),
   },
-  { path: "/face-blur", loader: () => import("../pages/FaceBlurTool.jsx") },
+  { path: "/face-blur", loader: () => import("../features/face-blur/index.js") },
   {
     path: "/advanced-cropper",
     loader: () => import("../pages/AdvancedCropper.jsx"),
@@ -111,7 +111,7 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/background-remover",
-    loader: () => import("../pages/BackgroundRemover.jsx"),
+    loader: () => import("../features/background-remover/index.js"),
   },
   {
     path: "/bluearchive-logo",

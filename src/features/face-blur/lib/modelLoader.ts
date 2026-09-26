@@ -1,0 +1,296 @@
+/**
+ * Face-blur runtime loader (formerly src/utils/face-blur/modelLoader.js —
+ * behavior unchanged). Builds a per-strategy detector (browser FaceDetector /
+ * MediaPipe BlazeFace / multiscale / hybrid) and caches it by model id.
+ *
+ * Minimal local interfaces stand in for the browser and MediaPipe detector
+ * results; the ambient `FaceDetectorLike` / `DetectedFace` declarations under
+ * src/types are reused where they match. No `any`.
+ */
+import {
+  getMediaPipeModelPath,
+  loadVisionTasks,
+} from "../../../shared/lib/mediapipeVision.js";
+import {
+  getDefaultFaceBlurModel,
+  getFaceBlurModelById,
+  type FaceBlurModel,
+} from "./modelRegistry.js";
+import {
+  clamp,
+  mergeFaceDetections,
+  scaleCanvas,
+  type FaceDetection,
+} from "./faceBlurHelpers.js";
+
+/** Options accepted by a runtime `detect()` call. */
+export interface FaceDetectOptions {
+  detectionSensitivity?: number;
+  maxDetectedFaces?: number;
+}
+
+/** A model descriptor plus its resolved backend and detect entry point. */
+export interface FaceBlurRuntime extends FaceBlurModel {
+  backend: string;
+  detect: (
+    canvas: HTMLCanvasElement,
+    options?: FaceDetectOptions,
+  ) => Promise<FaceDetection[]>;
+}
+
+/** Structural subset of a MediaPipe tasks-vision face detection. */
+interface MediaPipeDetection {
+  boundingBox: {
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+  };
+  categories?: Array<{ score?: number }>;
+}
+
+let cachedBrowserDetector: Promise<FaceDetectorLike> | null = null;
+const mediaPipeCache = new Map<
+  string,
+  Promise<Awaited<ReturnType<typeof createMediaPipeDetector>>>
+>();
+
+function normalizeBrowserDetections(
+  detections: readonly DetectedFace[],
+  width: number,
+  height: number,
+): FaceDetection[] {
+  return detections.map((detection, index) => ({
+    id: `browser-face-${index}`,
+    x: detection.boundingBox.x / width,
+    y: detection.boundingBox.y / height,
+    width: detection.boundingBox.width / width,
+    height: detection.boundingBox.height / height,
+    score: 1,
+  }));
+}
+
+function normalizeMediaPipeDetections(
+  detections: readonly MediaPipeDetection[],
+  width: number,
+  height: number,
+): FaceDetection[] {
+  return detections.map((detection, index) => ({
+    id: `mediapipe-face-${index}`,
+    x: detection.boundingBox.originX / width,
+    y: detection.boundingBox.originY / height,
+    width: detection.boundingBox.width / width,
+    height: detection.boundingBox.height / height,
+    score: detection.categories?.[0]?.score ?? 1,
+  }));
+}
+
+async function getBrowserFaceDetector(): Promise<FaceDetectorLike> {
+  if (typeof window === "undefined" || !("FaceDetector" in window)) {
+    throw new Error("Browser FaceDetector is not supported here.");
+  }
+
+  if (!cachedBrowserDetector) {
+    // NOTE: presence guaranteed by the `"FaceDetector" in window` guard above;
+    // TS cannot narrow an ambient optional property via `in`.
+    // Assigned to a variable first so `fastMode` (not in the ambient option type)
+    // is not rejected as an excess property — this matches the original runtime args.
+    const detectorOptions = { fastMode: true, maxDetectedFaces: 20 };
+    cachedBrowserDetector = Promise.resolve(
+      new window.FaceDetector!(detectorOptions),
+    );
+  }
+
+  return cachedBrowserDetector;
+}
+
+async function createMediaPipeDetector(delegate: string) {
+  const { FaceDetector, vision } = await loadVisionTasks();
+  return FaceDetector.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath: getMediaPipeModelPath(
+        "models/mediapipe/face/blaze_face_short_range.tflite",
+      ),
+      // NOTE: callers only ever pass "CPU"/"GPU" delegate names; the cast
+      // encodes that invariant without changing runtime behavior.
+      delegate: delegate as "CPU" | "GPU",
+    },
+    runningMode: "IMAGE",
+    minDetectionConfidence: 0.2,
+    minSuppressionThreshold: 0.2,
+  });
+}
+
+async function getMediaPipeDetector(delegate: string) {
+  if (!mediaPipeCache.has(delegate)) {
+    mediaPipeCache.set(delegate, createMediaPipeDetector(delegate));
+  }
+
+  // NOTE: value guaranteed present by the set above (or a prior cache write).
+  return mediaPipeCache.get(delegate)!;
+}
+
+async function createSinglePassRuntime(
+  model: FaceBlurModel,
+): Promise<FaceBlurRuntime> {
+  const delegateOrder = ["GPU", "CPU"];
+  let lastError: unknown = null;
+
+  for (const delegate of delegateOrder) {
+    try {
+      const detector = await getMediaPipeDetector(delegate);
+      return {
+        ...model,
+        backend: delegate.toLowerCase(),
+        note: `${model.note} Running with ${delegate.toLowerCase()} backend.`,
+        async detect(
+          canvas: HTMLCanvasElement,
+          options: FaceDetectOptions = {},
+        ): Promise<FaceDetection[]> {
+          const result = detector.detect(canvas);
+          const threshold = clamp(
+            (options.detectionSensitivity ?? 0) + (model.confidenceOffset || 0),
+            0.08,
+            0.95,
+          );
+          const normalized = normalizeMediaPipeDetections(
+            // NOTE: MediaPipe types boundingBox optional; the original JS
+            // dereferenced it unguarded, so the cast preserves that behavior.
+            (result?.detections || []) as readonly MediaPipeDetection[],
+            canvas.width,
+            canvas.height,
+          );
+          return normalized.filter((face) => face.score >= threshold);
+        },
+      };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError || new Error(`Unable to initialize ${model.label}.`);
+}
+
+async function createBrowserRuntime(
+  model: FaceBlurModel,
+): Promise<FaceBlurRuntime> {
+  const detector = await getBrowserFaceDetector();
+  return {
+    ...model,
+    backend: "browser-facedetector",
+    note: model.note,
+    async detect(canvas: HTMLCanvasElement): Promise<FaceDetection[]> {
+      const detections = await detector.detect(canvas);
+      return normalizeBrowserDetections(
+        detections,
+        canvas.width,
+        canvas.height,
+      );
+    },
+  };
+}
+
+async function createMultiScaleRuntime(
+  model: FaceBlurModel,
+): Promise<FaceBlurRuntime> {
+  const baseRuntime = await createSinglePassRuntime(model);
+  return {
+    ...baseRuntime,
+    note: model.note,
+    async detect(
+      canvas: HTMLCanvasElement,
+      options: FaceDetectOptions = {},
+    ): Promise<FaceDetection[]> {
+      const allDetections: FaceDetection[] = [];
+
+      for (const scale of model.detectionScales || [1]) {
+        const scaledCanvas = scale === 1 ? canvas : scaleCanvas(canvas, scale);
+        const detections = await baseRuntime.detect(scaledCanvas, options);
+        allDetections.push(...detections);
+      }
+
+      return mergeFaceDetections(
+        allDetections,
+        model.mergeOverlapThreshold || 0.34,
+      ).slice(0, options.maxDetectedFaces || model.maxDetectedFaces || 20);
+    },
+  };
+}
+
+async function createHybridRuntime(
+  model: FaceBlurModel,
+): Promise<FaceBlurRuntime> {
+  let browserRuntime: FaceBlurRuntime | null = null;
+  try {
+    browserRuntime = await createBrowserRuntime(model);
+  } catch {
+    browserRuntime = null;
+  }
+
+  const multiScaleRuntime = await createMultiScaleRuntime(model);
+
+  return {
+    ...model,
+    backend: browserRuntime
+      ? `${browserRuntime.backend}+${multiScaleRuntime.backend}`
+      : multiScaleRuntime.backend,
+    note: browserRuntime
+      ? model.note
+      : `${model.note} Browser detector unavailable, using local multiscale fallback.`,
+    async detect(
+      canvas: HTMLCanvasElement,
+      options: FaceDetectOptions = {},
+    ): Promise<FaceDetection[]> {
+      const detections = await multiScaleRuntime.detect(canvas, options);
+      if (!browserRuntime) {
+        return detections;
+      }
+
+      const browserDetections = await browserRuntime.detect(canvas, options);
+      return mergeFaceDetections(
+        [...detections, ...browserDetections],
+        model.mergeOverlapThreshold || 0.34,
+      ).slice(0, options.maxDetectedFaces || model.maxDetectedFaces || 20);
+    },
+  };
+}
+
+const runtimeCache = new Map<string, Promise<FaceBlurRuntime>>();
+
+export async function loadFaceBlurModel(
+  modelId: string | null | undefined,
+): Promise<FaceBlurRuntime> {
+  const model = getFaceBlurModelById(modelId) || getDefaultFaceBlurModel();
+
+  if (!runtimeCache.has(model.id)) {
+    const runtimePromise: Promise<FaceBlurRuntime> = (() => {
+      if (model.strategy === "browser") {
+        return createBrowserRuntime(model).catch(() =>
+          createSinglePassRuntime({
+            ...model,
+            note: `${model.note} Browser detector unavailable, using local MediaPipe fallback.`,
+          }),
+        );
+      }
+
+      if (model.strategy === "mediapipe-single") {
+        return createSinglePassRuntime(model);
+      }
+
+      if (model.strategy === "mediapipe-multiscale") {
+        return createMultiScaleRuntime(model);
+      }
+
+      if (model.strategy === "hybrid") {
+        return createHybridRuntime(model);
+      }
+
+      throw new Error(`Unknown face blur strategy: ${model.strategy}`);
+    })();
+
+    runtimeCache.set(model.id, runtimePromise);
+  }
+
+  // NOTE: value guaranteed present by the set above (or a prior cache write).
+  return runtimeCache.get(model.id)!;
+}
