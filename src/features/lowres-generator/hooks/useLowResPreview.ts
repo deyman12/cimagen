@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
-import { degradeImage } from "../../../utils/imageDegradation.js";
+import { degradeImage } from "../lib/imageDegradation.js";
 import type { LowResSettings } from "./useLowResGenerator.js";
 import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
 

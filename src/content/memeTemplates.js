@@ -1,4 +1,5 @@
 const BASE = import.meta.env.BASE_URL;
+/** @type {[string, string, string][]} */
 const templateEntries = [
   ["ancient-aliens", "Ancient Aliens", "ancient_aliens.jpg"],
   [

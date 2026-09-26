@@ -27,7 +27,7 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/metadata-viewer",
-    loader: () => import("../pages/MetadataViewer.jsx"),
+    loader: () => import("../features/metadata-viewer/index.js"),
   },
   {
     path: "/blackpink-creator",
@@ -59,7 +59,7 @@ export const appRoutes: readonly AppRoute[] = [
     path: "/lowres-generator",
     loader: () => import("../features/lowres-generator/index.js"),
   },
-  { path: "/ocr-reader", loader: () => import("../pages/OcrReader.jsx") },
+  { path: "/ocr-reader", loader: () => import("../features/ocr-reader/index.js") },
   {
     path: "/app-icon-generator",
     loader: () => import("../features/app-icon-generator/index.js"),
@@ -94,20 +94,20 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/html-to-image",
-    loader: () => import("../pages/HtmlToImage.jsx"),
+    loader: () => import("../features/html-to-image/index.js"),
   },
   { path: "/face-blur", loader: () => import("../features/face-blur/index.js") },
   {
     path: "/advanced-cropper",
-    loader: () => import("../pages/AdvancedCropper.jsx"),
+    loader: () => import("../features/advanced-cropper/index.js"),
   },
   {
     path: "/meme-generator",
-    loader: () => import("../pages/MemeGenerator.jsx"),
+    loader: () => import("../features/meme-generator/index.js"),
   },
   {
     path: "/watermark-tool",
-    loader: () => import("../pages/WatermarkTool.jsx"),
+    loader: () => import("../features/watermark-tool/index.js"),
   },
   {
     path: "/background-remover",
@@ -115,6 +115,6 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/bluearchive-logo",
-    loader: () => import("../pages/BlueArchiveLogo.jsx"),
+    loader: () => import("../features/bluearchive-logo/index.js"),
   },
 ];
