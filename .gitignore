@@ -33,3 +33,9 @@ __pycache__/
 
 # Development artifacts
 trash/**/*
+
+# Internal audit documentation (Gen 2 modernization; local-only, not public docs)
+audits/
+
+# Historical legacy snapshot, kept locally for reference only (Gen 1)
+_legacy/
