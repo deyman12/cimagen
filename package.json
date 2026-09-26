@@ -3,11 +3,16 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "dev:force": "vite --force",
     "build": "vite build && node scripts/generateSEO.js",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
     "generate-seo": "node scripts/generateSEO.js"
   },
   "dependencies": {
@@ -20,6 +25,7 @@
     "exif-reader": "^2.0.3",
     "exifr": "^7.1.3",
     "exifreader": "^4.37.0",
+    "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "konva": "^10.2.3",
@@ -35,9 +41,18 @@
     "upscaler": "^1.0.0-beta.19"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.1.7",
+    "@types/leaflet": "^1.9.22",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.1.1",
+    "eslint": "^10.11.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.12.0",
     "tailwindcss": "^4.1.7",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.70.1",
     "vite": "^7.3.1"
   }
 }
