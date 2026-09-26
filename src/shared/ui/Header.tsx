@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { useTheme } from "../context/ThemeContext.jsx";
+import { useTheme } from "../../app/providers/ThemeContext.tsx";
 import { Moon, Sun } from "lucide-react";
 
 function BrandMark() {

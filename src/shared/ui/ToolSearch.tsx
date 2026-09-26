@@ -1,15 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Search, X } from "lucide-react";
+import type { ToolDefinition } from "../types/toolTypes.js";
 
-function normalizeText(value) {
+/** Tool enriched with normalized search fields (indexedTools map). */
+type IndexedTool = ToolDefinition & {
+  searchTitle: string;
+  searchDescription: string;
+  searchTags: string[];
+};
+
+/** Indexed tool after scoring (results map). */
+type ScoredTool = IndexedTool & { score: number };
+
+function normalizeText(value: string): string {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
-function clampIndex(index, length) {
+function clampIndex(index: number, length: number): number {
   if (!length) {
     return -1;
   }
@@ -25,7 +42,7 @@ function clampIndex(index, length) {
   return index;
 }
 
-function getSearchScore(tool, query) {
+function getSearchScore(tool: IndexedTool, query: string): number {
   if (!query) {
     return 0;
   }
@@ -83,7 +100,17 @@ function getSearchScore(tool, query) {
   return score;
 }
 
-function SearchResultCard({ tool, isActive, onMouseEnter, onOpen }) {
+function SearchResultCard({
+  tool,
+  isActive,
+  onMouseEnter,
+  onOpen,
+}: {
+  tool: ScoredTool;
+  isActive: boolean;
+  onMouseEnter: () => void;
+  onOpen: () => void;
+}) {
   return (
     <Link
       to={tool.href}
@@ -133,16 +160,16 @@ function SearchResultCard({ tool, isActive, onMouseEnter, onOpen }) {
   );
 }
 
-export default function ToolSearch({ tools }) {
+export default function ToolSearch({ tools }: { tools: ToolDefinition[] }) {
   const navigate = useNavigate();
-  const containerRef = useRef(null);
-  const inputRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
-  const indexedTools = useMemo(
+  const indexedTools = useMemo<IndexedTool[]>(
     () =>
       tools.map((tool) => ({
         ...tool,
@@ -155,7 +182,7 @@ export default function ToolSearch({ tools }) {
 
   const normalizedQuery = useMemo(() => normalizeText(query), [query]);
 
-  const results = useMemo(() => {
+  const results = useMemo<ScoredTool[]>(() => {
     if (!normalizedQuery) {
       return [];
     }
@@ -184,8 +211,11 @@ export default function ToolSearch({ tools }) {
   }, [normalizedQuery, results.length]);
 
   useEffect(() => {
-    const handlePointerDown = (event) => {
-      if (!containerRef.current?.contains(event.target)) {
+    const handlePointerDown = (event: MouseEvent) => {
+      // NOTE: `event.target` is EventTarget | null in the DOM types; the legacy
+      // JS relied on contains() rejecting non-nodes, so the cast is type-level
+      // only (runtime behavior identical).
+      if (!containerRef.current?.contains(event.target as Node)) {
         setIsFocused(false);
         setIsExpanded(false);
         setActiveIndex(-1);
@@ -196,7 +226,7 @@ export default function ToolSearch({ tools }) {
     return () => window.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
-  const handleKeyDown = (event) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!showPanel || results.length === 0) {
       if (event.key === "Escape") {
         setIsFocused(false);
@@ -224,7 +254,9 @@ export default function ToolSearch({ tools }) {
 
     if (event.key === "Enter" && activeIndex >= 0) {
       event.preventDefault();
-      navigate(results[activeIndex].href);
+      // NOTE: `!` — activeIndex is kept within [0, results.length) by
+      // clampIndex/the reset effect, matching the legacy unguarded read.
+      navigate(results[activeIndex]!.href);
       setIsFocused(false);
       return;
     }

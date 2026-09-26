@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useEditHistory } from "../../../hooks/useEditHistory.js";
-import { useBeforeUnload } from "../../../hooks/useBeforeUnload.js";
+import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
+import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import type {
   EditHistory,
   HistoryEntry,

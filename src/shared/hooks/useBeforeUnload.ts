@@ -1,8 +1,8 @@
-import { useEffect, useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
-export function useBeforeUnload(isDirty) {
+export function useBeforeUnload(isDirty: boolean): void {
   const handler = useCallback(
-    (e) => {
+    (e: BeforeUnloadEvent) => {
       if (!isDirty) return;
       e.preventDefault();
       e.returnValue = "";

@@ -1,4 +1,4 @@
-import HistoryPanel from "../../../components/HistoryPanel.jsx";
+import HistoryPanel from "../../../shared/ui/HistoryPanel.tsx";
 import CreatorTopBar from "../../../shared/ui/CreatorTopBar.tsx";
 import type { ThumbnailHistoryPanelProps } from "../hooks/useThumbnailCreator.js";
 

@@ -2,7 +2,25 @@
  * SEO metadata configuration for all pages
  */
 
-export const seoConfig = {
+/** One page's meta block (title/description/keywords/image). */
+export type SeoPageMeta = {
+  title: string;
+  description: string;
+  keywords: string;
+  image: string;
+};
+
+// NOTE: `pages` is widened to Record<string, SeoPageMeta> because
+// generateStructuredData (and shared/ui/SEO.tsx) index it with dynamic
+// pageKey strings; the literal keys below are unchanged data.
+export const seoConfig: {
+  siteName: string;
+  siteUrl: string;
+  basePath: string;
+  defaultImage: string;
+  twitterHandle: string;
+  pages: Record<string, SeoPageMeta>;
+} = {
   siteName: "CimaGen - Professional Image Generator & Editor",
   siteUrl: "https://motebaya.github.io/cimagen",
   basePath: "/cimagen",
@@ -287,7 +305,7 @@ export const seoConfig = {
 /**
  * Generate structured data for SEO
  */
-export function generateStructuredData(pageKey) {
+export function generateStructuredData(pageKey: string) {
   const page = seoConfig.pages[pageKey];
   if (!page) return null;
 

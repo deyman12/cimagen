@@ -1,6 +1,13 @@
 const BASE = import.meta.env.BASE_URL;
-/** @type {[string, string, string][]} */
-const templateEntries = [
+
+/**
+ * [slug id, display title, asset file name]. Typing the tuple (replacing the
+ * legacy JSDoc) keeps `id`/`fileName` plain `string` for consumers under
+ * noUncheckedIndexedAccess.
+ */
+type MemeTemplateSeed = [string, string, string];
+
+const templateEntries: MemeTemplateSeed[] = [
   ["ancient-aliens", "Ancient Aliens", "ancient_aliens.jpg"],
   [
     "batman-slapping-robin",

@@ -1,14 +1,24 @@
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-export default function LazyImage({ src, alt, className, style }) {
-  const imgRef = useRef(null);
+type LazyImageProps = {
+  src: string;
+  alt: string;
+  className?: string;
+  style?: CSSProperties;
+};
+
+export default function LazyImage({ src, alt, className, style }: LazyImageProps) {
+  const imgRef = useRef<HTMLDivElement | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isInView, setIsInView] = useState(false);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        // NOTE: optional-chain only for noUncheckedIndexedAccess; the legacy JS
+        // indexed blindly (the callback never fires with an empty list for an
+        // observed element), so runtime behavior is unchanged.
+        if (entry?.isIntersecting) {
           setIsInView(true);
           observer.disconnect();
         }

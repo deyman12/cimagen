@@ -1,6 +1,10 @@
+import type { ToolDefinition } from "../shared/types/toolTypes.js";
+
 const BASE = import.meta.env.BASE_URL;
 
-export const tools = [
+// The catalog keeps the 7-key ToolDefinition contract from toolTypes.ts
+// (id, title, description, thumbnail, href, icon, tags).
+export const tools: ToolDefinition[] = [
   {
     id: "thumbnail",
     title: "Thumbnail Generator",

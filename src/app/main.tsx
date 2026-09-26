@@ -2,11 +2,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
-import { ThemeProvider } from "./context/ThemeContext.jsx";
-import App from "./App.jsx";
-import "./index.css";
+import { ThemeProvider } from "./providers/ThemeContext.tsx";
+import App from "./App.tsx";
+import "../index.css";
 
-createRoot(document.getElementById("root")).render(
+// NOTE: `!` — the legacy JS passed `document.getElementById("root")`
+// (possibly null) straight to createRoot; index.html always ships the node,
+// so runtime behavior is unchanged.
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <HelmetProvider>
       <BrowserRouter basename="/cimagen/">

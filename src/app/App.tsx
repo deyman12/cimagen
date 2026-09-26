@@ -1,16 +1,19 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import Header from "./components/Header.jsx";
-import Footer from "./components/Footer.jsx";
-import { loadAllFonts } from "./shared/lib/fontLoader.js";
-import { appRoutes } from "./app/routes.js";
+import Header from "../shared/ui/Header.tsx";
+import Footer from "../shared/ui/Footer.tsx";
+import { loadAllFonts } from "../shared/lib/fontLoader.js";
+import { appRoutes } from "./routes.js";
 
 // One lazy component per route loader; import.meta-like dynamic chunks are
 // preserved exactly as before (lazy() at module scope, memoized by path).
+// NOTE (type-level only): routes.ts types loaders as `() => Promise<{ default:
+// unknown }>` to stay importable by plain Node; the assertion hands React.lazy
+// its expected component default without changing runtime behavior.
 const routedComponents = appRoutes.map((route) => ({
   path: route.path,
-  Component: lazy(route.loader),
+  Component: lazy(route.loader as () => Promise<{ default: ComponentType<Record<string, never>> }>),
 }));
 
 function NotFound() {

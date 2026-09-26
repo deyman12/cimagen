@@ -19,13 +19,15 @@ import {
   Smartphone,
   Sparkles,
   Skull,
+  type LucideIcon,
 } from "lucide-react";
-import LazyImage from "../components/LazyImage.jsx";
+import LazyImage from "../shared/ui/LazyImage.tsx";
 import SEO from "../shared/ui/SEO.tsx";
-import ToolSearch from "../components/ToolSearch.jsx";
+import ToolSearch from "../shared/ui/ToolSearch.tsx";
 import tools from "../content/tools.js";
+import type { ToolDefinition } from "../shared/types/toolTypes.js";
 
-const ICONS = {
+const ICONS: Record<string, LucideIcon> = {
   image: Image,
   barChart3: BarChart3,
   palette: Palette,
@@ -43,12 +45,14 @@ const ICONS = {
   smartphone: Smartphone,
 };
 
-function shuffleTools(list) {
+function shuffleTools(list: ToolDefinition[]): ToolDefinition[] {
   const next = [...list];
 
   for (let index = next.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
-    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+    // NOTE: `!` — index/swapIndex are always in [0, next.length) here, same
+    // as the legacy Fisher-Yates loop (noUncheckedIndexedAccess only).
+    [next[index], next[swapIndex]] = [next[swapIndex]!, next[index]!];
   }
 
   return next;

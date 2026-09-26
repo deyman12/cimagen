@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useEditHistory } from "../../../hooks/useEditHistory.js";
-import { useBeforeUnload } from "../../../hooks/useBeforeUnload.js";
+import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
+import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import type { HistoryEntry } from "../../../shared/hooks/historyTypes.js";

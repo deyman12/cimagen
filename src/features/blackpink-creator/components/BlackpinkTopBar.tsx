@@ -1,7 +1,7 @@
 // NOTE: HistoryPanel is a legacy cross-feature component still at
 // src/components/HistoryPanel.jsx (imported by 7 slices); it is not part of
 // this slice's ownership. Repoint when the orchestrator relocates it.
-import HistoryPanel from "../../../components/HistoryPanel.jsx";
+import HistoryPanel from "../../../shared/ui/HistoryPanel.tsx";
 import CreatorTopBar from "../../../shared/ui/CreatorTopBar.tsx";
 import type { BlackpinkHistoryPanelProps } from "../hooks/useBlackpinkCreator.js";
 

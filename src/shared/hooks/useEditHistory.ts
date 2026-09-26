@@ -1,20 +1,22 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  MAX_HISTORY_ENTRIES,
+  historyStorageKey,
+  type EditHistory,
+  type HistoryEntry,
+} from "./historyTypes.js";
 
-const MAX_HISTORY = 20;
-
-function getStorageKey(toolId) {
-  return `imggen_history_${toolId}`;
-}
-
-export function useEditHistory(toolId) {
-  const [history, setHistory] = useState([]);
+export function useEditHistory<S = unknown>(toolId: string): EditHistory<S> {
+  const [history, setHistory] = useState<HistoryEntry<S>[]>([]);
 
   // Load history from localStorage on mount
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(getStorageKey(toolId));
+      const stored = localStorage.getItem(historyStorageKey(toolId));
       if (stored) {
-        setHistory(JSON.parse(stored));
+        // NOTE: JSON round-trip is unverified at runtime, exactly like the
+        // legacy JS; the cast only names the documented HistoryEntry shape.
+        setHistory(JSON.parse(stored) as HistoryEntry<S>[]);
       }
     } catch {
       // ignore
@@ -23,28 +25,24 @@ export function useEditHistory(toolId) {
 
   // Save a new entry
   const saveEntry = useCallback(
-    /**
-     * @param {unknown} state
-     * @param {string | null} [previewDataUrl]
-     */
-    (state, previewDataUrl = null) => {
+    (state: S, previewDataUrl: string | null = null): void => {
       setHistory((prev) => {
-        const entry = {
+        const entry: HistoryEntry<S> = {
           id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
           timestamp: Date.now(),
           state,
           preview: previewDataUrl,
         };
-        const next = [entry, ...prev].slice(0, MAX_HISTORY);
+        const next = [entry, ...prev].slice(0, MAX_HISTORY_ENTRIES);
 
         try {
-          localStorage.setItem(getStorageKey(toolId), JSON.stringify(next));
+          localStorage.setItem(historyStorageKey(toolId), JSON.stringify(next));
         } catch {
           // storage full, try removing oldest
           const trimmed = next.slice(0, 5);
           try {
             localStorage.setItem(
-              getStorageKey(toolId),
+              historyStorageKey(toolId),
               JSON.stringify(trimmed),
             );
           } catch {
@@ -60,11 +58,11 @@ export function useEditHistory(toolId) {
 
   // Delete an entry
   const deleteEntry = useCallback(
-    (entryId) => {
+    (entryId: string): void => {
       setHistory((prev) => {
         const next = prev.filter((e) => e.id !== entryId);
         try {
-          localStorage.setItem(getStorageKey(toolId), JSON.stringify(next));
+          localStorage.setItem(historyStorageKey(toolId), JSON.stringify(next));
         } catch {
           // ignore
         }
@@ -75,10 +73,10 @@ export function useEditHistory(toolId) {
   );
 
   // Clear all history
-  const clearHistory = useCallback(() => {
+  const clearHistory = useCallback((): void => {
     setHistory([]);
     try {
-      localStorage.removeItem(getStorageKey(toolId));
+      localStorage.removeItem(historyStorageKey(toolId));
     } catch {
       // ignore
     }

@@ -12,7 +12,7 @@ export type AppRoute = {
 };
 
 export const appRoutes: readonly AppRoute[] = [
-  { path: "/", loader: () => import("../pages/Home.jsx") },
+  { path: "/", loader: () => import("../app/HomePage.tsx") },
   {
     path: "/thumbnail-creator",
     loader: () => import("../features/thumbnail-creator/index.js"),

@@ -1,10 +1,32 @@
 import { useState } from "react";
 import { History, Trash2, RotateCcw, X, Clock } from "lucide-react";
+import type { HistoryEntry } from "../hooks/historyTypes.js";
 
-function formatTime(timestamp) {
+// NOTE: the eight legacy call sites pass feature-owned, heterogeneous `state`
+// payloads (text / topText / filter / imageFilename / card settings…). The
+// panel only ever reads the four optional string labels below, via one
+// localized cast at render — the fallback chain mirrors the legacy
+// `entry.state?.x ||` reads exactly.
+// `HistoryEntry<never>` encodes "the panel hands back the very entry it got
+// from `history`": under contravariant parameter checks, `state: never` is
+// assignable to every call site's narrower state type, so all frozen typed
+// handlers keep compiling without weakening any payload to `any`.
+type PanelStateLabels = Partial<
+  Record<"text" | "topText" | "imageFilename" | "filter", string>
+>;
+
+type HistoryPanelProps = {
+  history?: HistoryEntry[] | null;
+  onRestore: (entry: HistoryEntry<never>) => void;
+  onDelete: (entryId: string) => void;
+  onClear: () => void;
+};
+
+function formatTime(timestamp: number): string {
   const d = new Date(timestamp);
   const now = new Date();
-  const diff = now - d;
+  // `getTime()` pair is the exact numeric result of the legacy `now - d`.
+  const diff = now.getTime() - d.getTime();
 
   if (diff < 60000) return "just now";
   if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
@@ -23,7 +45,7 @@ export default function HistoryPanel({
   onRestore,
   onDelete,
   onClear,
-}) {
+}: HistoryPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   if (!history || history.length === 0) {
@@ -120,7 +142,11 @@ export default function HistoryPanel({
             </div>
 
             <div className="p-2">
-              {history.map((entry) => (
+              {history.map((entry) => {
+                // One localized cast over the opaque feature payload; the
+                // fallback chain mirrors the legacy `entry.state?.x ||` reads.
+                const labels = entry.state as PanelStateLabels | null | undefined;
+                return (
                 <div
                   key={entry.id}
                   className="flex items-center gap-3 p-2.5 rounded-lg mb-1 transition-colors group"
@@ -157,10 +183,10 @@ export default function HistoryPanel({
                       className="text-xs truncate m-0"
                       style={{ color: "var(--text-secondary)" }}
                     >
-                      {entry.state?.text ||
-                        entry.state?.topText ||
-                        entry.state?.imageFilename ||
-                        entry.state?.filter ||
+                      {labels?.text ||
+                        labels?.topText ||
+                        labels?.imageFilename ||
+                        labels?.filter ||
                         "Untitled"}
                     </p>
                     <p
@@ -174,7 +200,9 @@ export default function HistoryPanel({
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => {
-                        onRestore(entry);
+                        // Entry came straight from `history` (JSON round-trip);
+                        // the never-state assertion is erased at runtime.
+                        onRestore(entry as HistoryEntry<never>);
                         setIsOpen(false);
                       }}
                       className="p-1.5 rounded-md transition-colors cursor-pointer border-none"
@@ -199,7 +227,8 @@ export default function HistoryPanel({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </>
