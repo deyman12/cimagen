@@ -49,20 +49,20 @@ export const appRoutes: readonly AppRoute[] = [
     path: "/pokemon-card-creator",
     loader: () => import("../pages/PokemonCardCreator.jsx"),
   },
-  { path: "/ico-converter", loader: () => import("../pages/IcoConverter.jsx") },
-  { path: "/pdf-converter", loader: () => import("../pages/PdfConverter.jsx") },
+  { path: "/ico-converter", loader: () => import("../features/ico-converter/index.js") },
+  { path: "/pdf-converter", loader: () => import("../features/pdf-converter/index.js") },
   {
     path: "/svg-converter",
     loader: () => import("../features/svg-converter/index.js"),
   },
   {
     path: "/lowres-generator",
-    loader: () => import("../pages/LowResGenerator.jsx"),
+    loader: () => import("../features/lowres-generator/index.js"),
   },
   { path: "/ocr-reader", loader: () => import("../pages/OcrReader.jsx") },
   {
     path: "/app-icon-generator",
-    loader: () => import("../pages/AppIconGenerator.jsx"),
+    loader: () => import("../features/app-icon-generator/index.js"),
   },
   {
     path: "/image-to-ascii",
@@ -74,7 +74,7 @@ export const appRoutes: readonly AppRoute[] = [
   },
   {
     path: "/color-palette-extractor",
-    loader: () => import("../pages/ColorPaletteExtractor.jsx"),
+    loader: () => import("../features/color-palette-extractor/index.js"),
   },
   {
     path: "/image-to-emoji-mosaic",
