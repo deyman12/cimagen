@@ -94,8 +94,8 @@ const seoConfig = {
         "blue archive logo generator, blue archive wordmark, browser logo tool, anime logo generator, blue archive text logo",
       image: "/cimagen/images/sample_bluearchive_logo.svg",
     },
-    "paper-writer-creator": {
-      path: "paper-writer-creator",
+    "paperwriter-creator": {
+      path: "paperwriter-creator",
       title: "Handwritten Text Generator - Paper Note Creator | CimaGen",
       description:
         "Generate realistic handwritten text on paper. Create authentic-looking handwritten notes and messages digitally.",

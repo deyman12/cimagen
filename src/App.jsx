@@ -4,45 +4,14 @@ import { ArrowLeft } from "lucide-react";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import { loadAllFonts } from "./shared/lib/fontLoader.js";
+import { appRoutes } from "./app/routes.js";
 
-const Home = lazy(() => import("./pages/Home.jsx"));
-const ThumbnailCreator = lazy(() => import("./pages/ThumbnailCreator.jsx"));
-const StatisticFrameCreator = lazy(
-  () => import("./pages/StatisticFrameCreator.jsx"),
-);
-const DuotoneCreator = lazy(() => import("./pages/DuotoneCreator.jsx"));
-const MetadataViewer = lazy(() => import("./pages/MetadataViewer.jsx"));
-const BlackpinkCreator = lazy(() => import("./pages/BlackpinkCreator.jsx"));
-const WastedCreator = lazy(() => import("./pages/WastedCreator.jsx"));
-const PhLogoCreator = lazy(() => import("./pages/PhLogoCreator.jsx"));
-const PaperWriterCreator = lazy(() => import("./pages/PaperWriterCreator.jsx"));
-const PokemonCardCreator = lazy(() => import("./pages/PokemonCardCreator.jsx"));
-const IcoConverter = lazy(() => import("./pages/IcoConverter.jsx"));
-const PdfConverter = lazy(() => import("./pages/PdfConverter.jsx"));
-const SvgConverter = lazy(() => import("./pages/SvgConverter.jsx"));
-const LowResGenerator = lazy(() => import("./pages/LowResGenerator.jsx"));
-const OcrReader = lazy(() => import("./pages/OcrReader.jsx"));
-const AppIconGenerator = lazy(() => import("./pages/AppIconGenerator.jsx"));
-const ImageToAsciiConverter = lazy(
-  () => import("./pages/ImageToAsciiConverter.jsx"),
-);
-const ImageToPixelConverter = lazy(
-  () => import("./pages/ImageToPixelConverter.jsx"),
-);
-const ColorPaletteExtractor = lazy(
-  () => import("./pages/ColorPaletteExtractor.jsx"),
-);
-const ImageToEmojiMosaic = lazy(() => import("./pages/ImageToEmojiMosaic.jsx"));
-const ImageToLineArt = lazy(() => import("./pages/ImageToLineArt.jsx"));
-const ImageToAnsiArt = lazy(() => import("./pages/ImageToAnsiArt.jsx"));
-const ImageUpscaler = lazy(() => import("./pages/ImageUpscaler.jsx"));
-const HtmlToImage = lazy(() => import("./pages/HtmlToImage.jsx"));
-const FaceBlurTool = lazy(() => import("./pages/FaceBlurTool.jsx"));
-const AdvancedCropper = lazy(() => import("./pages/AdvancedCropper.jsx"));
-const MemeGenerator = lazy(() => import("./pages/MemeGenerator.jsx"));
-const WatermarkTool = lazy(() => import("./pages/WatermarkTool.jsx"));
-const BackgroundRemover = lazy(() => import("./pages/BackgroundRemover.jsx"));
-const BlueArchiveLogo = lazy(() => import("./pages/BlueArchiveLogo.jsx"));
+// One lazy component per route loader; import.meta-like dynamic chunks are
+// preserved exactly as before (lazy() at module scope, memoized by path).
+const routedComponents = appRoutes.map((route) => ({
+  path: route.path,
+  Component: lazy(route.loader),
+}));
 
 function NotFound() {
   const location = useLocation();
@@ -135,51 +104,9 @@ export default function App() {
       <main className="flex-1">
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/thumbnail-creator" element={<ThumbnailCreator />} />
-            <Route
-              path="/statistic-frame-creator"
-              element={<StatisticFrameCreator />}
-            />
-            <Route path="/duotone-creator" element={<DuotoneCreator />} />
-            <Route path="/metadata-viewer" element={<MetadataViewer />} />
-            <Route path="/blackpink-creator" element={<BlackpinkCreator />} />
-            <Route path="/wasted-creator" element={<WastedCreator />} />
-            <Route path="/phlogo-creator" element={<PhLogoCreator />} />
-            <Route
-              path="/paperwriter-creator"
-              element={<PaperWriterCreator />}
-            />
-            <Route
-              path="/pokemon-card-creator"
-              element={<PokemonCardCreator />}
-            />
-            <Route path="/ico-converter" element={<IcoConverter />} />
-            <Route path="/pdf-converter" element={<PdfConverter />} />
-            <Route path="/svg-converter" element={<SvgConverter />} />
-            <Route path="/lowres-generator" element={<LowResGenerator />} />
-            <Route path="/ocr-reader" element={<OcrReader />} />
-            <Route path="/app-icon-generator" element={<AppIconGenerator />} />
-            <Route path="/image-to-ascii" element={<ImageToAsciiConverter />} />
-            <Route path="/image-to-pixel" element={<ImageToPixelConverter />} />
-            <Route
-              path="/color-palette-extractor"
-              element={<ColorPaletteExtractor />}
-            />
-            <Route
-              path="/image-to-emoji-mosaic"
-              element={<ImageToEmojiMosaic />}
-            />
-            <Route path="/image-to-line-art" element={<ImageToLineArt />} />
-            <Route path="/image-to-ansi-art" element={<ImageToAnsiArt />} />
-            <Route path="/image-upscaler" element={<ImageUpscaler />} />
-            <Route path="/html-to-image" element={<HtmlToImage />} />
-            <Route path="/face-blur" element={<FaceBlurTool />} />
-            <Route path="/advanced-cropper" element={<AdvancedCropper />} />
-            <Route path="/meme-generator" element={<MemeGenerator />} />
-            <Route path="/watermark-tool" element={<WatermarkTool />} />
-            <Route path="/background-remover" element={<BackgroundRemover />} />
-            <Route path="/bluearchive-logo" element={<BlueArchiveLogo />} />
+            {routedComponents.map(({ path, Component }) => (
+              <Route key={path} path={path} element={<Component />} />
+            ))}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
