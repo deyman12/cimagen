@@ -1,10 +1,11 @@
-import { sourceToCanvas } from "../../../../shared/lib/canvasUtils.js";
+import { createCanvas } from "../../../../shared/lib/canvasUtils.js";
 import {
   applyAdaptiveEnhance,
   applyColorFinish,
   applyNoiseReduction,
 } from "../canvasUpscale.js";
 import { clamp, ensureTensorflowBackend } from "../imageUpscalerHelpers.js";
+import type { Tensor3D } from "@tensorflow/tfjs";
 import type {
   UpscalerInstance,
   UpscalerjsModelDefinition,
@@ -253,8 +254,13 @@ export function createRealUpscalerModel(
         );
         onStatus?.(`Upscaling ${scale}x with ${patchSize}px patches`);
 
-        const base64 = await upscaler.upscale(sourceCanvas, {
-          output: "base64",
+        // The library's base64 output path ends in `tf.tidy(() => tensor.dataSync())`.
+        // tfjs scans the tidy result with Object.keys(), which throws
+        // `RangeError: Invalid array length` for typed arrays of >= 2^27 elements
+        // (any output >= 33.5 MP) and allocates O(width*height) transient JS
+        // strings below that. Request the raw tensor and rasterize it ourselves.
+        const result = await upscaler.upscale(sourceCanvas, {
+          output: "tensor",
           awaitNextFrame: true,
           patchSize,
           padding: definition.padding || 2,
@@ -263,21 +269,39 @@ export function createRealUpscalerModel(
           },
         });
 
-        if (!base64 || typeof base64 !== "string") {
+        const tensor = result as Tensor3D | null;
+        if (!tensor || typeof (tensor as { rank?: unknown }).rank !== "number" || tensor.rank !== 3) {
           throw new Error(
             `${definition.label} returned an invalid upscale result.`,
           );
         }
 
-        onStatus?.("Post-processing output");
-        const canvas = await sourceToCanvas(base64);
         const expectedWidth = sourceCanvas.width * scale;
         const expectedHeight = sourceCanvas.height * scale;
+        const [outHeight, outWidth] = tensor.shape;
 
-        if (canvas.width !== expectedWidth || canvas.height !== expectedHeight) {
+        if (outWidth !== expectedWidth || outHeight !== expectedHeight) {
           throw new Error(
-            `${definition.label} returned an unexpected output size (${canvas.width}x${canvas.height}) instead of ${expectedWidth}x${expectedHeight}.`,
+            `${definition.label} returned an unexpected output size (${outWidth}x${outHeight}) instead of ${expectedWidth}x${expectedHeight}.`,
           );
+        }
+
+        onStatus?.("Post-processing output");
+        const canvas = createCanvas(outWidth, outHeight);
+        try {
+          const tf = await ensureTensorflowBackend();
+          const pixels = tf.tidy(
+            () => tensor.clipByValue(0, 255).round().cast("int32") as Tensor3D,
+          );
+          try {
+            await tf.browser.toPixels(pixels, canvas);
+          } finally {
+            pixels.dispose();
+          }
+        } finally {
+          if (!tensor.isDisposed) {
+            tensor.dispose();
+          }
         }
 
         const profile = getPostprocessProfile(definition, options);

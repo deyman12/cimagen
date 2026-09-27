@@ -137,7 +137,7 @@ export interface UpscalerInstance {
   upscale: (
     input: unknown,
     options: {
-      output: "base64";
+      output: "base64" | "tensor";
       awaitNextFrame?: boolean;
       patchSize: number;
       padding: number;
