@@ -17,7 +17,6 @@ export default function FaceBlurModelSelector({
     selectedModel,
     filteredModels,
     runtimeInfo,
-    isModelLoading,
     setSelectedTier,
     setSelectedModelId,
   } = modelState;
@@ -69,9 +68,7 @@ export default function FaceBlurModelSelector({
             {selectedModel.recommendedFor}
           </p>
           <p className="text-xs m-0" style={{ color: "var(--text-tertiary)" }}>
-            {isModelLoading
-              ? "Preparing detector..."
-              : runtimeInfo?.note || selectedModel.note}
+            {runtimeInfo?.note || selectedModel.note}
           </p>
           {selectedModel.warning && (
             <p className="text-xs m-0" style={{ color: "#b45309" }}>

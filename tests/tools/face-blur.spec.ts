@@ -51,4 +51,46 @@ test.describe("face blur", () => {
 
     expect(realErrors(errors)).toEqual([]);
   });
+
+  test("loads MediaPipe runtime assets only after an image is provided", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const modelAssetRequests: string[] = [];
+    page.on("request", (request) => {
+      if (/vision_wasm|\.wasm(\?|$)|\.tflite(\?|$)/.test(request.url())) {
+        modelAssetRequests.push(request.url());
+      }
+    });
+
+    await page.goto(appUrl("/face-blur"));
+
+    // Route mounted and the settings card is showing the detector selector —
+    // the point where the old mount-time preload had already fired the
+    // ~11.5 MB MediaPipe WASM/model requests.
+    await expect(
+      page.getByText("Detection Method", { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('input[type="file"]').first()).toBeAttached();
+    expect(
+      modelAssetRequests,
+      "cold route must not request MediaPipe WASM or model assets",
+    ).toEqual([]);
+
+    await uploadImage(page, FIXTURES.facePhoto);
+
+    const exportPng = page.getByRole("button", { name: "PNG", exact: true });
+    await expect(exportPng).toBeEnabled({ timeout: 120_000 });
+
+    // Detection now performs the deferred initialization through the same
+    // loader the mount-time preload used before.
+    expect(
+      modelAssetRequests.some((url) => /vision_wasm/.test(url)),
+      "upload must trigger the MediaPipe WASM runtime load",
+    ).toBe(true);
+    expect(
+      modelAssetRequests.some((url) => /\.tflite/.test(url)),
+      "upload must trigger the face model download",
+    ).toBe(true);
+  });
 });

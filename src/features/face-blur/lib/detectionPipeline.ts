@@ -25,6 +25,7 @@ export interface DetectFacesOptions {
 export interface FaceDetectionResult {
   backend: string;
   model: string;
+  modelId: string;
   note: string;
   warning: string | null;
   previewCanvas: HTMLCanvasElement;
@@ -49,6 +50,7 @@ export async function detectFaces(
   return {
     backend: runtime.backend,
     model: runtime.label,
+    modelId: runtime.id,
     note: runtime.note,
     warning: runtime.warning || null,
     previewCanvas,

@@ -99,15 +99,17 @@ export default function useFaceBlur() {
     }
 
     let active = true;
+    // NOTE: captured into a local so the async callbacks keep the non-null
+    // narrowing established by the guard above.
+    const selectedModel = modelState.selectedModel;
     setIsDetecting(true);
     setError(null);
 
     detectFaces(imageSrc, {
-      modelId: modelState.selectedModel.id,
+      modelId: selectedModel.id,
       previewMaxDimension: PREVIEW_MAX_DIMENSION,
       detectionSensitivity: settings.detectionSensitivity,
-      maxDetectedFaces:
-        modelState.selectedModel.maxDetectedFaces || settings.maxDetectedFaces,
+      maxDetectedFaces: selectedModel.maxDetectedFaces || settings.maxDetectedFaces,
     })
       .then((result) => {
         if (!active) return;
@@ -119,13 +121,28 @@ export default function useFaceBlur() {
           note: result.note,
           warning: result.warning,
         });
+        // First detection is also where the model card learns which
+        // backend actually initialized — the hook no longer preloads it.
+        modelState.reportRuntimeInfo({
+          modelId: result.modelId,
+          backend: result.backend,
+          note: result.note,
+        });
       })
       .catch((detectionError) => {
         console.error(detectionError);
         if (active) {
-          setError(getErrorMessage(detectionError) || "Face detection failed.");
+          const message = getErrorMessage(detectionError);
+          setError(message || "Face detection failed.");
           setFaces([]);
           setDetectionInfo(null);
+          // Preserve the model card's "unavailable" reporting that the
+          // old mount-time preload showed when initialization failed.
+          modelState.reportRuntimeInfo({
+            modelId: selectedModel.id,
+            backend: "unavailable",
+            note: message || selectedModel.note,
+          });
         }
       })
       .finally(() => {
@@ -140,6 +157,7 @@ export default function useFaceBlur() {
   }, [
     imageSrc,
     modelState.selectedModel,
+    modelState.reportRuntimeInfo,
     settings.detectionSensitivity,
     settings.maxDetectedFaces,
   ]);
