@@ -24,7 +24,15 @@ export async function loadUpscalerModel(
   if (!runtimeCache.has(model.id)) {
     const runtimePromise = model
       .loader()
-      .then((module) => (module as UpscalerModelFactory).createUpscalerModel(model));
+      .then((module) => (module as UpscalerModelFactory).createUpscalerModel(model))
+      .catch((error: unknown) => {
+        // A failed runtime import must not stay cached forever: evict so the
+        // next attempt re-imports instead of replaying the same rejection.
+        if (runtimeCache.get(model.id) === runtimePromise) {
+          runtimeCache.delete(model.id);
+        }
+        throw error;
+      });
     runtimeCache.set(model.id, runtimePromise);
   }
 

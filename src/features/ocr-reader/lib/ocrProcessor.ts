@@ -20,8 +20,29 @@ interface OcrWorkerLike {
 type CreateOcrWorker = (
   langs: string,
   oem: undefined,
-  options: { logger: (message: OcrLoggerMessage) => void },
+  options: {
+    logger: (message: OcrLoggerMessage) => void;
+    langPath?: string;
+  },
 ) => Promise<OcrWorkerLike>;
+
+// The library's default language-data URL floats the npm package version
+// (`@tesseract.js-data/<lang>/4.0.0_best_int`, mutable 7-day cache). These
+// @1.0.0-pinned paths were verified to serve byte-identical content with an
+// immutable cache header. Unknown languages fall through to the library
+// default (value stays `undefined`).
+const PINNED_OCR_LANG_PATHS: Record<string, string> = {
+  eng: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int",
+  ind: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind@1.0.0/4.0.0_best_int",
+};
+
+// tesseract.js v7 swallows `createWorker` chain rejections (`.catch(() => {})`
+// without terminating the worker): a core/traineddata fetch failure leaves the
+// returned promise pending forever, freezing the UI with no error and no retry
+// path. Bound the wait so the hang surfaces as a classified, retryable error.
+// Sizing: measured full cold load was 3.5 s with a CDN-edge-warm cache; 120 s
+// covers the ~6.8 MB core+traineddata payload down to ~0.5 Mbps links.
+const OCR_WORKER_LOAD_TIMEOUT_MS = 120_000;
 
 export type OcrProgressCallback = (update: {
   progress: number;
@@ -90,14 +111,52 @@ export async function recognizeImageText({
   const { createWorker } = (await import("tesseract.js")) as unknown as {
     createWorker: CreateOcrWorker;
   };
-  const worker = await createWorker(language, undefined, {
+  const workerPromise = createWorker(language, undefined, {
     logger: (message) => {
       onProgress?.({
         progress: normalizeProgress(message.progress),
         status: message.status,
       });
     },
+    langPath: PINNED_OCR_LANG_PATHS[language],
   });
+
+  // If the guarded load loses the race, terminate the worker if the pending
+  // createWorker ever resolves, so a timed-out load cannot leak it.
+  let loadTimedOut = false;
+  workerPromise.then(
+    (worker) => {
+      if (loadTimedOut) {
+        void worker.terminate().catch(() => {});
+      }
+    },
+    () => {},
+  );
+
+  let worker: OcrWorkerLike;
+  {
+    let loadTimerId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      worker = await Promise.race([
+        workerPromise,
+        new Promise<never>((_, reject) => {
+          loadTimerId = setTimeout(() => {
+            loadTimedOut = true;
+            reject(
+              new Error(
+                `Failed to load the OCR language data for "${language}". ` +
+                  "The network request did not complete. Check your connection and try again.",
+              ),
+            );
+          }, OCR_WORKER_LOAD_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      if (loadTimerId !== undefined) {
+        clearTimeout(loadTimerId);
+      }
+    }
+  }
 
   try {
     const canvas = await preprocessOcrImage(imageSource);

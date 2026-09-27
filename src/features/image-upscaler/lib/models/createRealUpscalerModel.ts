@@ -200,6 +200,21 @@ export function createRealUpscalerModel(
   const instances = new Map<number, Promise<UpscalerInstance>>();
   const warmedPatchSizes = new Set<string>();
 
+  // The upscaler library's `ready` promise replays its first rejection forever
+  // (CDN model fetch failures included), so an instance that failed anywhere in
+  // its lifecycle must be evicted — warm marks and all — or every retry reuses
+  // the poisoned promise and no new network request is ever made.
+  function purgeFailedScale(scale: number, failed: Promise<UpscalerInstance>) {
+    if (instances.get(scale) === failed) {
+      instances.delete(scale);
+    }
+    for (const key of warmedPatchSizes) {
+      if (key.startsWith(`${scale}:`)) {
+        warmedPatchSizes.delete(key);
+      }
+    }
+  }
+
   return {
     ...definition,
     async upscale(
@@ -218,73 +233,79 @@ export function createRealUpscalerModel(
 
       // NOTE: `instances` is populated on the line above whenever absent; the
       // original JS relied on get() always resolving here.
-      const upscaler = await instances.get(scale)!;
-      const patchSize = getAdaptivePatchSize(
-        definition,
-        scale,
-        sourceCanvas,
-        options,
-      );
-      onStatus?.(`Downloading ${definition.label} assets if needed`);
-      await warmupPatchSize(
-        upscaler,
-        definition,
-        scale,
-        patchSize,
-        warmedPatchSizes,
-        onStatus,
-      );
-      onStatus?.(`Upscaling ${scale}x with ${patchSize}px patches`);
-
-      const base64 = await upscaler.upscale(sourceCanvas, {
-        output: "base64",
-        awaitNextFrame: true,
-        patchSize,
-        padding: definition.padding || 2,
-        progress: (percent) => {
-          onStatus?.(`Upscaling ${Math.max(1, Math.round(percent * 100))}%`);
-        },
-      });
-
-      if (!base64 || typeof base64 !== "string") {
-        throw new Error(
-          `${definition.label} returned an invalid upscale result.`,
+      const instancePromise = instances.get(scale)!;
+      try {
+        const upscaler = await instancePromise;
+        const patchSize = getAdaptivePatchSize(
+          definition,
+          scale,
+          sourceCanvas,
+          options,
         );
-      }
-
-      onStatus?.("Post-processing output");
-      const canvas = await sourceToCanvas(base64);
-      const expectedWidth = sourceCanvas.width * scale;
-      const expectedHeight = sourceCanvas.height * scale;
-
-      if (canvas.width !== expectedWidth || canvas.height !== expectedHeight) {
-        throw new Error(
-          `${definition.label} returned an unexpected output size (${canvas.width}x${canvas.height}) instead of ${expectedWidth}x${expectedHeight}.`,
+        onStatus?.(`Downloading ${definition.label} assets if needed`);
+        await warmupPatchSize(
+          upscaler,
+          definition,
+          scale,
+          patchSize,
+          warmedPatchSizes,
+          onStatus,
         );
-      }
+        onStatus?.(`Upscaling ${scale}x with ${patchSize}px patches`);
 
-      const profile = getPostprocessProfile(definition, options);
-
-      if ((options.noiseReduction ?? 0) > 0) {
-        applyNoiseReduction(canvas, profile.noiseAmount, profile.radius);
-      }
-
-      if (options.adaptiveSharpen) {
-        applyAdaptiveEnhance(canvas, {
-          detailAmount: profile.detailAmount,
-          sharpenAmount: profile.sharpenAmount,
-          preserveEdges: options.preserveEdges,
-          noiseReduction: profile.noiseAmount * 0.25,
-          radius: profile.radius,
+        const base64 = await upscaler.upscale(sourceCanvas, {
+          output: "base64",
+          awaitNextFrame: true,
+          patchSize,
+          padding: definition.padding || 2,
+          progress: (percent) => {
+            onStatus?.(`Upscaling ${Math.max(1, Math.round(percent * 100))}%`);
+          },
         });
-      }
 
-      applyColorFinish(canvas, profile.colorAmount);
-      (canvas as UpscalerMetaCanvas).__upscalerMeta = {
-        backend: upscaler.__backend || "cpu",
-        remoteModelPath: definition.remoteModelPaths?.[scale] || null,
-      };
-      return canvas;
+        if (!base64 || typeof base64 !== "string") {
+          throw new Error(
+            `${definition.label} returned an invalid upscale result.`,
+          );
+        }
+
+        onStatus?.("Post-processing output");
+        const canvas = await sourceToCanvas(base64);
+        const expectedWidth = sourceCanvas.width * scale;
+        const expectedHeight = sourceCanvas.height * scale;
+
+        if (canvas.width !== expectedWidth || canvas.height !== expectedHeight) {
+          throw new Error(
+            `${definition.label} returned an unexpected output size (${canvas.width}x${canvas.height}) instead of ${expectedWidth}x${expectedHeight}.`,
+          );
+        }
+
+        const profile = getPostprocessProfile(definition, options);
+
+        if ((options.noiseReduction ?? 0) > 0) {
+          applyNoiseReduction(canvas, profile.noiseAmount, profile.radius);
+        }
+
+        if (options.adaptiveSharpen) {
+          applyAdaptiveEnhance(canvas, {
+            detailAmount: profile.detailAmount,
+            sharpenAmount: profile.sharpenAmount,
+            preserveEdges: options.preserveEdges,
+            noiseReduction: profile.noiseAmount * 0.25,
+            radius: profile.radius,
+          });
+        }
+
+        applyColorFinish(canvas, profile.colorAmount);
+        (canvas as UpscalerMetaCanvas).__upscalerMeta = {
+          backend: upscaler.__backend || "cpu",
+          remoteModelPath: definition.remoteModelPaths?.[scale] || null,
+        };
+        return canvas;
+      } catch (error) {
+        purgeFailedScale(scale, instancePromise);
+        throw error;
+      }
     },
   };
 }

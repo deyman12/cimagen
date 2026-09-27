@@ -126,8 +126,15 @@ export default function useOcrReader() {
         }
 
         setOcrText("");
+        // Preserve the failure classification (network vs. processing) from
+        // the real error instead of always blaming the image.
+        const message =
+          processingError instanceof Error
+            ? processingError.message.trim()
+            : "";
         setError(
-          "Failed to extract text. Please try again with a clearer image.",
+          message ||
+            "Failed to extract text. Please try again with a clearer image.",
         );
       } finally {
         if (active && requestRef.current === requestId) {
