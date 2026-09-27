@@ -53,3 +53,5 @@ playwright-report/
 # Scratch / generated images not part of the repo (fixture sources)
 .scratch/
 vibe_images/
+
+.qoder
