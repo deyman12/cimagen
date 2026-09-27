@@ -132,10 +132,13 @@ function applyJpegArtifacts(
   return new Promise<HTMLCanvasElement>((resolve) => {
     canvas.toBlob(
       (blob) => {
-        // NOTE (latent bug preserved): the object URL is never revoked and
-        // img.onerror is unhandled, so a decode failure stalls the promise.
+        // Object URL is revoked once the decode settles (matches the
+        // loadImageElement pattern in shared/canvasUtils). A decode failure
+        // still leaves the promise pending, as before.
+        const url = URL.createObjectURL(blob!);
         const img = new Image();
         img.onload = () => {
+          URL.revokeObjectURL(url);
           const result = document.createElement("canvas");
           result.width = canvas.width;
           result.height = canvas.height;
@@ -143,9 +146,12 @@ function applyJpegArtifacts(
           ctx.drawImage(img, 0, 0);
           resolve(result);
         };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+        };
         // `blob!`: original JS passed a possibly-null blob straight to
         // createObjectURL and would throw; `!` preserves that.
-        img.src = URL.createObjectURL(blob!);
+        img.src = url;
       },
       "image/jpeg",
       quality,

@@ -302,8 +302,12 @@ export async function compressImage(
   return new Promise<HTMLCanvasElement>((resolve) => {
     canvas.toBlob(
       (blob) => {
+        // Object URL is revoked once the decode settles; a decode failure
+        // still leaves the promise pending, as before.
+        const url = URL.createObjectURL(blob as Blob);
         const img = new Image();
         img.onload = () => {
+          URL.revokeObjectURL(url);
           const compressed = document.createElement("canvas");
           compressed.width = canvas.width;
           compressed.height = canvas.height;
@@ -315,10 +319,13 @@ export async function compressImage(
           ctx.drawImage(img, 0, 0);
           resolve(compressed);
         };
-        // `blob` is typed Blob | null by lib.dom; a null blob (encode failure)
-        // would throw at createObjectURL in the original too, so the cast keeps
-        // that behavior rather than silently swallowing it.
-        img.src = URL.createObjectURL(blob as Blob);
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+        };
+        // `blob as Blob`: a null blob (encode failure) would throw at
+        // createObjectURL in the original too, so the cast keeps that
+        // behavior rather than silently swallowing it.
+        img.src = url;
       },
       "image/jpeg",
       quality,
