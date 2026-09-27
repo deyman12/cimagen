@@ -37,6 +37,9 @@ trash/**/*
 # Internal audit documentation (Gen 2 modernization; local-only, not public docs)
 audits/
 
+# Internal chronological phase reports (local-only, not public docs)
+reports/
+
 # Local task/spec artifacts
 task.md
 
