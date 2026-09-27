@@ -61,12 +61,13 @@ export default function useImageUpscaler() {
   const comparisonSlider = useBeforeAfterSlider(50);
   const loadingState = useUpscalerLoading();
   const modelState = useUpscalerModels();
-  const { exportUpscaledImage, exportingFormats } = useUpscalerExport({
-    imageSrc,
-    selectedModel: modelState.selectedModel,
-    settings,
-    onError: setError,
-  });
+  const { exportUpscaledImage, exportingFormats, isAnyExporting } =
+    useUpscalerExport({
+      imageSrc,
+      selectedModel: modelState.selectedModel,
+      settings,
+      onError: setError,
+    });
 
   useEffect(() => {
     if (!modelState.selectedModel) {
@@ -269,6 +270,7 @@ export default function useImageUpscaler() {
       exportFormats: UPSCALE_EXPORT_FORMATS,
       hasImage: Boolean(imageSrc),
       exportingFormats,
+      isAnyExporting,
       onExport: exportUpscaledImage,
       resultSummary,
       selectedModel: modelState.selectedModel,

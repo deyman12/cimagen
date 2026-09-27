@@ -4,6 +4,7 @@ import type { UpscalerResultDetailsCardProps } from "../hooks/useImageUpscaler.j
 export default function UpscalerResultDetailsCard({
   exportFormats,
   exportingFormats,
+  isAnyExporting,
   hasImage,
   onExport,
   resultSummary,
@@ -101,7 +102,7 @@ export default function UpscalerResultDetailsCard({
             key={format}
             type="button"
             onClick={() => onExport(format)}
-            disabled={!hasImage || exportingFormats?.[format]}
+            disabled={!hasImage || isAnyExporting}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ backgroundColor: "var(--color-primary-600)" }}
           >

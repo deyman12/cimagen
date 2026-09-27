@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import { getTimestamp, upscaleImage } from "../lib/index.js";
@@ -21,8 +21,17 @@ export default function useUpscalerExport({
     Record<string, boolean>
   >({});
 
+  const isAnyExporting = useMemo(
+    () => Object.values(exportingFormats).some(Boolean),
+    [exportingFormats],
+  );
+
   const exportUpscaledImage = async (format: string): Promise<void> => {
-    if (!imageSrc || !selectedModel || exportingFormats[format]) return;
+    // Single-flight: each export re-runs the full-resolution upscale (~200 s
+    // of GPU inference for a 12 MP photo on desktop). Two concurrent exports
+    // contend on the single TFJS backend and both finish together — pure
+    // wasted work. Match the background-remover's global export guard.
+    if (!imageSrc || !selectedModel || isAnyExporting) return;
 
     setExportingFormats((current) => ({ ...current, [format]: true }));
     onError(null);
@@ -52,5 +61,6 @@ export default function useUpscalerExport({
   return {
     exportUpscaledImage,
     exportingFormats,
+    isAnyExporting,
   };
 }
