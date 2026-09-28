@@ -1,20 +1,8 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { useState } from "react";
-import type { CSSProperties } from "react";
 import { ImageIcon, Loader2, Upload, X } from "lucide-react";
 import CreatorUploadDropzone from "../../../shared/ui/CreatorUploadDropzone.tsx";
 import type { ImagePreviewCardProps } from "../hooks/useAdvancedCropper.js";
-
-const hiddenInputStyle: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export default function ImagePreviewCard({
   fileInputRef,
@@ -46,7 +34,9 @@ export default function ImagePreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onFileInputChange}
       />
 

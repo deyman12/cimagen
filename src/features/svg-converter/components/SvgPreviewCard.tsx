@@ -1,3 +1,4 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Loader2, Palette } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { SvgPreviewCardProps as PreviewCardBase } from "../hooks/useSvgConverter.js";
@@ -5,18 +6,6 @@ import type { SvgPreviewCardProps as PreviewCardBase } from "../hooks/useSvgConv
 // The original JSX destructured isProcessing even though the hook never
 // forwarded it (frozen dead-spinner bug, see useSvgConverter note).
 type SvgPreviewCardProps = PreviewCardBase & { isProcessing?: boolean };
-
-const hiddenInputStyle = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 export default function SvgPreviewCard({
   fileInputRef,
@@ -48,7 +37,9 @@ export default function SvgPreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
       <CreatorPreviewHeader

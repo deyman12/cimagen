@@ -1,3 +1,4 @@
+import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
@@ -30,21 +31,6 @@ import useCropZoom from "./useCropZoom.js";
 
 function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
-}
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall back to click when showPicker is unavailable.
-    }
-  }
-
-  input.click();
 }
 
 export type AdvancedCropperViewModel = ReturnType<typeof useAdvancedCropper>;

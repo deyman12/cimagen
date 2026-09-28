@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import {
   buildOcrExportMetadata,
   buildOcrJsonPayload,
@@ -18,23 +15,6 @@ import {
 } from "../lib/index.js";
 
 export type OcrCopyKey = "text" | "json";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) {
-    return;
-  }
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 function formatOcrStatus(status: string | undefined): string {
   if (!status) {
@@ -65,7 +45,6 @@ export default function useOcrReader() {
   const [ocrText, setOcrText] = useState("");
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState("Preparing OCR");
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const requestRef = useRef(0);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -184,43 +163,21 @@ export default function useOcrReader() {
     }
   };
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setError(
-        "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
-      );
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setError(null);
-    setImageFilename(file.name);
-    setOcrText("");
-    setProgress(0);
-    setStatusText("Preparing OCR");
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      // NOTE (FileReader narrowing, per svg/ico precedent): readAsDataURL always
-      // resolves to a string, so a non-string result never occurs; the `|| null`
-      // preserves the original coercion of an empty value to null.
-      const result =
-        typeof event.target?.result === "string" ? event.target.result : "";
-      setImageSrc(result || null);
-    };
-    reader.onerror = () => {
-      setError("Failed to read the file. Please try again.");
-    };
-    reader.readAsDataURL(file);
-  };
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => {
+      setImageFilename(file.name);
+      setOcrText("");
+      setProgress(0);
+      setStatusText("Preparing OCR");
+    },
+    // NOTE (empty-value coercion, per svg/ico precedent): readAsDataURL always
+    // resolves to a string; the `|| null` preserves the original mapping of an
+    // empty value to null.
+    onImage: (_file, src) => setImageSrc(src || null),
+    invalidMessage:
+      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+  });
 
   const handleRemoveImage = (): void => {
     requestRef.current += 1;
@@ -231,9 +188,7 @@ export default function useOcrReader() {
     setProgress(0);
     setStatusText("Preparing OCR");
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const handleDownloadText = (): void => {
@@ -278,7 +233,7 @@ export default function useOcrReader() {
       onDownloadText: handleDownloadText,
     },
     resultCard: {
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage,
       imageFilename,
       imageSrc,
@@ -297,15 +252,10 @@ export default function useOcrReader() {
       onDrop: (event: React.DragEvent<HTMLDivElement>) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onImageInputChange: (
-        event: React.ChangeEvent<HTMLInputElement>,
-      ) => {
-        handleFileSelect(event.target.files?.[0] || null);
-        event.target.value = "";
-      },
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: handleRemoveImage,
       onTextChange: setOcrText,
       progress,

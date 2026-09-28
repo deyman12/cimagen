@@ -1,30 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   generateAppIcons,
   generatePreviewIcons,
   type AppIconBadge,
   type AppIconPreviewIcons,
 } from "../lib/appIconGenerator.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
 export type AppIconGeneratorViewModel = ReturnType<typeof useAppIconGenerator>;
 export type AppIconPreviewCardProps =
@@ -50,7 +32,6 @@ export default function useAppIconGenerator() {
   const [badgeColor, setBadgeColor] = useState("#ff0000");
   const [previewIcons, setPreviewIcons] =
     useState<AppIconPreviewIcons | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!sourceCanvas) {
@@ -74,35 +55,16 @@ export default function useAppIconGenerator() {
     badgeColor,
   ]);
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setError(null);
-    setImageFilename(file.name);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result =
-        typeof event.target?.result === "string" ? event.target.result : "";
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    onImage: (_file, src) => {
       const img = new Image();
-
       img.onload = () => {
-        // NOTE (behavior freeze): readAsDataURL always yields a string, so
-        // `result` matches the original `event.target?.result` reads, and the
-        // 2D context was dereferenced without a null check in the original
-        // (a null context threw a TypeError there); the `!` below preserves
-        // that instead of adding an error branch.
-        setImageSrc(result || null);
+        // NOTE (behavior freeze): the 2D context was dereferenced without a
+        // null check in the original (a null context threw a TypeError there);
+        // the `!` below preserves that instead of adding an error branch.
+        setImageSrc(src || null);
 
         const canvas = document.createElement("canvas");
         canvas.width = img.width;
@@ -111,13 +73,9 @@ export default function useAppIconGenerator() {
         context.drawImage(img, 0, 0);
         setSourceCanvas(canvas);
       };
-
-      img.src = result;
-    };
-    reader.onerror = () =>
-      setError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
+      img.src = src ?? "";
+    },
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
@@ -126,9 +84,7 @@ export default function useAppIconGenerator() {
     setPreviewIcons(null);
     setError(null);
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const handleExport = async (): Promise<void> => {
@@ -176,7 +132,7 @@ export default function useAppIconGenerator() {
     pageState: { error },
     previewCard: {
       appName,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       inputAccept: getImageAcceptAttribute(),
@@ -192,15 +148,10 @@ export default function useAppIconGenerator() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onImageInputChange: (
-        event: React.ChangeEvent<HTMLInputElement>,
-      ) => {
-        handleFileSelect(event.target.files?.[0] || null);
-        event.target.value = "";
-      },
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       previewIcons,
     },

@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { PixelPreviewCardProps } from "../hooks/useImageToPixel.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import PixelEmptyState from "./PixelEmptyState.tsx";
@@ -57,6 +57,8 @@ export default function PixelPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

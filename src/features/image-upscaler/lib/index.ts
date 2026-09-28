@@ -5,7 +5,6 @@
  */
 export {
   DEFAULT_UPSCALER_SETTINGS,
-  HIDDEN_INPUT_STYLE,
   PREVIEW_MAX_DIMENSIONS,
   UPSCALE_EXPORT_FORMATS,
   UPSCALE_SCALE_OPTIONS,
@@ -16,7 +15,6 @@ export {
   fitCanvasToMaxDimension,
   formatDuration,
   getTimestamp,
-  readFileAsDataUrl,
   resizeCanvas,
 } from "./imageUpscalerHelpers.js";
 export {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ImageIcon, Loader2, ScanFace } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/faceBlurConstants.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { FaceBlurPreviewCardProps } from "../hooks/useFaceBlur.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import FaceBlurActions from "./FaceBlurActions.tsx";
@@ -41,6 +41,8 @@ export default function FaceBlurPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

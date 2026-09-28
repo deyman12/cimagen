@@ -1,18 +1,7 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { PokemonCardPreviewCardProps } from "../hooks/usePokemonCardCreator.js";
-
-const hiddenInputStyle = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 export default function PokemonCardPreviewCard({
   fileInputRef,
@@ -47,7 +36,9 @@ export default function PokemonCardPreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
       <CreatorPreviewHeader

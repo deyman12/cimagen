@@ -1,5 +1,5 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Loader2 } from "lucide-react";
-import type { CSSProperties } from "react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { MetadataViewerViewModel } from "../hooks/useMetadataViewer.js";
 import MetadataBasicInfoPanel from "./MetadataBasicInfoPanel.tsx";
@@ -8,18 +8,6 @@ import MetadataPreviewEmptyState from "./MetadataPreviewEmptyState.tsx";
 // Props come straight from the view model. NOTE (behavior freeze): the hook
 // also forwards onFileSelect, which this card never consumed; left untouched.
 type MetadataPreviewCardProps = MetadataViewerViewModel["previewCard"];
-
-const HIDDEN_INPUT_STYLE = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies CSSProperties;
 
 function ProcessingBadge({
   isExtracting,
@@ -78,6 +66,8 @@ export default function MetadataPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

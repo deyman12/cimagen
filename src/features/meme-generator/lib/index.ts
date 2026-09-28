@@ -11,7 +11,6 @@ export {
 export { renderMeme } from "./renderer.js";
 export {
   getLayerLabel,
-  visuallyHiddenInputStyle,
 } from "./editorHelpers.js";
 
 export type { MemeLayer, MemeLayerType } from "./layerFactories.js";

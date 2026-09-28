@@ -66,18 +66,3 @@ export function loadImageElement(
     image.src = src;
   });
 }
-
-export function readFileAsDataUrl(file: File): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    // NOTE: readAsDataURL always yields a string; the narrowing mirrors the
-    // original `|| null` falsy handling (same pattern as svg/ico slices).
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      resolve(typeof result === "string" ? result : null);
-    };
-    reader.onerror = () =>
-      reject(new Error("Failed to read the file. Please try again."));
-    reader.readAsDataURL(file);
-  });
-}

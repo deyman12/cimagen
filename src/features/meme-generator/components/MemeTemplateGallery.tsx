@@ -1,7 +1,8 @@
 import { ChevronDown, Upload } from "lucide-react";
 import { useState } from "react";
 import memeTemplates from "../../../content/memeTemplates.js";
-import { visuallyHiddenInputStyle, type MemeTemplate } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
+import { type MemeTemplate } from "../lib/index.js";
 import type { MemeTemplateGalleryProps } from "../hooks/useMemeEditor.js";
 
 function TemplateCard({
@@ -128,7 +129,9 @@ export default function MemeTemplateGallery({
         ref={templateImageInputRef}
         type="file"
         accept={inputAccept}
-        style={visuallyHiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onTemplateInputChange}
       />
 

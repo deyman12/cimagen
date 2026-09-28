@@ -119,18 +119,3 @@ export function formatDuration(milliseconds: number): string {
 
   return `${(milliseconds / 1000).toFixed(1)} s`;
 }
-
-export function readFileAsDataUrl(file: File): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (event) =>
-      resolve(
-        typeof event.target?.result === "string"
-          ? event.target.result
-          : null,
-      );
-    reader.onerror = () =>
-      reject(new Error("Failed to read the file. Please try again."));
-    reader.readAsDataURL(file);
-  });
-}

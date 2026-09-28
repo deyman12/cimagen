@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 
 /** Shape of the pixel-converter settings object (behavior frozen from defaults). */
 export interface PixelSettings {
@@ -97,17 +96,5 @@ export const PIXEL_BACKGROUND_OPTIONS = [
     description: "Choose your own export background color.",
   },
 ];
-
-export const HIDDEN_INPUT_STYLE: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export const PIXEL_PREVIEW_MAX_EDGE = 560;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import type {
   EditHistory,
   HistoryEntry,
@@ -8,11 +9,7 @@ import type {
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import { renderStatisticFrame } from "../lib/statisticFrameRenderer.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 
 /** Feature-owned payload persisted by useEditHistory (opaque to the hook). */
 export type StatisticFrameHistoryState = {
@@ -22,21 +19,6 @@ export type StatisticFrameHistoryState = {
 };
 
 type PreviewSize = { width: number; height: number };
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 function buildExportName(imageFilename: string): string {
   const base = imageFilename
@@ -71,7 +53,6 @@ export default function useStatisticFrameCreator() {
   >({});
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // NOTE: useEditHistory.js is still plain JS (inferred `any` return); the cast
@@ -137,39 +118,21 @@ export default function useStatisticFrameCreator() {
     }
   }, [bottomText, imageSrc, topText]);
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) return;
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      // NOTE: readAsDataURL yields a string result; cast preserves the original
-      // `result || null` semantics (empty string also becomes null).
-      setImageSrc((event.target?.result as string | null) || null);
-    };
-    reader.onerror = () => {
-      setError("Failed to read the file. Please try again.");
-    };
-    reader.readAsDataURL(file);
-  };
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    // NOTE: `src || null` preserves the original `result || null` semantics
+    // (an empty result also becomes null).
+    onImage: (_file, src) => setImageSrc(src || null),
+  });
+  const fileInputRef = fileInput.inputRef;
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setPreviewSize(null);
     setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const handleExport = async (format: ImageFormat): Promise<void> => {
@@ -249,10 +212,7 @@ export default function useStatisticFrameCreator() {
       inputAccept: getImageAcceptAttribute(),
       isDragging,
       isRendering,
-      onImageInputChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-        handleFileSelect(event.target.files?.[0] || null);
-        event.target.value = "";
-      },
+      onImageInputChange: fileInput.onInputChange,
       onDragLeave: () => setIsDragging(false),
       onDragOver: (event: React.DragEvent) => {
         event.preventDefault();
@@ -261,10 +221,10 @@ export default function useStatisticFrameCreator() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onFileSelect: handleFileSelect,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       previewCanvasRef,
       previewSize,

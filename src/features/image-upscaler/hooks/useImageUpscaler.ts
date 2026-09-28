@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ChangeEvent } from "react";
 import {
   DEFAULT_UPSCALER_SETTINGS,
   drawCanvasSurface,
   formatDuration,
   PREVIEW_MAX_DIMENSIONS,
-  readFileAsDataUrl,
   resizeCanvas,
   upscaleImage,
   UPSCALE_EXPORT_FORMATS,
@@ -15,26 +13,8 @@ import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
 import useUpscalerExport from "./useUpscalerExport.js";
 import useUpscalerLoading from "./useUpscalerLoading.js";
 import useUpscalerModels from "./useUpscalerModels.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall back to click if showPicker is unavailable.
-    }
-  }
-
-  input.click();
-}
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 
 export type ImageUpscalerViewModel = ReturnType<typeof useImageUpscaler>;
 export type UpscalerPreviewCardProps = ImageUpscalerViewModel["previewCard"];
@@ -53,7 +33,12 @@ export default function useImageUpscaler() {
   const [settings, setSettings] = useState<UpscalerSettings>(
     DEFAULT_UPSCALER_SETTINGS,
   );
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    onImage: (_file, src) => setImageSrc(src || null),
+  });
+  const fileInputRef = fileInput.inputRef;
   const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,45 +147,12 @@ export default function useImageUpscaler() {
     setSettings((current) => ({ ...current, [key]: value }));
   };
 
-  const handleFileSelect = async (file: File | null): Promise<void> => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setError(null);
-      setImageFilename(file.name);
-      setImageSrc(dataUrl);
-    } catch (readError: unknown) {
-      const message = (readError as { message?: string } | null)?.message;
-      setError(message ?? null);
-    }
-  };
-
-  const handleImageInputChange = (
-    event: ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
-
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setPreviewResult(null);
     setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const resultSummary = useMemo<Array<[string, string]>>(() => {
@@ -259,9 +211,9 @@ export default function useImageUpscaler() {
       isBusy: loadingState.isLoading,
       loadingElapsed: loadingState.loadingLabel,
       loadingStatus: loadingState.status,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       originalCanvasRef,
       processedCanvasRef: resultCanvasRef,

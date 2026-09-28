@@ -1,15 +1,6 @@
-import {
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type ReactNode,
-} from "react";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { useMemo, useState, type ReactNode } from "react";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useLowResPreview from "./useLowResPreview.js";
 
 export type LowResSettings = {
@@ -34,23 +25,6 @@ const LOW_RES_EXPORT_FORMATS: Array<[string, string]> = [
   ["png", "PNG"],
   ["webp", "WEBP"],
 ];
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) {
-    return;
-  }
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 function getBaseFilename(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "") || "lowres-image";
@@ -94,7 +68,6 @@ export default function useLowResGenerator() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [settings, setSettings] =
     useState<LowResSettings>(DEFAULT_LOW_RES_SETTINGS);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const preview = useLowResPreview({ imageSrc, settings });
 
   const error = fileError || preview.error;
@@ -112,45 +85,16 @@ export default function useLowResGenerator() {
     );
   };
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setFileError(
-        "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
-      );
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setFileError(null);
-    preview.setError(null);
-    setImageFilename(file.name);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      // Behavior freeze: original used `result || null`; readAsDataURL yields a
-      // data-URL string, so coerce non-string/empty values to null.
-      setImageSrc(typeof result === "string" && result ? result : null);
-    };
-    reader.onerror = () =>
-      setFileError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageInputChange = (
-    event: ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+  const fileInput = useImageFileInput({
+    onError: setFileError,
+    onFileAccepted: (file) => {
+      preview.setError(null);
+      setImageFilename(file.name);
+    },
+    onImage: (_file, src) => setImageSrc(src || null),
+    invalidMessage:
+      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+  });
 
   const removeImage = (): void => {
     setFileError(null);
@@ -158,9 +102,7 @@ export default function useLowResGenerator() {
     setImageSrc(null);
     preview.setError(null);
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const handleExport = (format: string): void => {
@@ -249,16 +191,16 @@ export default function useLowResGenerator() {
     },
     previewCard: {
       comparisonSlider: preview.comparisonSlider,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage,
       hasPreview: hasProcessedPreview,
       imageFilename,
       inputAccept: getImageAcceptAttribute(),
       isProcessing: preview.isProcessing,
       level: settings.level,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       originalCanvasRef: preview.originalCanvasRef,
       processedCanvasRef: preview.processedCanvasRef,

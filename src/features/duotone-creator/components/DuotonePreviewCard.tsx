@@ -1,19 +1,7 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
-import type { CSSProperties } from "react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { DuotonePreviewCardProps } from "../hooks/useDuotoneCreator.js";
-
-const hiddenInputStyle: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export default function DuotonePreviewCard({
   fileInputRef,
@@ -50,7 +38,9 @@ export default function DuotonePreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

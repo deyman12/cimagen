@@ -1,3 +1,4 @@
+import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import {
   METADATA_METHOD_OPTIONS,
@@ -13,23 +14,6 @@ import {
 import type { MetadataMethodName } from "../lib/index.js";
 import useMetadataCopy from "./useMetadataCopy.js";
 import useMetadataExtraction from "./useMetadataExtraction.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) {
-    return;
-  }
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 export type MetadataViewerViewModel = ReturnType<typeof useMetadataViewer>;
 export type MetadataPreviewCardProps = MetadataViewerViewModel["previewCard"];

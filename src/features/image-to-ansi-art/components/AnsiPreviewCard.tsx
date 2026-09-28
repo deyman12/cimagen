@@ -1,4 +1,4 @@
-import { HIDDEN_INPUT_STYLE } from "../lib/ansiConstants.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import AnsiTerminalHeader from "./AnsiTerminalHeader.tsx";
 import AnsiTerminalViewport from "./AnsiTerminalViewport.tsx";
 import type { AnsiPreviewCardProps } from "../hooks/useImageToAnsiArt.js";
@@ -42,6 +42,8 @@ export default function AnsiPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

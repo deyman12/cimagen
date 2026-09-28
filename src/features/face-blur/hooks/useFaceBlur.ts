@@ -11,7 +11,6 @@ import {
   detectFaces,
   drawCanvasSurface,
   fitCanvasToMaxDimension,
-  readFileAsDataUrl,
   syncFaceActivity,
   type FaceDetection,
 } from "../lib/index.js";
@@ -20,30 +19,12 @@ import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
 import useFaceBlurExport from "./useFaceBlurExport.js";
 import useFaceDetectionModels from "./useFaceDetectionModels.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 
 /** Best-effort message extraction; preserves the original `.message || fallback` reads. */
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "";
-}
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall back to click when showPicker is unavailable.
-    }
-  }
-
-  input.click();
 }
 
 /** Detection metadata surfaced on the result card. */
@@ -76,7 +57,25 @@ export default function useFaceBlur() {
     DEFAULT_FACE_BLUR_SETTINGS,
   );
 
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  // Behavior freeze: the original handleFileSelect deferred every state write
+  // until the read resolved, and a failed read only set the message (it never
+  // cleared error/filename/src/faces). onError therefore ignores the null
+  // signal and onImage replays the whole success path.
+  const fileInput = useImageFileInput({
+    onError: (message) => {
+      if (message) {
+        setError(message);
+      }
+    },
+    onImage: (file, src) => {
+      setError(null);
+      setImageFilename(file.name);
+      setImageSrc(src);
+      setFaces([]);
+      setDetectionInfo(null);
+    },
+  });
+  const imageInputRef = fileInput.inputRef;
   const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const processedCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const renderDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -231,38 +230,6 @@ export default function useFaceBlur() {
     };
   }, [imageSrc, previewSourceCanvas, faces, settings]);
 
-  const handleFileSelect = async (file: File | null): Promise<void> => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setError(null);
-      setImageFilename(file.name);
-      setImageSrc(dataUrl);
-      setFaces([]);
-      setDetectionInfo(null);
-    } catch (readError) {
-      setError(getErrorMessage(readError));
-    }
-  };
-
-  const handleImageInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
-
   const updateSetting = <K extends keyof FaceBlurSettings>(
     key: K,
     value: FaceBlurSettings[K],
@@ -281,9 +248,7 @@ export default function useFaceBlur() {
     setPreviewSourceCanvas(null);
     setDetectionInfo(null);
     setError(null);
-    if (imageInputRef.current) {
-      imageInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const toggleFace = (faceId: string): void => {
@@ -331,9 +296,9 @@ export default function useFaceBlur() {
       originalCanvasRef,
       processedCanvasRef,
       showBoxes: settings.showBoxes,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(imageInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       onToggleFace: toggleFace,
     },

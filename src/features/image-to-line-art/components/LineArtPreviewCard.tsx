@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import LineArtEmptyState from "./LineArtEmptyState.tsx";
 import LineArtToolbar from "./LineArtToolbar.tsx";
@@ -48,6 +48,8 @@ export default function LineArtPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

@@ -1,6 +1,6 @@
 import { Download, Loader2, Upload, X } from "lucide-react";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
-import { HIDDEN_INPUT_STYLE } from "../lib/backgroundRemovalConstants.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackgroundRemover.js";
 
 /** All settings-panel props except the model selector state, which stays in
@@ -102,6 +102,8 @@ export default function BackgroundRemoverOutputPanel({
             type="file"
             accept={inputAccept}
             style={HIDDEN_INPUT_STYLE}
+            tabIndex={-1}
+            aria-hidden="true"
             onChange={onBackgroundInputChange}
           />
 

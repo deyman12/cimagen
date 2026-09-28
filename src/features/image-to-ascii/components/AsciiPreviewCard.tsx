@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { AsciiPreviewCardProps } from "../hooks/useImageToAscii.js";
 import AsciiTerminalHeader from "./AsciiTerminalHeader.tsx";
 import AsciiTerminalViewport from "./AsciiTerminalViewport.tsx";
@@ -50,6 +50,8 @@ export default function AsciiPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

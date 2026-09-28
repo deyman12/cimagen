@@ -1,21 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { convertToIco } from "../lib/icoConverter.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {}
-  }
-  input.click();
-}
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
 export type IcoConverterViewModel = ReturnType<typeof useIcoConverter>;
 export type IcoPreviewCardProps = IcoConverterViewModel["previewCard"];
@@ -33,7 +19,6 @@ export default function useIcoConverter() {
   const [selectedSizes, setSelectedSizes] = useState<number[]>([
     16, 32, 48, 64, 128, 256,
   ]);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
 
   const availableSizes: number[] = [16, 32, 48, 64, 128, 256];
@@ -59,38 +44,24 @@ export default function useIcoConverter() {
     performCrop(x, y, size);
   };
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) return;
-    if (!isValidImage(file)) {
-      setError(
-        "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
-      );
-      return;
-    }
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-    setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      // readAsDataURL only ever yields a string; the falsy-`|| null` of the
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    invalidMessage:
+      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+    onImage: (_file, src) => {
+      // readAsDataURL only ever yields a string; the falsy `|| null` of the
       // original is kept for empty results.
-      const result = e.target?.result;
-      setImageSrc(typeof result === "string" && result ? result : null);
-    };
-    reader.onerror = () =>
-      setError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
+      setImageSrc(src || null);
+    },
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setCroppedCanvas(null);
     setError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    fileInput.clearInput();
   };
 
   const toggleSize = (size: number): void => {
@@ -150,7 +121,7 @@ export default function useIcoConverter() {
     pageState: { error },
     previewCard: {
       croppedCanvas,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       imageRef,
@@ -168,14 +139,11 @@ export default function useIcoConverter() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onImageInputChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-        handleFileSelect(event.target.files?.[0] || null);
-        event.target.value = "";
-      },
+      onImageInputChange: fileInput.onInputChange,
       onImageLoad: initializeCrop,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       selectedSizes,
     },

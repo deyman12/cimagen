@@ -1,3 +1,4 @@
+import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -34,19 +35,6 @@ import {
 /** Best-effort message for an unknown thrown value (Promise/`catch`). */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "";
-}
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click when showPicker is unavailable.
-    }
-  }
-  input.click();
 }
 
 export default function useMemeEditor() {

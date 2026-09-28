@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ASCII_BACKGROUND_OPTIONS,
   ASCII_EXPORT_FORMATS,
@@ -7,30 +7,12 @@ import {
   getTextColorForBackground,
   resolveBackgroundValue,
 } from "../lib/index.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useAsciiExport from "./useAsciiExport.js";
 import useAsciiPreviewMode from "./useAsciiPreviewMode.js";
 import useAsciiRenderer from "./useAsciiRenderer.js";
 import useAsciiSettings from "./useAsciiSettings.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 export type ImageToAsciiViewModel = ReturnType<typeof useImageToAscii>;
 export type AsciiPreviewCardProps = ImageToAsciiViewModel["previewCard"];
@@ -42,7 +24,6 @@ export default function useImageToAscii() {
   const [imageFilename, setImageFilename] = useState("");
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { settings, updateCharset, updateCharsetPreset, updateSetting } =
     useAsciiSettings();
@@ -66,51 +47,21 @@ export default function useImageToAscii() {
 
   const error = fileError || renderer.error;
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setFileError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setFileError(null);
-    renderer.setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    // NOTE (behavior freeze): readAsDataURL always yields a string, so narrowing
-    // the union here keeps `imageSrc: string | null` without changing outcomes.
-    reader.onload = (event) =>
-      setImageSrc(
-        typeof event.target?.result === "string" ? event.target.result : null,
-      );
-    reader.onerror = () =>
-      setFileError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+  const fileInput = useImageFileInput({
+    onError: setFileError,
+    onFileAccepted: (file) => {
+      renderer.setError(null);
+      setImageFilename(file.name);
+    },
+    onImage: (_file, src) => setImageSrc(src),
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setFileError(null);
     renderer.setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   return {
@@ -130,7 +81,7 @@ export default function useImageToAscii() {
       asciiMeta: renderer.asciiMeta,
       asciiResult: renderer.asciiResult,
       backgroundValue,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       imageSrc,
@@ -145,11 +96,11 @@ export default function useImageToAscii() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onPreviewModeChange: setPreviewMode,
       onRemoveImage: removeImage,
       previewMode,

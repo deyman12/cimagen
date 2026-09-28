@@ -1,19 +1,7 @@
-import type { CSSProperties } from "react";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { WastedPreviewCardProps } from "../hooks/useWastedCreator.js";
-
-const hiddenInputStyle: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export default function WastedPreviewCard({
   fileInputRef,
@@ -52,7 +40,9 @@ export default function WastedPreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
       <CreatorPreviewHeader

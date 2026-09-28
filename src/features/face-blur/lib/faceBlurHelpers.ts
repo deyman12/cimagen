@@ -89,22 +89,6 @@ export function scaleCanvas(
   return canvas;
 }
 
-export function readFileAsDataUrl(file: File): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      // NOTE: readAsDataURL always yields a string; the narrow keeps that contract
-      // without loosening the return type (behavior-equivalent to `|| null`).
-      const result =
-        typeof event.target?.result === "string" ? event.target.result : null;
-      resolve(result);
-    };
-    reader.onerror = () =>
-      reject(new Error("Failed to read the file. Please try again."));
-    reader.readAsDataURL(file);
-  });
-}
-
 function getArea(face: FaceDetection): number {
   return face.width * face.height;
 }

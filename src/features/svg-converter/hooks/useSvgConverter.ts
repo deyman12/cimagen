@@ -1,21 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { convertToSvg, type SvgConvertMode } from "../lib/svgConverter.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {}
-  }
-  input.click();
-}
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
 export type SvgConverterViewModel = ReturnType<typeof useSvgConverter>;
 export type SvgPreviewCardProps = SvgConverterViewModel["previewCard"];
@@ -38,7 +24,6 @@ export default function useSvgConverter() {
   const [width, setWidth] = useState(800);
   const [height, setHeight] = useState(600);
   const [preserveAspectRatio, setPreserveAspectRatio] = useState(true);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -82,27 +67,15 @@ export default function useSvgConverter() {
     height,
     preserveAspectRatio,
   ]);
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) return;
-    if (!isValidImage(file)) {
-      setError(
-        "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
-      );
-      return;
-    }
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-    setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result =
-        typeof e.target?.result === "string" ? e.target.result : "";
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    invalidMessage:
+      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+    onImage: (_file, src) => {
       const img = new Image();
       img.onload = () => {
-        setImageSrc(result || null);
+        setImageSrc(src || null);
         const canvas = document.createElement("canvas");
         canvas.width = img.width;
         canvas.height = img.height;
@@ -116,19 +89,16 @@ export default function useSvgConverter() {
         setWidth(img.width);
         setHeight(img.height);
       };
-      img.src = result;
-    };
-    reader.onerror = () =>
-      setError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
+      img.src = src ?? "";
+    },
+  });
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setSourceCanvas(null);
     setSvgOutput(null);
     setError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    fileInput.clearInput();
   };
   const handleExport = (): void => {
     if (!svgOutput) return;
@@ -163,12 +133,7 @@ export default function useSvgConverter() {
       // NOTE (behavior freeze): the original hook never forwarded isProcessing to
       // previewCard, so the "Converting to SVG..." spinner is dead code in
       // SvgPreviewCard. Fixing it changes UX; logged, not fixed here.
-      onImageInputChange: (
-        e: React.ChangeEvent<HTMLInputElement>,
-      ) => {
-        handleFileSelect(e.target.files?.[0] || null);
-        e.target.value = "";
-      },
+      onImageInputChange: fileInput.onInputChange,
       onDragLeave: (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(false);
@@ -180,11 +145,11 @@ export default function useSvgConverter() {
       onDrop: (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(false);
-        handleFileSelect(e.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(e.dataTransfer.files?.[0] || null);
       },
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
     },
     settingsCard: {
       colors,

@@ -1,6 +1,6 @@
 import { Download, Loader2, Plus, Sticker, Upload } from "lucide-react";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
-import { visuallyHiddenInputStyle } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { MemeToolbarProps } from "../hooks/useMemeEditor.js";
 
 const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
@@ -90,7 +90,9 @@ export default function MemeToolbar({
         ref={layerImageInputRef}
         type="file"
         accept={inputAccept}
-        style={visuallyHiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onLayerInputChange}
       />
     </div>

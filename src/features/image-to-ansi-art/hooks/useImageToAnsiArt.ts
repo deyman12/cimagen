@@ -1,9 +1,4 @@
-import {
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useMemo, useState } from "react";
 import {
   ANSI_BACKGROUND_OPTIONS,
   ANSI_CHARSET_PRESET_OPTIONS,
@@ -20,11 +15,8 @@ import type {
   AnsiRenderSettings,
   AnsiSettings,
 } from "../lib/ansiConstants.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useAnsiExport from "./useAnsiExport.js";
 import useAnsiPreviewMode from "./useAnsiPreviewMode.js";
 import useAnsiRenderer from "./useAnsiRenderer.js";
@@ -35,21 +27,6 @@ export type AnsiPreviewCardProps = ImageToAnsiArtViewModel["previewCard"];
 export type AnsiExportCardProps = ImageToAnsiArtViewModel["exportCard"];
 export type AnsiSettingsCardProps = ImageToAnsiArtViewModel["settingsCard"];
 
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
-
 export default function useImageToAnsiArt() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
@@ -57,7 +34,6 @@ export default function useImageToAnsiArt() {
     DEFAULT_ANSI_SETTINGS,
   );
   const [fileError, setFileError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { previewMode, setPreviewMode } = useAnsiPreviewMode("ansi");
   const { terminalTheme } = useAnsiTerminalTheme(settings.terminalTheme);
@@ -96,46 +72,23 @@ export default function useImageToAnsiArt() {
     );
   };
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setFileError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setFileError(null);
-    renderer.setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    // readAsDataURL always yields a string; the cast only guides the checker.
-    reader.onload = (event) =>
-      setImageSrc((event.target?.result || null) as string | null);
-    reader.onerror = () =>
-      setFileError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+  const fileInput = useImageFileInput({
+    onError: setFileError,
+    onFileAccepted: (file) => {
+      renderer.setError(null);
+      setImageFilename(file.name);
+    },
+    // readAsDataURL always yields a string; the original `|| null` is kept
+    // for empty results.
+    onImage: (_file, src) => setImageSrc(src || null),
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setFileError(null);
     renderer.setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const exportMetadata = useMemo<Array<[string, string | number]>>(() => {
@@ -169,15 +122,15 @@ export default function useImageToAnsiArt() {
     },
     previewCard: {
       ansiResult: renderer.ansiResult,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       imageSrc,
       inputAccept: getImageAcceptAttribute(),
       isProcessing: renderer.isProcessing,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onPreviewModeChange: setPreviewMode,
       onRemoveImage: removeImage,
       previewMode,

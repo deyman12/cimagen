@@ -1,3 +1,4 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Crop } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { IcoPreviewCardProps as PreviewCardBase } from "../hooks/useIcoConverter.js";
@@ -5,18 +6,6 @@ import type { IcoPreviewCardProps as PreviewCardBase } from "../hooks/useIcoConv
 // The hook also forwards isDragging in the view-model, but the original JSX
 // never destructured it; kept out here to freeze that behavior.
 type IcoPreviewCardProps = PreviewCardBase;
-
-const hiddenInputStyle = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 export default function IcoPreviewCard({
   croppedCanvas,
@@ -51,7 +40,9 @@ export default function IcoPreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
       <CreatorPreviewHeader

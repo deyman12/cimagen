@@ -1,21 +1,10 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Loader2 } from "lucide-react";
 import type { PdfPreviewCardProps } from "../hooks/usePdfConverter.js";
 import PdfPageQueue from "./PdfPageQueue.tsx";
 import PdfPreviewPane from "./PdfPreviewPane.tsx";
 import PdfResultToolbar from "./PdfResultToolbar.tsx";
 import PdfUploadEmptyState from "./PdfUploadEmptyState.tsx";
-
-const HIDDEN_INPUT_STYLE = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 export default function PdfPreviewCard({
   draggedIndex,
@@ -57,6 +46,8 @@ export default function PdfPreviewCard({
         accept={inputAccept}
         multiple
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onFilesInputChange}
       />
 

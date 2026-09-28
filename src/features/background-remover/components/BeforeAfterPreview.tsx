@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ImageIcon, Loader2 } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/backgroundRemovalConstants.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import BackgroundRemoverActions from "./BackgroundRemoverActions.tsx";
 import BackgroundRemoverEmptyState from "./BackgroundRemoverEmptyState.tsx";
 import ImageComparisonSlider from "./ImageComparisonSlider.tsx";
@@ -46,6 +46,8 @@ export default function BeforeAfterPreview({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

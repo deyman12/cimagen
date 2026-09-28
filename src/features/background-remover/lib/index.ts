@@ -7,7 +7,6 @@ export {
   BACKGROUND_REMOVAL_TIERS,
   DEFAULT_BACKGROUND_REMOVAL_SETTINGS,
   EXPORT_FORMATS,
-  HIDDEN_INPUT_STYLE,
   PREVIEW_MAX_DIMENSION,
   PREVIEW_SEGMENTATION_DIMENSION,
 } from "./backgroundRemovalConstants.js";
@@ -25,7 +24,6 @@ export {
   drawCanvasSurface,
   getTimestamp,
   loadImageElement,
-  readFileAsDataUrl,
 } from "./backgroundRemovalHelpers.js";
 
 // Typed additions for hook/component consumers (not part of the old surface).

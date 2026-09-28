@@ -2,7 +2,6 @@
  * Face-blur constants + settings contracts (formerly src/utils/face-blur/
  * faceBlurConstants.js — behavior unchanged, values relocated/typed only).
  */
-import type { CSSProperties } from "react";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 /** Blur algorithms exposed by BLUR_EFFECT_OPTIONS. */
@@ -74,18 +73,6 @@ export const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
   ["jpg", "JPG"],
   ["webp", "WEBP"],
 ];
-
-export const HIDDEN_INPUT_STYLE: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export const DEFAULT_FACE_BLUR_SETTINGS: FaceBlurSettings = {
   effect: "blur",

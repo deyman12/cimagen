@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   DEFAULT_EMOJI_MOSAIC_SETTINGS,
   EMOJI_BACKGROUND_OPTIONS,
@@ -8,11 +8,8 @@ import {
   resolveBackgroundValue,
   type EmojiSettings,
 } from "../lib/index.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useEmojiMosaicExport from "./useEmojiMosaicExport.js";
 import useEmojiPalette from "./useEmojiPalette.js";
 import useEmojiPreviewMode from "./useEmojiPreviewMode.js";
@@ -23,21 +20,6 @@ export type EmojiExportCardProps = EmojiMosaicViewModel["exportCard"];
 export type EmojiPreviewCardProps = EmojiMosaicViewModel["previewCard"];
 export type EmojiSettingsCardProps = EmojiMosaicViewModel["settingsCard"];
 
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
-
 export default function useImageToEmojiMosaic() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
@@ -45,7 +27,6 @@ export default function useImageToEmojiMosaic() {
     DEFAULT_EMOJI_MOSAIC_SETTINGS,
   );
   const [fileError, setFileError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { previewMode, setPreviewMode } = useEmojiPreviewMode("mosaic");
   const { presetOptions } = useEmojiPalette();
@@ -74,49 +55,23 @@ export default function useImageToEmojiMosaic() {
     );
   };
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setFileError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setFileError(null);
-    renderer.setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    // readAsDataURL always yields a string result; the cast satisfies the
-    // `string | ArrayBuffer | null` type of FileReader.result.
-    reader.onload = (event) =>
-      setImageSrc((event.target?.result as string) || null);
-    reader.onerror = () =>
-      setFileError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+  const fileInput = useImageFileInput({
+    onError: setFileError,
+    onFileAccepted: (file) => {
+      renderer.setError(null);
+      setImageFilename(file.name);
+    },
+    // readAsDataURL always yields a string; the original `|| null` is kept
+    // for empty results.
+    onImage: (_file, src) => setImageSrc(src || null),
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setFileError(null);
     renderer.setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const exportMetadata = useMemo<Array<[string, string | number]>>(() => {
@@ -152,16 +107,16 @@ export default function useImageToEmojiMosaic() {
     },
     previewCard: {
       background: backgroundValue,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       imageSrc,
       inputAccept: getImageAcceptAttribute(),
       isProcessing: renderer.isProcessing,
       mosaic: renderer.mosaic,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onPreviewModeChange: setPreviewMode,
       onRemoveImage: removeImage,
       previewCanvas: renderer.previewCanvas,

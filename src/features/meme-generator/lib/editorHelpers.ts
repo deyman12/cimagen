@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { MemeLayer } from "./layerFactories.js";
 
 /** A gallery template entry (built-in or user-uploaded). */
@@ -32,18 +31,6 @@ export type MemeRangeField = {
  * keeps that intent while staying assignable to `Partial<MemeLayer>`.
  */
 export type MemeRangeFieldPatch = { [K in MemeRangeFieldKey]?: number };
-
-export const visuallyHiddenInputStyle: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);

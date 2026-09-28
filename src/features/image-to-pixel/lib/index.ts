@@ -5,7 +5,6 @@
 export {
   COLOR_COUNT_OPTIONS,
   DEFAULT_PIXEL_SETTINGS,
-  HIDDEN_INPUT_STYLE,
   OUTPUT_SCALE_OPTIONS,
   PIXEL_BACKGROUND_OPTIONS,
   PIXEL_DITHERING_OPTIONS,
@@ -17,7 +16,6 @@ export {
   clamp,
   drawCanvasSurface,
   getTimestamp,
-  readFileAsDataUrl,
   resolveBackgroundValue,
 } from "./pixelHelpers.js";
 export { PALETTE_PRESETS, PALETTE_PRESET_OPTIONS } from "./pixelPalettes.js";

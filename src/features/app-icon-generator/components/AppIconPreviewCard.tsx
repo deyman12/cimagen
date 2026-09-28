@@ -1,21 +1,10 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Apple, ImageIcon, Smartphone, type LucideIcon } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { AppIconPreviewCardProps } from "../hooks/useAppIconGenerator.js";
 import type { AppIconPreviewIcons } from "../lib/appIconGenerator.js";
 
 type IconKey = keyof AppIconPreviewIcons;
-
-const hiddenInputStyle = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -237,7 +226,9 @@ export default function AppIconPreviewCard({
         ref={fileInputRef}
         type="file"
         accept={inputAccept}
-        style={hiddenInputStyle}
+        style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

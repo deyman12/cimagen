@@ -10,7 +10,6 @@ export {
   CONVERSION_CHARACTERS,
   DEFAULT_ASCII_SETTINGS,
   DEFAULT_SORTED_CHARSET,
-  HIDDEN_INPUT_STYLE,
 } from "./asciiConstants.js";
 export {
   clamp,

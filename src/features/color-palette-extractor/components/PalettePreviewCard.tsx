@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { PalettePreviewCardProps } from "../hooks/useColorPaletteExtractor.js";
 import PaletteEmptyState from "./PaletteEmptyState.tsx";
 import PaletteImageOverlay from "./PaletteImageOverlay.tsx";
@@ -49,6 +49,8 @@ export default function PalettePreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

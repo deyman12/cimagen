@@ -1,27 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import { renderWasted } from "../lib/wastedRenderer.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-  input.click();
-}
 
 function getFilename(imageFilename: string): string {
   return `wasted_${(imageFilename || "image").replace(/\.[^/.]+$/, "")}`;
@@ -44,7 +28,6 @@ export default function useWastedCreator() {
   >({});
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { history, saveEntry, deleteEntry, clearHistory } =
@@ -100,34 +83,18 @@ export default function useWastedCreator() {
     }
   }, [imageSrc]);
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) return;
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-    setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      // NOTE: readAsDataURL always yields a string; guard is type-only.
-      setImageSrc(typeof result === "string" ? result : null);
-    };
-    reader.onerror = () =>
-      setError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    onImage: (_file, src) => setImageSrc(src),
+  });
+  const fileInputRef = fileInput.inputRef;
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    fileInput.clearInput();
   };
 
   const handleExport = async (format: ImageFormat): Promise<void> => {
@@ -189,12 +156,7 @@ export default function useWastedCreator() {
       inputAccept: getImageAcceptAttribute(),
       isDragging,
       isRendering,
-      onImageInputChange: (
-        event: React.ChangeEvent<HTMLInputElement>,
-      ) => {
-        handleFileSelect(event.target.files?.[0] || null);
-        event.target.value = "";
-      },
+      onImageInputChange: fileInput.onInputChange,
       onDragLeave: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
@@ -206,9 +168,9 @@ export default function useWastedCreator() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       previewCanvasRef,
     },

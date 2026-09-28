@@ -1,21 +1,10 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import { useState } from "react";
 import type { LowResPreviewCardProps } from "../hooks/useLowResGenerator.js";
 import LowResBeforeAfterSlider from "./LowResBeforeAfterSlider.tsx";
 import LowResEmptyState from "./LowResEmptyState.tsx";
 import LowResPreviewToolbar from "./LowResPreviewToolbar.tsx";
-
-const HIDDEN_INPUT_STYLE = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 export default function LowResPreviewCard({
   comparisonSlider,
@@ -49,6 +38,8 @@ export default function LowResPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

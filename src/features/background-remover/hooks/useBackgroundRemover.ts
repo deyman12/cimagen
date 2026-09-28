@@ -1,3 +1,4 @@
+import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import {
@@ -8,11 +9,8 @@ import {
   PREVIEW_SEGMENTATION_DIMENSION,
 } from "../lib/backgroundRemovalConstants.js";
 import type { BackgroundRemovalSettings } from "../lib/backgroundRemovalConstants.js";
-import {
-  drawCanvasSurface,
-  loadImageElement,
-  readFileAsDataUrl,
-} from "../lib/backgroundRemovalHelpers.js";
+import { drawCanvasSurface, loadImageElement } from "../lib/backgroundRemovalHelpers.js";
+import { readFileAsDataUrl } from "../../../shared/lib/readFileAsDataUrl.js";
 import {
   removeBackground,
   type BackgroundRemovalPreview,
@@ -20,26 +18,11 @@ import {
 import useBackgroundRemovalExport from "./useBackgroundRemovalExport.js";
 import useBackgroundRemovalModels from "./useBackgroundRemovalModels.js";
 import useImageComparisonSlider from "./useImageComparisonSlider.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import {
   getImageAcceptAttribute,
   isValidImage,
-  isValidSize,
 } from "../../../shared/lib/fileValidation.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall back to click if the browser blocks showPicker.
-    }
-  }
-
-  input.click();
-}
 
 export type BackgroundRemoverViewModel = ReturnType<typeof useBackgroundRemover>;
 export type BackgroundRemoverComparisonPreviewProps =
@@ -61,7 +44,15 @@ export default function useBackgroundRemover() {
     DEFAULT_BACKGROUND_REMOVAL_SETTINGS,
   );
 
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  // Shared single-image chooser (CQ-111). The replacement-background input
+  // below stays local: it validates with a different message and skips the
+  // size check, so it is RELATED-BUT-DIFFERENT, not duplicated.
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    onImage: (_file, src) => setImageSrc(src),
+  });
+  const imageInputRef = fileInput.inputRef;
   const backgroundInputRef = useRef<HTMLInputElement | null>(null);
   const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -153,30 +144,6 @@ export default function useBackgroundRemover() {
     setSettings((current) => ({ ...current, [key]: value }));
   };
 
-  const handleFileSelect = async (file: File | null): Promise<void> => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setError(null);
-      setImageFilename(file.name);
-      setImageSrc(dataUrl);
-    } catch (readError) {
-      // NOTE: cast mirrors the original `readError.message` read.
-      setError((readError as Error).message);
-    }
-  };
-
   const handleBackgroundImage = async (file: File | null): Promise<void> => {
     if (!file) return;
 
@@ -195,13 +162,6 @@ export default function useBackgroundRemover() {
     }
   };
 
-  const handleImageInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
-
   const handleBackgroundInputChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ): void => {
@@ -214,9 +174,7 @@ export default function useBackgroundRemover() {
     setImageFilename("");
     setResult(null);
     setError(null);
-    if (imageInputRef.current) {
-      imageInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const clearBackgroundReplacement = (): void => {
@@ -248,9 +206,9 @@ export default function useBackgroundRemover() {
       isProcessing,
       originalCanvasRef,
       resultCanvasRef,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(imageInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       comparisonSlider,
     },

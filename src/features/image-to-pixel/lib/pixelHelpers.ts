@@ -89,18 +89,3 @@ export function resizeCanvas(
   ctx.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
-
-export function readFileAsDataUrl(
-  file: File,
-): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    // NOTE: readAsDataURL always yields a string result; cast preserves the
-    // original `event.target?.result || null` behaviour for a typed signature.
-    reader.onload = (event) =>
-      resolve((event.target?.result as string | null) ?? null);
-    reader.onerror = () =>
-      reject(new Error("Failed to read the file. Please try again."));
-    reader.readAsDataURL(file);
-  });
-}

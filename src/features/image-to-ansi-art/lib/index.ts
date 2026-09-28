@@ -13,7 +13,6 @@ export {
   ANSI_RENDER_MODE_OPTIONS,
   ANSI_TERMINAL_THEME_OPTIONS,
   DEFAULT_ANSI_SETTINGS,
-  HIDDEN_INPUT_STYLE,
 } from "./ansiConstants.js";
 export {
   clamp,

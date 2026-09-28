@@ -1,20 +1,9 @@
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import OcrImagePreviewPane from "./OcrImagePreviewPane.tsx";
 import OcrTextEditorPane from "./OcrTextEditorPane.tsx";
 import type { OcrResultCardProps } from "../hooks/useOcrReader.js";
-
-const HIDDEN_INPUT_STYLE = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-} as const satisfies React.CSSProperties;
 
 function ResultStatus({
   isProcessing,
@@ -75,6 +64,8 @@ export default function OcrResultCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 
 export type AnsiRenderMode = "half" | "full" | "background";
 export type AnsiColorMode = "truecolor" | "ansi256" | "grayscale" | "monochrome";
@@ -228,14 +227,3 @@ export const ANSI_PREVIEW_MODE_OPTIONS: Record<AnsiPreviewModeName, string> = {
   original: "Original Image",
 };
 
-export const HIDDEN_INPUT_STYLE: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};

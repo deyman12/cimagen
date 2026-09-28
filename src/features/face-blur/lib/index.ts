@@ -8,7 +8,6 @@ export {
   EXPORT_FORMATS,
   FACE_BLUR_TIERS,
   FACE_MASK_SHAPE_OPTIONS,
-  HIDDEN_INPUT_STYLE,
   PREVIEW_MAX_DIMENSION,
 } from "./faceBlurConstants.js";
 export {
@@ -27,7 +26,6 @@ export {
   drawCanvasSurface,
   fitCanvasToMaxDimension,
   getTimestamp,
-  readFileAsDataUrl,
 } from "./faceBlurHelpers.js";
 
 // Typed additions for hook/component consumers (not part of the old surface).

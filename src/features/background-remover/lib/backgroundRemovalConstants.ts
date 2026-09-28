@@ -2,7 +2,6 @@
  * Background-removal constants (formerly utils/background-remover/
  * backgroundRemovalConstants.js — behavior unchanged, types added).
  */
-import type { CSSProperties } from "react";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 export const PREVIEW_MAX_DIMENSION = 960;
@@ -85,14 +84,3 @@ export const DEFAULT_BACKGROUND_REMOVAL_SETTINGS: BackgroundRemovalSettings = {
   backgroundBlur: 18,
 };
 
-export const HIDDEN_INPUT_STYLE: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};

@@ -1,3 +1,4 @@
+import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getImageAcceptAttribute,
@@ -22,23 +23,6 @@ export type PdfConverterViewModel = ReturnType<typeof usePdfConverter>;
 export type PdfExportCardProps = PdfConverterViewModel["exportCard"];
 export type PdfPreviewCardProps = PdfConverterViewModel["previewCard"];
 export type PdfSettingsCardProps = PdfConverterViewModel["settingsCard"];
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) {
-    return;
-  }
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 export default function usePdfConverter() {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);

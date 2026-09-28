@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from "react";
-import type { ChangeEvent } from "react";
+import { useMemo, useState } from "react";
 import {
   DEFAULT_LINE_ART_SETTINGS,
   LINE_ART_BACKGROUND_OPTIONS,
@@ -11,29 +10,11 @@ import {
   resolveBackgroundValue,
   type LineArtSettings,
 } from "../lib/index.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useLineArtExport from "./useLineArtExport.js";
 import useLineArtPreview from "./useLineArtPreview.js";
 import useLineArtQuickModes from "./useLineArtQuickModes.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 /** Loose settings updater: each key carries its own value type. */
 export type LineArtSettingUpdater = <K extends keyof LineArtSettings>(
@@ -53,7 +34,6 @@ export default function useImageToLineArt() {
     DEFAULT_LINE_ART_SETTINGS,
   );
   const [fileError, setFileError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const backgroundValue = useMemo(
     () => resolveBackgroundValue(settings),
@@ -70,51 +50,25 @@ export default function useImageToLineArt() {
 
   const error = fileError || preview.error;
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setFileError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setFileError(null);
-    preview.setError(null);
-    setImageFilename(file.name);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
+  const fileInput = useImageFileInput({
+    onError: setFileError,
+    onFileAccepted: (file) => {
+      preview.setError(null);
+      setImageFilename(file.name);
+    },
+    onImage: (_file, src) => {
       // Behavior freeze: original used `event.target?.result || null`; readAsDataURL
       // yields a data-URL string, so coerce non-string/empty values to null.
-      setImageSrc(typeof result === "string" && result ? result : null);
-    };
-    reader.onerror = () =>
-      setFileError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageInputChange = (
-    event: ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+      setImageSrc(src || null);
+    },
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setFileError(null);
     preview.setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const exportMetadata = useMemo<Array<[string, string]>>(() => {
@@ -151,15 +105,15 @@ export default function useImageToLineArt() {
       // NOTE (behavior freeze): original used `|| null`, so a genuine 0% coverage
       // is reported as null (toolbar/settings hide the badge). Preserved as-is.
       coverage: preview.lineArtResult?.coverage || null,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       imageSrc,
       inputAccept: getImageAcceptAttribute(),
       isProcessing: preview.isProcessing,
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       originalCanvasRef: preview.originalCanvasRef,
       processedCanvasRef: preview.processedCanvasRef,

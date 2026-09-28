@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type {
   UpscaleExportFormat,
   UpscalerSettings,
@@ -47,18 +46,6 @@ export const DEFAULT_UPSCALER_SETTINGS: UpscalerSettings = {
   noiseReduction: 0.08,
   preserveEdges: true,
   adaptiveSharpen: true,
-};
-
-export const HIDDEN_INPUT_STYLE: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
 };
 
 /** tier id -> preview working dimension (see PREVIEW_MAX_DIMENSIONS lookups). */

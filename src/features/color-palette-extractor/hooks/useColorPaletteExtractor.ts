@@ -20,29 +20,11 @@ import type {
   PaletteWorkerResponse,
   SampledPixel,
 } from "../lib/index.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import usePaletteExport from "./usePaletteExport.js";
 import usePaletteImageOverlay from "./usePaletteImageOverlay.js";
 import usePaletteSelection from "./usePaletteSelection.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 /** Worker success arm without the request id (what `rawResult` holds pre-id). */
 type RawPaletteResult = {
@@ -72,7 +54,6 @@ export default function useColorPaletteExtractor() {
     DEFAULT_PALETTE_SETTINGS,
   );
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef<number>(0);
   const imageMetaRef = useRef<{ width: number; height: number }>({
@@ -207,43 +188,12 @@ export default function useColorPaletteExtractor() {
     [result, imageFilename],
   );
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setError(null);
-    setImageFilename(file.name);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      // readAsDataURL always yields a string result; the guard narrows it and
-      // preserves the original `|| null` fallback semantics.
-      const result_ = event.target?.result;
-      setImageSrc(typeof result_ === "string" ? result_ : null);
-    };
-    reader.onerror = () => {
-      setError("Failed to read the file. Please try again.");
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    onImage: (_file, src) => setImageSrc(src),
+  });
+  const fileInputRef = fileInput.inputRef;
 
   const removeImage = (): void => {
     setImageSrc(null);
@@ -252,9 +202,7 @@ export default function useColorPaletteExtractor() {
     setError(null);
     imageMetaRef.current = { width: 0, height: 0 };
     sampledPixelsRef.current = [];
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const selectedColor = useMemo<PaletteSwatchWithId | null>(
@@ -298,14 +246,14 @@ export default function useColorPaletteExtractor() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
       // NOTE (behavior freeze): onFileSelect is forwarded by the hook but never
       // consumed by PalettePreviewCard (dead prop in the original). Kept on the
       // view model so the runtime contract is unchanged.
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       overlay: overlay.selectedOverlay,
       fileInputRef,

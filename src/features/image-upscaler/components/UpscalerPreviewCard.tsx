@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { DragEvent } from "react";
 import { ImageIcon, Upload, X } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { UpscalerPreviewCardProps } from "../hooks/useImageUpscaler.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import UpscalerEmptyState from "./UpscalerEmptyState.tsx";
@@ -39,6 +39,8 @@ export default function UpscalerPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

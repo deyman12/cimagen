@@ -4,7 +4,6 @@
  */
 export {
   DEFAULT_PALETTE_SETTINGS,
-  HIDDEN_INPUT_STYLE,
   PALETTE_EXPORT_FORMATS,
   PALETTE_SORT_OPTIONS,
 } from "./paletteConstants.js";

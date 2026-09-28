@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { HIDDEN_INPUT_STYLE } from "../lib/index.js";
+import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { EmojiPreviewCardProps } from "../hooks/useImageToEmojiMosaic.js";
 import EmojiMosaicPreviewHeader from "./EmojiMosaicPreviewHeader.tsx";
 import EmojiMosaicViewport from "./EmojiMosaicViewport.tsx";
@@ -56,6 +56,8 @@ export default function EmojiMosaicPreviewCard({
         type="file"
         accept={inputAccept}
         style={HIDDEN_INPUT_STYLE}
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={onImageInputChange}
       />
 

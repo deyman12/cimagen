@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 // NOTE (behavior freeze): the original also imported HIDDEN_INPUT_STYLE but never
 // used it in this hook; dropped as a dead import (satisfies noUnusedLocals).
 import {
@@ -9,33 +9,14 @@ import {
   PIXEL_DITHERING_OPTIONS,
   PIXEL_OUTLINE_OPTIONS,
   PIXEL_SIZE_OPTIONS,
-  readFileAsDataUrl,
   resolveBackgroundValue,
 } from "../lib/index.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import usePixelExport from "./usePixelExport.js";
 import usePixelPalette from "./usePixelPalette.js";
 import usePixelPreview from "./usePixelPreview.js";
 import usePixelSettings from "./usePixelSettings.js";
-
-function openFilePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-
-  if (typeof input.showPicker === "function") {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // Fall through to click.
-    }
-  }
-
-  input.click();
-}
 
 export type PixelConverterViewModel = ReturnType<typeof useImageToPixel>;
 export type PixelPreviewCardProps = PixelConverterViewModel["previewCard"];
@@ -48,7 +29,6 @@ export default function useImageToPixel() {
   const [imageFilename, setImageFilename] = useState("");
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { settings, updateSetting } = usePixelSettings();
   const backgroundValue = useMemo(
@@ -66,47 +46,30 @@ export default function useImageToPixel() {
   const paletteCard = usePixelPalette();
   const error = fileError || preview.error;
 
-  const handleFileSelect = async (file: File | null): Promise<void> => {
-    if (!file) {
-      return;
-    }
-
-    if (!isValidImage(file)) {
-      setFileError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
+  // Behavior note: the original was async — validation errors surfaced
+  // immediately, while all success-path state (error clears, filename, src)
+  // landed only after the read resolved. The callbacks below preserve that:
+  // onError forwards failures, and the deferred clears happen in onImage.
+  const fileInput = useImageFileInput({
+    onError: (message) => {
+      if (message) {
+        setFileError(message);
+      }
+    },
+    onImage: (file, src) => {
       setFileError(null);
       preview.setError(null);
       setImageFilename(file.name);
-      setImageSrc(dataUrl);
-    } catch (readError) {
-      setFileError((readError as Error).message);
-    }
-  };
-
-  const handleImageInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+      setImageSrc(src);
+    },
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setFileError(null);
     preview.setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   return {
@@ -142,7 +105,7 @@ export default function useImageToPixel() {
     previewCard: {
       background: backgroundValue,
       comparisonSlider: preview.comparisonSlider,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage: Boolean(imageSrc),
       imageFilename,
       inputAccept: getImageAcceptAttribute(),
@@ -156,11 +119,11 @@ export default function useImageToPixel() {
       onDrop: (event: React.DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onFileSelect: handleFileSelect,
-      onImageInputChange: handleImageInputChange,
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
       originalCanvasRef: preview.originalCanvasRef,
       pixelArt: preview.pixelArt,

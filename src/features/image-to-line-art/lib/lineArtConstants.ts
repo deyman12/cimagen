@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 /** Edge-detection modes selectable in the UI (mirrors LINE_ART_MODE_OPTIONS). */
@@ -221,17 +220,5 @@ export const LINE_ART_EXPORT_FORMATS: Array<[ImageFormat, string]> = [
   ["jpg", "JPG"],
   ["webp", "WEBP"],
 ];
-
-export const HIDDEN_INPUT_STYLE: CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export const LINE_ART_PREVIEW_MAX_DIMENSION = 900;
