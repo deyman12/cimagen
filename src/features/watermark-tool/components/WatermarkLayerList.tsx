@@ -1,0 +1,83 @@
+import { Layers3, Lock, Trash2 } from "lucide-react";
+import type { WatermarkLayer } from "../lib/index.js";
+
+export type WatermarkLayerListProps = {
+  layers: WatermarkLayer[];
+  selectedLayerId: string | null;
+  onSelect: (layerId: string) => void;
+  onToggleLock: (layer: WatermarkLayer) => void;
+  onDelete: (layerId: string) => void;
+};
+
+/** Selectable layer list with per-row lock/delete controls. */
+export default function WatermarkLayerList({
+  layers,
+  selectedLayerId,
+  onSelect,
+  onToggleLock,
+  onDelete,
+}: WatermarkLayerListProps) {
+  return (
+    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+      {layers.map((layer) => (
+        <div
+          key={layer.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelect(layer.id)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onSelect(layer.id);
+            }
+          }}
+          className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left cursor-pointer border"
+          style={{
+            borderColor:
+              selectedLayerId === layer.id
+                ? "var(--color-primary-500)"
+                : "var(--border-color)",
+            backgroundColor:
+              selectedLayerId === layer.id
+                ? "rgba(92,124,250,0.06)"
+                : "var(--bg-secondary)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          <span className="min-w-0 truncate text-sm flex items-center gap-2">
+            <Layers3 size={14} />
+            {layer.type === "image"
+              ? "Image watermark"
+              : layer.templateLabel || layer.text || "Text layer"}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleLock(layer);
+              }}
+              className="border-none bg-transparent cursor-pointer"
+              style={{
+                color: layer.lock
+                  ? "var(--color-primary-600)"
+                  : "var(--text-tertiary)",
+              }}
+            >
+              <Lock size={14} />
+            </button>
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete(layer.id);
+              }}
+              className="border-none bg-transparent cursor-pointer"
+              style={{ color: "#ef4444" }}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
