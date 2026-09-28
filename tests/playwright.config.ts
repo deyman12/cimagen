@@ -15,7 +15,9 @@ const channel =
 
 export default defineConfig({
   testDir: "./",
-  testIgnore: ["**/helpers/**", "**/fixtures/**"],
+  // tests/unit/** are Vitest (C2) specs, matched by Playwright's default
+  // *.test.ts pattern — excluded here so the browser runner never picks them up.
+  testIgnore: ["**/helpers/**", "**/fixtures/**", "**/unit/**"],
   globalSetup: "./helpers/global-setup.ts",
   timeout: 90_000,
   expect: { timeout: 15_000 },

@@ -51,6 +51,11 @@ const BENIGN = [
   /ResizeObserver loop/i,
   // Chrome's unconditional root favicon probes against a path-based deploy.
   /http 404: https?:\/\/[^/]+\/(favicon[^/]*|site\.webmanifest)$/,
+  // html2canvas clones into an iframe inside the deliberately sandboxed
+  // preview frame (SEC-004); the browser logging the block IS the security
+  // control working. Surfaces on /html-to-image auto-render once the
+  // debounced capture completes (race with the smoke check).
+  /Blocked script execution .* frame is sandboxed/,
 ];
 
 export function realErrors(errors: string[]): string[] {
