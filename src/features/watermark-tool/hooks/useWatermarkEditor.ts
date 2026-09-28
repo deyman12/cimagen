@@ -252,7 +252,9 @@ export default function useWatermarkEditor() {
   const handleWatermarkImage = (
     file: File | null | undefined,
   ): void => {
-    if (!file || !selectedLayer) return;
+    // no `selectedLayer` guard: an image layer is standalone; requiring one
+    // made the upload a silent no-op after every layer was deleted
+    if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
       const result = event.target?.result;
