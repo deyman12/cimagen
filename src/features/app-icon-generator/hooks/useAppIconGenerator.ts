@@ -7,6 +7,7 @@ import {
 } from "../lib/appIconGenerator.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
 export type AppIconGeneratorViewModel = ReturnType<typeof useAppIconGenerator>;
 export type AppIconPreviewCardProps =
@@ -32,6 +33,7 @@ export default function useAppIconGenerator() {
   const [badgeColor, setBadgeColor] = useState("#ff0000");
   const [previewIcons, setPreviewIcons] =
     useState<AppIconPreviewIcons | null>(null);
+  const flight = useExportSingleFlight();
 
   useEffect(() => {
     if (!sourceCanvas) {
@@ -89,6 +91,10 @@ export default function useAppIconGenerator() {
 
   const handleExport = async (): Promise<void> => {
     if (!sourceCanvas || isProcessing) return;
+    // A second click inside the same task reads `isProcessing === false` and
+    // starts a second full icon-set generation (2.7 s measured for the ZIP)
+    // (B13).
+    if (!flight.tryBegin()) return;
 
     setIsProcessing(true);
     setError(null);
@@ -113,6 +119,7 @@ export default function useAppIconGenerator() {
       console.error(err);
       setError("Failed to generate icons. Please try again.");
     } finally {
+      flight.end();
       setIsProcessing(false);
     }
   };

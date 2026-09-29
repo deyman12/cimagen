@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import useLowResPreview from "./useLowResPreview.js";
 
 export type LowResSettings = {
@@ -68,6 +69,7 @@ export default function useLowResGenerator() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [settings, setSettings] =
     useState<LowResSettings>(DEFAULT_LOW_RES_SETTINGS);
+  const flight = useExportSingleFlight();
   const preview = useLowResPreview({ imageSrc, settings });
 
   const error = fileError || preview.error;
@@ -115,6 +117,10 @@ export default function useLowResGenerator() {
     const mimeType = format === "jpg" ? "image/jpeg" : `image/${format}`;
     const quality = format === "png" ? undefined : 0.92;
 
+    // The blob arrives from a `canvas.toBlob` callback, so `exportingFormats`
+    // cannot reject the click that lands in the same task (B13).
+    if (!flight.tryBegin(format)) return;
+
     setExportingFormats((currentState) => ({
       ...currentState,
       [format]: true,
@@ -122,6 +128,7 @@ export default function useLowResGenerator() {
 
     canvas.toBlob(
       (blob) => {
+        flight.end(format);
         if (!blob) {
           setFileError("Failed to export image. Please try again.");
           setExportingFormats((currentState) => ({

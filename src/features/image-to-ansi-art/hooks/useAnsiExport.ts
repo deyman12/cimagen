@@ -7,6 +7,7 @@ import {
   type AnsiClipboardMode,
 } from "../lib/index.js";
 import type { AnsiTerminalTheme } from "../lib/ansiConstants.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
 export default function useAnsiExport({
   ansiResult,
@@ -20,6 +21,7 @@ export default function useAnsiExport({
   terminalTheme: AnsiTerminalTheme;
 }) {
   const [copyState, setCopyState] = useState<AnsiClipboardMode | null>(null);
+  const flight = useExportSingleFlight();
 
   useEffect(() => {
     if (!copyState) {
@@ -53,12 +55,19 @@ export default function useAnsiExport({
       return;
     }
 
-    await downloadAnsiPreviewImage(ansiResult, {
-      fontSize,
-      lineHeight,
-      themeBackground: terminalTheme.background,
-      themeText: terminalTheme.text,
-    });
+    // This path had no re-entry check at all: every click re-ran the terminal
+    // raster build and emitted its own PNG (B13).
+    if (!flight.tryBegin()) return;
+    try {
+      await downloadAnsiPreviewImage(ansiResult, {
+        fontSize,
+        lineHeight,
+        themeBackground: terminalTheme.background,
+        themeText: terminalTheme.text,
+      });
+    } finally {
+      flight.end();
+    }
   };
 
   return {

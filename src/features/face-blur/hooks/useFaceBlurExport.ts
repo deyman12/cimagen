@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import { renderFaceBlur } from "../lib/blurPipeline.js";
 import { getTimestamp } from "../lib/faceBlurHelpers.js";
 import type { FaceDetection } from "../lib/faceBlurHelpers.js";
@@ -27,9 +28,13 @@ export default function useFaceBlurExport({
   onError,
 }: UseFaceBlurExportOptions) {
   const [isExporting, setIsExporting] = useState(false);
+  const flight = useExportSingleFlight();
 
   const exportImage = async (format: ImageFormat): Promise<void> => {
     if (!imageSrc || isExporting || !faces.length) return;
+    // State-only guard: a second click inside the same task still reads
+    // `isExporting === false` (B13).
+    if (!flight.tryBegin()) return;
 
     setIsExporting(true);
     onError(null);
@@ -46,6 +51,7 @@ export default function useFaceBlurExport({
       console.error(error);
       onError(getErrorMessage(error) || "Failed to export processed image.");
     } finally {
+      flight.end();
       setIsExporting(false);
     }
   };

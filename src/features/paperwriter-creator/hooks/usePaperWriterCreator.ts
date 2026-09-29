@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import { renderPaperWriter } from "../lib/paperWriterRenderer.js";
 
 export type PaperWriterCreatorViewModel = ReturnType<typeof usePaperWriterCreator>;
@@ -28,6 +29,9 @@ export default function usePaperWriterCreator() {
     current: false,
     all: false,
   });
+  // Two independent keys: paperwriter's existing behaviour lets "current" and
+  // "all" run concurrently, and collapsing that is B12's design question.
+  const flight = useExportSingleFlight();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { history, saveEntry, deleteEntry, clearHistory, storageWarning } =
@@ -72,6 +76,8 @@ export default function usePaperWriterCreator() {
   const downloadCurrent = async () => {
     const canvas = pages[currentPage];
     if (!canvas || exportingState.current) return;
+    // `await` means a same-task second click still reads `false` here (B13).
+    if (!flight.tryBegin("current")) return;
     setExportingState((current) => ({ ...current, current: true }));
     try {
       await downloadCanvas(
@@ -93,12 +99,14 @@ export default function usePaperWriterCreator() {
       console.error(exportError);
       setError("Failed to export current page.");
     } finally {
+      flight.end("current");
       setExportingState((current) => ({ ...current, current: false }));
     }
   };
 
   const downloadAll = async () => {
     if (!pages.length || exportingState.all) return;
+    if (!flight.tryBegin("all")) return;
     setExportingState((current) => ({ ...current, all: true }));
     try {
       for (let index = 0; index < pages.length; index += 1) {
@@ -119,6 +127,7 @@ export default function usePaperWriterCreator() {
       console.error(exportError);
       setError("Failed to export all pages.");
     } finally {
+      flight.end("all");
       setExportingState((current) => ({ ...current, all: false }));
     }
   };

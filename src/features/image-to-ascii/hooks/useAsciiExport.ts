@@ -6,6 +6,7 @@ import {
   type AsciiResult,
   type AsciiSettings,
 } from "../lib/index.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
 /** In-flight flags keyed by export format; absent means "not exporting". */
 export type AsciiExportFlags = Partial<Record<AsciiExportFormat, boolean>>;
@@ -25,6 +26,7 @@ export default function useAsciiExport({
 }) {
   const [copyState, setCopyState] = useState(false);
   const [exportingFormats, setExportingFormats] = useState<AsciiExportFlags>({});
+  const flight = useExportSingleFlight();
 
   useEffect(() => {
     if (!copyState) {
@@ -56,6 +58,9 @@ export default function useAsciiExport({
     if (!asciiResult || exportingFormats[format]) {
       return;
     }
+    // `exportingFormats` is state; the flag for this format is still unset when
+    // a second click arrives in the same task (B13).
+    if (!flight.tryBegin(format)) return;
 
     // NOTE (behavior freeze): no catch here, so a failed encode rejects the click
     // handler silently (the flag still resets in `finally`). Preserved, not fixed.
@@ -74,6 +79,7 @@ export default function useAsciiExport({
         textColor,
       });
     } finally {
+      flight.end(format);
       setExportingFormats((current) => {
         const next = { ...current };
         next[format] = false;

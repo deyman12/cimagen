@@ -7,6 +7,7 @@ import {
   exportPixelCanvas,
   renderPixelArtCanvas,
 } from "../lib/index.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
 interface UsePixelExportParams {
   backgroundValue: string;
@@ -25,10 +26,16 @@ export default function usePixelExport({
     Record<string, boolean>
   >({});
 
+  const flight = useExportSingleFlight();
+
   const exportFormat = async (format: string): Promise<void> => {
     if (!pixelArt || exportingFormats[format]) {
       return;
     }
+    // Per-format state flag only, and it is still unset for a click arriving in
+    // the same task. The synchronous svg/json branches release the key in the
+    // same tick, so they stay single-emission as before (B13).
+    if (!flight.tryBegin(format)) return;
 
     setExportingFormats((current) => ({ ...current, [format]: true }));
 
@@ -69,6 +76,7 @@ export default function usePixelExport({
           : undefined) || "Failed to export pixel art.",
       );
     } finally {
+      flight.end(format);
       setExportingFormats((current) => ({ ...current, [format]: false }));
     }
   };

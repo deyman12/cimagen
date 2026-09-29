@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import { getTimestamp, upscaleImage } from "../lib/index.js";
 import type { UpscalerModelEntry, UpscalerSettings } from "../lib/index.js";
 
@@ -21,6 +22,8 @@ export default function useUpscalerExport({
     Record<string, boolean>
   >({});
 
+  const flight = useExportSingleFlight();
+
   const isAnyExporting = useMemo(
     () => Object.values(exportingFormats).some(Boolean),
     [exportingFormats],
@@ -32,6 +35,9 @@ export default function useUpscalerExport({
     // contend on the single TFJS backend and both finish together — pure
     // wasted work. Match the background-remover's global export guard.
     if (!imageSrc || !selectedModel || isAnyExporting) return;
+    // `isAnyExporting` is state, so a second click inside the same task still
+    // reads `false`; the ref guard closes that window (B13).
+    if (!flight.tryBegin()) return;
 
     setExportingFormats((current) => ({ ...current, [format]: true }));
     onError(null);
@@ -54,6 +60,7 @@ export default function useUpscalerExport({
       const message = (error as { message?: string } | null)?.message;
       onError(message || "Failed to export upscaled image.");
     } finally {
+      flight.end();
       setExportingFormats((current) => ({ ...current, [format]: false }));
     }
   };

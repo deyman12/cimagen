@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import {
   getTimestamp,
   loadImageElement,
@@ -24,9 +25,13 @@ export default function useBackgroundRemovalExport({
   onError,
 }: BackgroundRemovalExportParams) {
   const [isExporting, setIsExporting] = useState(false);
+  const flight = useExportSingleFlight();
 
   const exportImage = async (format: ImageFormat): Promise<void> => {
     if (!imageSrc || isExporting) return;
+    // `isExporting` is state and only commits after this handler returns, so a
+    // second click in the same task passes this check too (B13).
+    if (!flight.tryBegin()) return;
 
     setIsExporting(true);
     onError(null);
@@ -58,6 +63,7 @@ export default function useBackgroundRemovalExport({
       // removeBackground rejects with Error instances.
       onError((error as Error).message || "Failed to export background removal.");
     } finally {
+      flight.end();
       setIsExporting(false);
     }
   };

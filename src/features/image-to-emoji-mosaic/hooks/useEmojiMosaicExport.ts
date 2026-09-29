@@ -6,6 +6,7 @@ import {
 } from "../lib/index.js";
 import type { EmojiMosaicResult, EmojiSettings } from "../lib/index.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
 export default function useEmojiMosaicExport({
   backgroundValue,
@@ -22,6 +23,7 @@ export default function useEmojiMosaicExport({
   const [exportingFormats, setExportingFormats] = useState<
     Record<string, boolean>
   >({});
+  const flight = useExportSingleFlight();
 
   useEffect(() => {
     if (!copyState) {
@@ -68,6 +70,9 @@ export default function useEmojiMosaicExport({
     if (!mosaic || exportingFormats[format]) {
       return;
     }
+    // State-only per-format flag: a same-task second click still sees it unset
+    // and re-renders the whole mosaic raster (B13).
+    if (!flight.tryBegin(format)) return;
 
     setExportingFormats((current) => ({ ...current, [format]: true }));
     try {
@@ -88,6 +93,7 @@ export default function useEmojiMosaicExport({
           `Failed to export ${format.toUpperCase()} mosaic.`,
       );
     } finally {
+      flight.end(format);
       setExportingFormats((current) => ({ ...current, [format]: false }));
     }
   };

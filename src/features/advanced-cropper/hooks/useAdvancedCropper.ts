@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import {
   getImageAcceptAttribute,
   isValidImage,
@@ -45,6 +46,7 @@ export default function useAdvancedCropper() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const flight = useExportSingleFlight();
   const [previewInfo, setPreviewInfo] = useState<CropPreviewResult | null>(
     null,
   );
@@ -284,6 +286,9 @@ export default function useAdvancedCropper() {
 
   const handleExport = async (format: ImageFormat): Promise<void> => {
     if (!imageSrc || isExporting) return;
+    // `isExporting` is state; a second click in the same task still reads false
+    // and would start a second full-resolution crop (B13).
+    if (!flight.tryBegin()) return;
 
     setIsExporting(true);
     setError(null);
@@ -318,6 +323,7 @@ export default function useAdvancedCropper() {
           : "Failed to export cropped image.",
       );
     } finally {
+      flight.end();
       setIsExporting(false);
     }
   };

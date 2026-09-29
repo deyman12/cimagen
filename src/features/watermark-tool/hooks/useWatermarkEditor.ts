@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadBlob, downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import { isValidImage, isValidSize } from "../../../shared/lib/fileValidation.js";
 import type {
   WatermarkBackgroundPointerEvent,
@@ -39,6 +40,9 @@ export default function useWatermarkEditor() {
   const [error, setError] = useState<string | null>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  // One guard shared by `exportSingle` and `exportBatch`: the panel disables
+  // both buttons while either runs, so they are mutually exclusive by design.
+  const flight = useExportSingleFlight();
   const [rendered, setRendered] = useState<WatermarkRenderResult | null>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
@@ -431,6 +435,9 @@ export default function useWatermarkEditor() {
 
   const exportSingle = async (): Promise<void> => {
     if (!imageSrc) return;
+    // `isExporting` was set here but never read, so nothing rejected a second
+    // click while this full-resolution re-encode was running (B13).
+    if (!flight.tryBegin()) return;
     setIsExporting(true);
     try {
       const base = await exportWatermarkedCanvas(imageSrc, layers);
@@ -451,12 +458,16 @@ export default function useWatermarkEditor() {
       console.error(exportError);
       setError(messageOf(exportError) || "Failed to export watermarked image.");
     } finally {
+      flight.end();
       setIsExporting(false);
     }
   };
 
   const exportBatch = async (): Promise<void> => {
     if (!imageItems.length) return;
+    // Same re-entry window as `exportSingle`, and this one re-runs the whole
+    // batch pipeline before building the ZIP (B13).
+    if (!flight.tryBegin()) return;
     setIsExporting(true);
     try {
       const blob = await exportBatchWatermark(
@@ -475,6 +486,7 @@ export default function useWatermarkEditor() {
         messageOf(exportError) || "Failed to export batch watermark ZIP.",
       );
     } finally {
+      flight.end();
       setIsExporting(false);
     }
   };
