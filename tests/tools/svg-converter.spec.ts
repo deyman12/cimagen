@@ -1,0 +1,315 @@
+import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import { uploadImage } from "../helpers/upload";
+
+// C1 functional gate for /svg-converter.
+//
+// The artifact is a hand-built SVG string (`lib/svgConverter.ts`), so every
+// claim below is made against the exported file's TEXT, parsed — not against
+// the file extension, the preview pixel, or the React state. Test 1 pins that
+// the downloaded bytes equal the string the preview renders from, which is what
+// lets tests 2–5 assert on the preview src (the same `svgOutput` the exporter
+// writes) without re-downloading five times.
+
+type SvgFacts = {
+  root: string;
+  viewBox: string | null;
+  width: string | null;
+  height: string | null;
+  pathCount: number;
+  closedCount: number;
+  fills: string[];
+  vertices: number;
+  firstPath: string;
+};
+
+function attr(root: string, name: string): string | null {
+  return new RegExp(`\\s${name}="([^"]*)"`).exec(root)?.[1] ?? null;
+}
+
+function svgFacts(svg: string): SvgFacts {
+  const root = /<svg[^>]*>/.exec(svg)?.[0] ?? "";
+  const paths = [...svg.matchAll(/<path\b[^>]*>/g)].map((m) => m[0]);
+  return {
+    root,
+    viewBox: attr(root, "viewBox"),
+    width: attr(root, "width"),
+    height: attr(root, "height"),
+    pathCount: paths.length,
+    closedCount: (svg.match(/Z/g) ?? []).length,
+    fills: [
+      ...new Set(paths.map((p) => /fill="([^"]*)"/.exec(p)?.[1] ?? "unknown")),
+    ],
+    vertices: (svg.match(/L/g) ?? []).length,
+    firstPath: paths[0] ?? "",
+  };
+}
+
+/** The generated SVG, decoded from the preview's data-URI <img>. */
+async function exportedText(page: import("@playwright/test").Page): Promise<string> {
+  const src = await page
+    .getByRole("img", { name: "Generated SVG preview" })
+    .getAttribute("src");
+  expect(src, "preview is a data-URI <img> (SEC-005 shape)").toMatch(
+    /^data:image\/svg\+xml;charset=utf-8,/,
+  );
+  return decodeURIComponent(
+    src!.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""),
+  );
+}
+
+async function factsOf(
+  page: import("@playwright/test").Page,
+): Promise<SvgFacts> {
+  return svgFacts(await exportedText(page));
+}
+
+/** Poll a parsed property of the exported text until it reaches `want`.
+ *  Deterministic where a fixed sleep is not: conversion is debounced 250 ms
+ *  plus two frames, and a large image can take seconds. */
+async function waitForFact<K extends keyof SvgFacts>(
+  page: import("@playwright/test").Page,
+  key: K,
+  want: SvgFacts[K],
+  why: string,
+): Promise<void> {
+  await expect
+    .poll(() => factsOf(page).then((f) => f[key]), {
+      message: why,
+      timeout: 90_000,
+    })
+    .toEqual(want);
+}
+
+const rangeFor = (page: import("@playwright/test").Page, label: string) =>
+  page
+    .locator(`div:has(> label:text-matches("^${label}\\\\:")) > input[type="range"]`)
+    .first();
+
+const numberField = (page: import("@playwright/test").Page, index: number) =>
+  page.locator('input[type="number"]').nth(index);
+
+async function openTool(
+  page: import("@playwright/test").Page,
+  fixture: string,
+): Promise<void> {
+  await page.goto(appUrl("/svg-converter"));
+  await uploadImage(page, fixture);
+  await expect(page.getByRole("img", { name: "Generated SVG preview" })).toBeVisible(
+    { timeout: 120_000 },
+  );
+  await expect(page.getByRole("button", { name: /Download SVG/ })).toBeEnabled({
+    timeout: 120_000,
+  });
+}
+
+test.describe("C1 svg-converter functional", () => {
+  test("exports a real SVG document, named from the source file", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await openTool(page, FIXTURES.smallImage);
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 60_000 }),
+      page.getByRole("button", { name: /Download SVG/ }).click(),
+    ]);
+
+    // Extension is REPLACED, not appended (`small-image.png` → `small-image.svg`).
+    expect(download.suggestedFilename(), "export name").toBe("small-image.svg");
+
+    const filePath = await download.path();
+    expect(filePath, "download persisted").not.toBeNull();
+    const text = fs.readFileSync(filePath!, "utf8");
+    expect(text.length, "non-trivial document").toBeGreaterThan(200);
+
+    const f = svgFacts(text);
+    expect(f.root, "root element is a namespaced svg").toContain(
+      '<svg xmlns="http://www.w3.org/2000/svg"',
+    );
+    expect(text.trimEnd().endsWith("</svg>"), "document is closed").toBe(true);
+    // 128x128 is the fixture's own canvas size — the viewBox tracks the source,
+    // so a wrong-source bug cannot hide behind a matching number.
+    expect(f.viewBox, "viewBox is the source canvas").toBe("0 0 128 128");
+    expect(f.pathCount, "at least one traced layer").toBeGreaterThan(0);
+    expect(f.closedCount, "every contour is a closed path").toBe(f.pathCount);
+    expect(f.firstPath, "path data starts at a moveto").toMatch(/^<path fill="rgb\(\d+,\d+,\d+\)" d="M[\d,]+ L/);
+
+    // The seam: the file the user keeps is the string the preview showed them.
+    expect(text, "exported bytes equal the preview artifact").toBe(
+      await exportedText(page),
+    );
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("preserve-aspect-ratio moves width/height, never the viewBox", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await openTool(page, FIXTURES.textImage); // 840x566, not square
+
+    // Both fields are seeded from the decoded image on upload.
+    await expect
+      .poll(() => factsOf(page).then((f) => [f.viewBox, f.width, f.height]), {
+        message: "upload seeds width/height from the image",
+        timeout: 90_000,
+      })
+      .toEqual(["0 0 840 566", "840", "566"]);
+
+    await numberField(page, 1).fill("300");
+    await waitForFact(page, "height", "300", "Height field reaches the document");
+    expect((await factsOf(page)).viewBox, "viewBox unchanged by the field").toBe(
+      "0 0 840 566",
+    );
+
+    // With the checkbox off the emitted size is the canvas, whatever the field
+    // says — the field value survives in the UI but must not leak into the file.
+    await page.getByLabel(/Preserve aspect ratio/).uncheck();
+    await waitForFact(
+      page,
+      "height",
+      "566",
+      "preserveAspectRatio=false falls back to the canvas height",
+    );
+    const off = await factsOf(page);
+    expect(off.viewBox).toBe("0 0 840 566");
+    expect(off.width).toBe("840");
+    expect(off.pathCount, "geometry is untouched by the output-size switch").toBeGreaterThan(
+      0,
+    );
+  });
+
+  test("Colors caps the emitted layers", async ({ page }) => {
+    test.setTimeout(180_000);
+    await openTool(page, FIXTURES.smallImage);
+
+    await rangeFor(page, "Colors").press("Home"); // min = 2
+    await waitForFact(page, "pathCount", 2, "Colors=2 emits two layers");
+    const atMin = await factsOf(page);
+    expect(atMin.fills.length, "one fill per layer").toBe(2);
+
+    await rangeFor(page, "Colors").press("End"); // max = 32
+    await waitForFact(
+      page,
+      "pathCount",
+      32,
+      "Colors=32 lifts the cap — the slider is not decorative",
+    );
+    const atMax = await factsOf(page);
+    expect(atMax.fills.length).toBe(32);
+
+    await rangeFor(page, "Colors").press("Home");
+    await waitForFact(page, "pathCount", 2, "the cap is reversible, not sticky");
+    expect(
+      (await factsOf(page)).fills.sort().join("|"),
+      "returning to Colors=2 reproduces the same two layers",
+    ).toBe(atMin.fills.sort().join("|"));
+  });
+
+  test("Mode changes the quantization grid, not just the button state", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await openTool(page, FIXTURES.smallImage);
+
+    const logoText = await exportedText(page);
+    const logo = svgFacts(logoText);
+    expect(logo.fills.length, "logo at default Colors=8 keeps 8 layers").toBe(8);
+
+    await page.getByRole("button", { name: /^photo$/i }).click();
+    await expect
+      .poll(() => exportedText(page), {
+        message: "photo mode re-quantizes the palette",
+        timeout: 90_000,
+      })
+      .not.toBe(logoText);
+
+    const photo = await factsOf(page);
+    expect(photo.fills.length, "layer cap is Colors, in both modes").toBe(8);
+    expect(
+      photo.fills.sort().join("|"),
+      "photo mode uses its own (finer) quantization grid",
+    ).not.toBe(logo.fills.sort().join("|"));
+
+    await page.getByRole("button", { name: /^logo$/i }).click();
+    await expect
+      .poll(() => exportedText(page), {
+        message: "switching back reproduces the logo artifact byte for byte",
+        timeout: 90_000,
+      })
+      .toBe(logoText);
+  });
+
+  test("Smoothing is the path-simplification tolerance", async ({ page }) => {
+    test.setTimeout(180_000);
+    await openTool(page, FIXTURES.smallImage);
+
+    await rangeFor(page, "Smoothing").press("Home"); // 0 = keep the traced contour
+    await waitForFact(page, "pathCount", 8, "smoothing 0 keeps all 8 layers");
+    const raw = await factsOf(page);
+    expect(raw.vertices, "unsmoothed geometry is vertex-rich").toBeGreaterThan(100);
+
+    await rangeFor(page, "Smoothing").press("End"); // 10 = aggressive Douglas-Peucker
+    await expect
+      .poll(() => factsOf(page).then((f) => f.vertices), {
+        message: "raising smoothing simplifies the paths",
+        timeout: 90_000,
+      })
+      .toBeLessThan(raw.vertices);
+
+    const smooth = await factsOf(page);
+    expect(
+      smooth.vertices,
+      "the tolerance really collapses the geometry",
+    ).toBeLessThan(Math.floor(raw.vertices / 2));
+    expect(
+      smooth.fills.sort().join("|"),
+      "smoothing changes geometry only — the palette must not move",
+    ).toBe(raw.fills.sort().join("|"));
+    expect(smooth.pathCount).toBe(raw.pathCount);
+  });
+
+  test("Remove clears the artifact; an invalid file is rejected without bricking the tool", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/svg-converter"));
+
+    const downloadButton = page.getByRole("button", { name: /Download SVG/ });
+    await expect(downloadButton, "export disabled with nothing loaded").toBeDisabled();
+
+    await uploadImage(page, FIXTURES.invalidText);
+    await expect(
+      page.getByText(
+        "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+      ),
+      "rejection is explained",
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Generated SVG preview" }),
+      "no artifact from a rejected file",
+    ).toHaveCount(0);
+    await expect(downloadButton).toBeDisabled();
+
+    // Still usable afterwards.
+    await uploadImage(page, FIXTURES.smallImage);
+    await expect(page.getByRole("img", { name: "Generated SVG preview" })).toBeVisible(
+      { timeout: 120_000 },
+    );
+    await expect(downloadButton).toBeEnabled();
+
+    await page.getByRole("button", { name: "Remove" }).click();
+    await expect(
+      page.getByRole("img", { name: "Generated SVG preview" }),
+      "remove drops the artifact",
+    ).toHaveCount(0);
+    await expect(page.getByText("Upload an image to see preview")).toBeVisible();
+    await expect(downloadButton, "export disabled again").toBeDisabled();
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+});
