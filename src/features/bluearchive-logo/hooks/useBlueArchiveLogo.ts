@@ -3,6 +3,9 @@ import {
   downloadBlob,
   exportCanvasToBlob,
 } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight, {
+  EXPORT_ALL,
+} from "../../../shared/hooks/useExportSingleFlight.js";
 import {
   BLUEARCHIVE_EXPORT_FORMAT_OPTIONS,
   buildBlueArchiveFilename,
@@ -191,10 +194,16 @@ export default function useBlueArchiveLogo() {
     }));
   };
 
+  const flight = useExportSingleFlight();
+
   const handleDownload = async (): Promise<void> => {
     if (!exportCanvasRef.current || exportingKey) {
       return;
     }
+    // One flag for the whole card, so the download claims the global key.
+    // `handleCopy` keeps its state guard: its artifact is the clipboard,
+    // which the B13 census ruled out of class.
+    if (!flight.tryBegin(EXPORT_ALL)) return;
 
     setExportingKey(exportFormat);
     setError(null);
@@ -220,6 +229,7 @@ export default function useBlueArchiveLogo() {
           : `Failed to export ${exportFormat.toUpperCase()} file.`,
       );
     } finally {
+      flight.end(EXPORT_ALL);
       setExportingKey(null);
     }
   };

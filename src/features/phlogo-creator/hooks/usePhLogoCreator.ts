@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import type { HistoryEntry } from "../../../shared/hooks/historyTypes.js";
 import { renderPhLogo } from "../lib/phLogoRenderer.js";
@@ -85,6 +86,8 @@ export default function usePhLogoCreator() {
     if (text1 || text2) setIsDirty(true);
   }, [text1, text2]);
 
+  const flight = useExportSingleFlight();
+
   const handleExport = async (format: ImageFormat): Promise<void> => {
     if (
       !text1.trim() ||
@@ -93,6 +96,9 @@ export default function usePhLogoCreator() {
       !exportCanvasRef.current
     )
       return;
+    // The per-format state flag only commits after this handler returns, so a
+    // same-task second click still reads `undefined` (B13).
+    if (!flight.tryBegin(format)) return;
     setExportingFormats((current) => ({ ...current, [format]: true }));
     setError(null);
 
@@ -114,6 +120,7 @@ export default function usePhLogoCreator() {
       const message = (exportError as { message?: string }).message;
       setError(message || `Failed to export ${format.toUpperCase()} image.`);
     } finally {
+      flight.end(format);
       setExportingFormats((current) => ({ ...current, [format]: false }));
     }
   };

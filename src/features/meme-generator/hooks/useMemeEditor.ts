@@ -1,6 +1,7 @@
 import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import {
   getImageAcceptAttribute,
@@ -368,8 +369,13 @@ export default function useMemeEditor() {
     }
   };
 
+  const flight = useExportSingleFlight();
+
   const handleExport = async (format: ImageFormat): Promise<void> => {
     if (!templateSrc || isExporting) return;
+    // `isExporting` is one lock for the whole toolbar, so the ref key is
+    // global too: the formats stay mutually exclusive, as they already are.
+    if (!flight.tryBegin()) return;
 
     setIsExporting(true);
     setError(null);
@@ -386,6 +392,7 @@ export default function useMemeEditor() {
       console.error(exportError);
       setError(messageOf(exportError) || "Failed to export meme.");
     } finally {
+      flight.end();
       setIsExporting(false);
     }
   };

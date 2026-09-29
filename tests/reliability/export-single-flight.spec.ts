@@ -22,9 +22,10 @@ import { uploadImage } from "../helpers/upload";
 // `settled after 3 downloads` — that is the per-tool measurement the roadmap
 // asks for ("measure each tool before changing it"), not a broken expectation.
 //
-// Out of class, and absent here on purpose: the fixed-size creator tools that
-// emit synchronously (Phase 25 covers the ones with an async branch), and the
-// four ref-guarded tools (html, pdf, metadata-clean, ico) which already hold.
+// Out of class, and absent here on purpose: the synchronous emitters (svg,
+// TXT/JSON/clipboard, palette, OCR, pixel-SVG/JSON, bluearchive's "Copy PNG"),
+// and the four ref-guarded tools (html, pdf, metadata-clean, ico) which already
+// hold.
 
 type Row = {
   /** feature + handler, so a failure names the code path, not the page. */
@@ -42,6 +43,43 @@ type Row = {
 /** Upload the small deterministic fixture and let the preview produce a result. */
 async function uploadSmall(page: Page): Promise<void> {
   await uploadImage(page, FIXTURES.smallImage);
+}
+
+/**
+ * Creator tools gate their export on their own text fields, and their settings
+ * panels hydrate late (`reports/22` §2: filling before the wait produced
+ * "never enabled"). Rather than addressing each tool's labels one by one, fill
+ * every text control the page exposes once one is visible — the tools read
+ * these as content, and an unusable value in an optional field (a colour hex)
+ * cannot stop the export the handler gates on.
+ */
+async function fillCreatorText(page: Page): Promise<void> {
+  const fields = page.locator("input[type=text], textarea");
+  await expect(fields.first()).toBeVisible({ timeout: 30_000 });
+  const count = await fields.count();
+  for (let index = 0; index < count; index++) {
+    const field = fields.nth(index);
+    if (await field.isEnabled().catch(() => false)) {
+      await field.fill("CimaGen flight").catch(() => undefined);
+    }
+  }
+}
+
+/** Same, for tools whose export gates on the image alone and may have none. */
+async function fillCreatorTextIfPresent(page: Page): Promise<void> {
+  const found = await page
+    .locator("input[type=text], textarea")
+    .first()
+    .waitFor({ state: "visible", timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (found) await fillCreatorText(page);
+}
+
+/** Text plus an image, for the creators whose handler requires `imageSrc`. */
+async function prepareImageCreator(page: Page): Promise<void> {
+  await uploadImage(page, FIXTURES.smallImage);
+  await fillCreatorTextIfPresent(page);
 }
 
 const ROWS: Row[] = [
@@ -167,12 +205,101 @@ const ROWS: Row[] = [
     // One line of text renders exactly one page, so a clean run is one file.
     prep: (page) => page.locator("textarea").first().fill("CimaGen single flight"),
   },
+
+  // --- B13 fix set 2: the nine fixed-size creators (`reports/22` §3) ---
+  {
+    id: "blackpink-creator.handleExport",
+    route: "/blackpink-creator",
+    label: "PNG",
+    name: /^blackpink_.*\.png$/,
+    readyMs: 120_000,
+    prep: fillCreatorText,
+  },
+  {
+    id: "phlogo-creator.handleExport",
+    route: "/phlogo-creator",
+    label: "PNG",
+    name: /^phlogo_.*\.png$/,
+    readyMs: 120_000,
+    prep: fillCreatorText,
+  },
+  {
+    id: "thumbnail-creator.handleExport",
+    route: "/thumbnail-creator",
+    label: "PNG",
+    name: /^cimagen-flight\.png$/,
+    readyMs: 120_000,
+    prep: fillCreatorText,
+  },
+  {
+    id: "bluearchive-logo.handleDownload",
+    route: "/bluearchive-logo",
+    label: "Download PNG",
+    name: /^bluea-archive-logo_\d+\.png$/,
+    // The composition renders from bundled art; no input gates this export.
+    prep: async () => {
+      // Nothing to prepare — intentionally empty.
+    },
+  },
+  {
+    id: "duotone-creator.handleExport",
+    route: "/duotone-creator",
+    label: "PNG",
+    name: /^duotone_.*\.png$/,
+    readyMs: 120_000,
+    prep: prepareImageCreator,
+  },
+  {
+    id: "statistic-frame-creator.handleExport",
+    route: "/statistic-frame-creator",
+    label: "PNG",
+    name: /^statistic-frame-.*\.png$/,
+    readyMs: 120_000,
+    prep: prepareImageCreator,
+  },
+  {
+    id: "wasted-creator.handleExport",
+    route: "/wasted-creator",
+    label: "PNG",
+    name: /^wasted_.*\.png$/,
+    readyMs: 120_000,
+    prep: prepareImageCreator,
+  },
+  {
+    id: "pokemon-card-creator.handleExport",
+    route: "/pokemon-card-creator",
+    label: "PNG",
+    name: /^pokemon_card_.*\.png$/,
+    readyMs: 120_000,
+    prep: prepareImageCreator,
+  },
+  {
+    id: "meme-generator.handleExport",
+    route: "/meme-generator",
+    label: "PNG",
+    // `isExporting` is one boolean for the whole toolbar, like the set-1 tools
+    // that take EXPORT_ALL.
+    name: /^meme_\d+\.png$/,
+    readyMs: 120_000,
+    // The toolbar only mounts once a template exists; a custom upload is the
+    // deterministic template path (same recipe as tests/tools/meme.spec.ts).
+    prep: (page) =>
+      uploadImage(page, FIXTURES.smallImage, {
+        triggerName: "^Upload Your Image$",
+      }),
+  },
 ];
 
 /**
  * Wait for the download stream to stop rather than polling for `=== 1`:
  * over-delivery must read as the count it actually produced, not as a timeout
  * that looks like slowness.
+ *
+ * A stream that has produced *nothing* is never treated as settled: three
+ * seconds of silence before the first artifact is exactly what a slow tool
+ * looks like (the upscaler needs ~5 s for its first full-res encode), and a
+ * gate that reported `0` there would fail for the harness's reason, not the
+ * app's. Zero therefore waits out the whole budget and then reports zero.
  */
 async function settle(
   names: string[],
@@ -182,7 +309,7 @@ async function settle(
   let last = -1;
   let quietFor = 0;
   let waited = 0;
-  while (quietFor < 3_000 && waited < capMs) {
+  while (waited < capMs && (last < 1 || quietFor < 3_000)) {
     await page.waitForTimeout(250);
     waited += 250;
     if (names.length === last) {
@@ -195,7 +322,7 @@ async function settle(
   return last;
 }
 
-test.describe("export single-flight (B13 set 1)", () => {
+test.describe("export single-flight (B13 sets 1-2)", () => {
   for (const row of ROWS) {
     const readyMs = row.readyMs ?? 90_000;
 
@@ -292,6 +419,55 @@ test.describe("export single-flight (B13 set 1)", () => {
       `settled after ${count} download(s): ${names.join(", ")}`,
     ).toBe(2);
     for (const name of names) expect(name).toMatch(/^handwritten_page_1\.png$/);
+
+    page.off("download", onDownload);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("blackpink-creator keeps its per-format keys independent", async ({
+    page,
+  }) => {
+    // Set-1 mutation M8 showed that rows driving one control each cannot see a
+    // key collapse: with every format claiming `*`, three PNG clicks still
+    // settle at one file. This row claims two formats in the same task, so a
+    // collapsed key drops the second artifact. The tool's own guard is
+    // `exportingFormats[format]`, which lets both run — that is the behaviour
+    // being preserved, not a new one.
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+
+    await page.goto(appUrl("/blackpink-creator"));
+    await fillCreatorText(page);
+    await expect(
+      page.getByRole("button", { name: "PNG", exact: true }),
+      "export unlocks",
+    ).toBeEnabled({ timeout: 120_000 });
+
+    const names: string[] = [];
+    const onDownload = (download: import("@playwright/test").Download): void => {
+      names.push(download.suggestedFilename());
+    };
+    page.on("download", onDownload);
+
+    await page.evaluate(() => {
+      const find = (label: string): HTMLButtonElement | undefined =>
+        [...document.querySelectorAll("button")].find(
+          (candidate) => (candidate.textContent || "").trim() === label,
+        ) as HTMLButtonElement | undefined;
+      const png = find("PNG");
+      const webp = find("WEBP");
+      if (!png || !webp) throw new Error("missing format control");
+      png.click();
+      webp.click();
+    });
+
+    const count = await settle(names, page, 90_000);
+    expect(
+      count,
+      `settled after ${count} download(s): ${names.join(", ")}`,
+    ).toBe(2);
+    expect(names.some((name) => /^blackpink_.*\.png$/.test(name))).toBe(true);
+    expect(names.some((name) => /^blackpink_.*\.webp$/.test(name))).toBe(true);
 
     page.off("download", onDownload);
     expect(realErrors(errors)).toEqual([]);

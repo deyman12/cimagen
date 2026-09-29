@@ -3,6 +3,7 @@ import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import {
   loadTemplateConfig,
@@ -151,6 +152,8 @@ export default function usePokemonCardCreator() {
     fileInput.clearInput();
   };
 
+  const flight = useExportSingleFlight();
+
   const handleExport = async (format: ImageFormat): Promise<void> => {
     const exportCanvas = exportCanvasRef.current;
     if (
@@ -161,6 +164,9 @@ export default function usePokemonCardCreator() {
       !exportCanvas
     )
       return;
+    // The per-format state flag only commits after this handler returns, so a
+    // same-task second click still reads `undefined` (B13).
+    if (!flight.tryBegin(format)) return;
     setExportingFormats((c) => ({ ...c, [format]: true }));
     setError(null);
     try {
@@ -189,6 +195,7 @@ export default function usePokemonCardCreator() {
         exportError instanceof Error ? exportError.message : undefined;
       setError(message || `Failed to export ${format.toUpperCase()} card.`);
     } finally {
+      flight.end(format);
       setExportingFormats((c) => ({ ...c, [format]: false }));
     }
   };

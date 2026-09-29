@@ -7,6 +7,7 @@ import type {
   HistoryEntry,
 } from "../../../shared/hooks/historyTypes.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import { renderStatisticFrame } from "../lib/statisticFrameRenderer.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
@@ -135,12 +136,17 @@ export default function useStatisticFrameCreator() {
     fileInput.clearInput();
   };
 
+  const flight = useExportSingleFlight();
+
   const handleExport = async (format: ImageFormat): Promise<void> => {
     const exportCanvas = exportCanvasRef.current;
     if (!imageSrc || exportingFormats[format] || !exportCanvas) {
       return;
     }
 
+    // The per-format state flag only commits after this handler returns, so a
+    // same-task second click still reads `undefined` (B13).
+    if (!flight.tryBegin(format)) return;
     setExportingFormats((current) => ({ ...current, [format]: true }));
     setError(null);
 
@@ -162,6 +168,7 @@ export default function useStatisticFrameCreator() {
           `Failed to export ${format.toUpperCase()} frame.`,
       );
     } finally {
+      flight.end(format);
       setExportingFormats((current) => ({ ...current, [format]: false }));
     }
   };
