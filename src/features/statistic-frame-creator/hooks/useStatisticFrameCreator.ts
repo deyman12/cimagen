@@ -57,7 +57,7 @@ export default function useStatisticFrameCreator() {
 
   // NOTE: useEditHistory.js is still plain JS (inferred `any` return); the cast
   // binds it to the documented shared contract without changing runtime.
-  const { history, saveEntry, deleteEntry, clearHistory } = useEditHistory(
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } = useEditHistory(
     "statistic-frame",
   ) as EditHistory<StatisticFrameHistoryState>;
   useBeforeUnload(isDirty);
@@ -198,6 +198,7 @@ export default function useStatisticFrameCreator() {
     hiddenExportCanvasRef: exportCanvasRef,
     historyPanel: {
       history,
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       onRestore: handleRestore,

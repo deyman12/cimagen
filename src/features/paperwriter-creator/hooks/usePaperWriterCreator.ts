@@ -30,7 +30,7 @@ export default function usePaperWriterCreator() {
   });
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { history, saveEntry, deleteEntry, clearHistory } =
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } =
     useEditHistory("paperwriter");
   useBeforeUnload(isDirty);
 
@@ -142,6 +142,7 @@ export default function usePaperWriterCreator() {
     },
     historyPanel: {
       history,
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       onRestore: handleRestore,

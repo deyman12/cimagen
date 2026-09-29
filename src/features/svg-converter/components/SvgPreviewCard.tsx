@@ -3,9 +3,7 @@ import { Loader2, Palette } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { SvgPreviewCardProps as PreviewCardBase } from "../hooks/useSvgConverter.js";
 
-// The original JSX destructured isProcessing even though the hook never
-// forwarded it (frozen dead-spinner bug, see useSvgConverter note).
-type SvgPreviewCardProps = PreviewCardBase & { isProcessing?: boolean };
+type SvgPreviewCardProps = PreviewCardBase;
 
 export default function SvgPreviewCard({
   fileInputRef,

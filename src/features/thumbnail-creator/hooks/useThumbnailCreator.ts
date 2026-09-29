@@ -60,7 +60,7 @@ export default function useThumbnailCreator() {
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { history, saveEntry, deleteEntry, clearHistory } =
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } =
     useEditHistory("thumbnail");
   useBeforeUnload(isDirty);
 
@@ -77,8 +77,12 @@ export default function useThumbnailCreator() {
     setError(null);
 
     try {
+      // The preview is CSS-stretched to the card width, so it is rendered at
+      // device pixel ratio; the export canvas stays at the advertised 800x400
+      // because downloadCanvas and the history preview read its bitmap.
+      const previewScale = Math.min(window.devicePixelRatio || 1, 2);
       await Promise.all([
-        renderThumbnail(previewCanvas, text, bgColor),
+        renderThumbnail(previewCanvas, text, bgColor, previewScale),
         renderThumbnail(exportCanvas, text, bgColor),
       ]);
     } catch (renderError) {
@@ -176,6 +180,7 @@ export default function useThumbnailCreator() {
     },
     historyPanel: {
       history,
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       onRestore: handleRestore,

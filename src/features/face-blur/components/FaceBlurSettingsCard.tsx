@@ -10,6 +10,7 @@ export default function FaceBlurSettingsCard({
   faceCount,
   hasImage,
   modelState,
+  noFaceHint,
   effectOptions,
   shapeOptions,
   settings,
@@ -73,6 +74,15 @@ export default function FaceBlurSettingsCard({
         {crowdedHint && (
           <p className="text-xs m-0" style={{ color: "#b45309" }}>
             {crowdedHint}
+          </p>
+        )}
+
+        {noFaceHint && (
+          <p
+            className="text-xs leading-relaxed m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {noFaceHint}
           </p>
         )}
       </div>

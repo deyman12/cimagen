@@ -33,7 +33,7 @@ export default function useBlackpinkCreator() {
 
   // NOTE: useEditHistory is still untyped legacy JS; this assertion only names
   // its documented shape (shared/hooks/historyTypes.ts) — runtime unchanged.
-  const { history, saveEntry, deleteEntry, clearHistory } = useEditHistory(
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } = useEditHistory(
     "blackpink",
   ) as EditHistory<BlackpinkHistoryState>;
   useBeforeUnload(isDirty);
@@ -146,6 +146,7 @@ export default function useBlackpinkCreator() {
     },
     historyPanel: {
       history,
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       onRestore: handleRestore,

@@ -20,6 +20,8 @@ type HistoryPanelProps = {
   onRestore: (entry: HistoryEntry<never>) => void;
   onDelete: (entryId: string) => void;
   onClear: () => void;
+  /** Set when the list exists in memory but could not be persisted (B8-1). */
+  storageWarning?: string | null;
 };
 
 function formatTime(timestamp: number): string {
@@ -45,6 +47,7 @@ export default function HistoryPanel({
   onRestore,
   onDelete,
   onClear,
+  storageWarning,
 }: HistoryPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -140,6 +143,19 @@ export default function HistoryPanel({
                 </button>
               </div>
             </div>
+
+            {storageWarning && (
+              <p
+                className="text-xs m-0 px-4 py-2 border-b"
+                style={{
+                  color: "#b45309",
+                  backgroundColor: "rgba(180, 83, 9, 0.08)",
+                  borderColor: "var(--border-color)",
+                }}
+              >
+                {storageWarning}
+              </p>
+            )}
 
             <div className="p-2">
               {history.map((entry) => {

@@ -44,7 +44,7 @@ export default function useDuotoneCreator() {
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { history, saveEntry, deleteEntry, clearHistory } =
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } =
     useEditHistory("duotone");
   useBeforeUnload(isDirty);
 
@@ -183,6 +183,7 @@ export default function useDuotoneCreator() {
     hiddenExportCanvasRef: exportCanvasRef,
     historyPanel: {
       history,
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       onRestore: handleRestore,

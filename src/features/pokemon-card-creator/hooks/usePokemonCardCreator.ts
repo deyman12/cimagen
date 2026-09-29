@@ -56,7 +56,7 @@ export default function usePokemonCardCreator() {
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { history, saveEntry, deleteEntry, clearHistory } =
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } =
     useEditHistory("pokemoncard");
   useBeforeUnload(isDirty);
 
@@ -217,6 +217,7 @@ export default function usePokemonCardCreator() {
       // NOTE: `useEditHistory` is an untyped shared hook; cast its loose
       // `history` to the slice's entry shape for consumers.
       history: history as PokemonCardHistoryEntry[],
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       onRestore: handleRestore,

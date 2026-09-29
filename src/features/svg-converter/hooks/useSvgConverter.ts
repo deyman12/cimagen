@@ -25,14 +25,26 @@ export default function useSvgConverter() {
   const [height, setHeight] = useState(600);
   const [preserveAspectRatio, setPreserveAspectRatio] = useState(true);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bump-to-supersede token: `convertToSvg` is synchronous, so the run has to
+  // yield a frame to show its loading state, and that gap is where a newer
+  // settings change can overtake it.
+  const runIdRef = useRef(0);
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!sourceCanvas) {
       setSvgOutput(null);
       return;
     }
-    debounceRef.current = setTimeout(() => {
+    const runId = ++runIdRef.current;
+    debounceRef.current = setTimeout(async () => {
       setIsProcessing(true);
+      // Without yielding, the flag flips back inside the same task and the
+      // browser never paints the "Converting to SVG..." state (B8-3). The
+      // second frame is what proves the first one was composited.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+      if (runId !== runIdRef.current) return;
       try {
         setSvgOutput(
           convertToSvg(sourceCanvas, {
@@ -51,7 +63,9 @@ export default function useSvgConverter() {
         setError("Failed to convert image. Please try again.");
         setSvgOutput(null);
       } finally {
-        setIsProcessing(false);
+        if (runId === runIdRef.current) {
+          setIsProcessing(false);
+        }
       }
     }, 250);
     return () => {
@@ -129,10 +143,8 @@ export default function useSvgConverter() {
       imageSrc,
       inputAccept: getImageAcceptAttribute(),
       isDragging,
+      isProcessing,
       svgOutput,
-      // NOTE (behavior freeze): the original hook never forwarded isProcessing to
-      // previewCard, so the "Converting to SVG..." spinner is dead code in
-      // SvgPreviewCard. Fixing it changes UX; logged, not fixed here.
       onImageInputChange: fileInput.onInputChange,
       onDragLeave: (e: React.DragEvent) => {
         e.preventDefault();

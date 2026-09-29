@@ -282,6 +282,16 @@ export default function useFaceBlur() {
     return "Detected faces: crowded mode recommended for stronger small-face coverage.";
   }, [faces.length, modelState.selectedTier]);
 
+  // The zero-face path used to leave the user with a bare "0 detected" chip and
+  // no way to tell "nothing found" from "still looking".
+  const noFaceHint = useMemo(() => {
+    if (!imageSrc || error || isDetecting || isRendering || faces.length > 0) {
+      return null;
+    }
+
+    return "No faces detected. Try a clearer, front-facing photo, lower the detection sensitivity, or pick a stronger model.";
+  }, [error, faces.length, imageSrc, isDetecting, isRendering]);
+
   return {
     error,
     previewCard: {
@@ -308,6 +318,7 @@ export default function useFaceBlur() {
       faceCount: faces.length,
       hasImage: Boolean(imageSrc),
       modelState,
+      noFaceHint,
       effectOptions: BLUR_EFFECT_OPTIONS,
       shapeOptions: FACE_MASK_SHAPE_OPTIONS,
       settings,

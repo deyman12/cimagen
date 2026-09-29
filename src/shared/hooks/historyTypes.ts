@@ -34,4 +34,9 @@ export type EditHistory<S = unknown> = {
   saveEntry: (state: S, previewDataUrl?: string | null) => void;
   deleteEntry: (entryId: string) => void;
   clearHistory: () => void;
+  /**
+   * Non-null when the list could not be written to localStorage. The in-memory
+   * entries still work; they simply will not survive a reload (B8-1).
+   */
+  storageWarning: string | null;
 };

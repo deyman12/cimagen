@@ -30,7 +30,7 @@ export default function useWastedCreator() {
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { history, saveEntry, deleteEntry, clearHistory } =
+  const { history, saveEntry, deleteEntry, clearHistory, storageWarning } =
     useEditHistory("wasted");
   useBeforeUnload(isDirty);
 
@@ -141,6 +141,7 @@ export default function useWastedCreator() {
     },
     historyPanel: {
       history,
+      storageWarning,
       onClear: clearHistory,
       onDelete: deleteEntry,
       // NOTE (behavior freeze): restore was a no-op in the original hook;
