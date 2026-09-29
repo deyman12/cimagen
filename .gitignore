@@ -40,6 +40,9 @@ audits/
 # Internal chronological phase reports (local-only, not public docs)
 reports/
 
+# Autonomous execution-loop state (local-only working memory, not public docs)
+contexts/
+
 # Local task/spec artifacts
 task.md
 
