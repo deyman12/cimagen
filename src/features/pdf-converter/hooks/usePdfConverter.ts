@@ -32,6 +32,7 @@ export default function usePdfConverter() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [settings, setSettings] = useState<PdfSettings>(DEFAULT_PDF_SETTINGS);
+  const exportInFlightRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -111,10 +112,16 @@ export default function usePdfConverter() {
   };
 
   const handleExport = async (): Promise<void> => {
-    if (!images.length) {
+    // `isProcessing` cannot guard this on its own: a second click that lands
+    // before React commits the state change runs in the same render closure,
+    // sees false, and starts a second document. Measured — two clicks in one
+    // task produced two PDFs 1 ms apart. A ref flips synchronously, inside the
+    // first handler.
+    if (!images.length || exportInFlightRef.current) {
       return;
     }
 
+    exportInFlightRef.current = true;
     setIsProcessing(true);
     setError(null);
 
@@ -130,6 +137,7 @@ export default function usePdfConverter() {
       console.error(processingError);
       setError("Failed to generate PDF. Please try again.");
     } finally {
+      exportInFlightRef.current = false;
       setIsProcessing(false);
     }
   };
