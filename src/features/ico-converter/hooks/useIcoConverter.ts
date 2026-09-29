@@ -20,6 +20,7 @@ export default function useIcoConverter() {
     16, 32, 48, 64, 128, 256,
   ]);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const exportInFlightRef = useRef(false);
 
   const availableSizes: number[] = [16, 32, 48, 64, 128, 256];
 
@@ -73,7 +74,14 @@ export default function useIcoConverter() {
   };
 
   const handleExport = async (): Promise<void> => {
-    if (!croppedCanvas || selectedSizes.length === 0 || isProcessing) return;
+    // `isProcessing` cannot guard this: a second click that lands before React
+    // commits the state change runs in the same render closure, sees false, and
+    // starts a second pipeline. Measured at a3be5b1 — two interleaved loops of
+    // the 6-size set produced 10 downloads and no 256x256 file, identically on
+    // three runs. A ref flips synchronously, inside the first handler.
+    if (!croppedCanvas || selectedSizes.length === 0 || exportInFlightRef.current)
+      return;
+    exportInFlightRef.current = true;
     setIsProcessing(true);
     setError(null);
     try {
@@ -92,6 +100,7 @@ export default function useIcoConverter() {
       console.error(exportError);
       setError("Failed to convert image. Please try again.");
     } finally {
+      exportInFlightRef.current = false;
       setIsProcessing(false);
     }
   };
