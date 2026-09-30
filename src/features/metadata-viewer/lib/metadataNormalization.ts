@@ -29,7 +29,9 @@ function formatPrimitiveValue(value: unknown): string {
   }
 
   if (value === undefined) {
-    return "undefined";
+    // The tag is real even though JSON.stringify drops it, so the row stays; "-"
+    // is the placeholder this feature already uses for a missing value.
+    return "-";
   }
 
   if (typeof value === "string") {

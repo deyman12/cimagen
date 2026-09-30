@@ -151,6 +151,16 @@ async function downloadArtifact(
   return { download, buf: await bytesOf(download) };
 }
 
+/** The six tags this fixture carries with no value (measured, `.scratch/p26-b19-probe.json`). */
+const ABSENT_VALUE_LABELS = [
+  "ProfileCMMType",
+  "PrimaryPlatform",
+  "DeviceManufacturer",
+  "DeviceModel",
+  "ProfileCreator",
+  "GPSAltitudeRef",
+];
+
 async function selectMethod(page: Page, title: string): Promise<void> {
   await page.getByRole("button").filter({ hasText: title }).first().click();
   await expect(page.getByText(/Extracting metadata with/)).toHaveCount(0, {
@@ -233,6 +243,55 @@ test.describe("metadata viewer exports", () => {
       "GPSLongitudeRef",
     ]);
     expect(await exportField(page, "GPS")).toBe("Detected");
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("a valueless tag renders as the placeholder, never the word undefined", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/metadata-viewer"));
+    await uploadImage(page, FIXTURES.gpsImage);
+    await expect
+      .poll(() => treeRows(page).then((r) => r.length), { timeout: 30_000 })
+      .toBeGreaterThan(0);
+
+    const rows = await treeRows(page);
+    expect(
+      rows.filter((r) => r.value === "undefined").map((r) => r.label),
+      "no row claims the value is the string undefined",
+    ).toEqual([]);
+    for (const label of ABSENT_VALUE_LABELS) {
+      expect(rows.find((r) => r.label === label)?.value, label).toBe("-");
+    }
+
+    const { buf: txtBuf } = await downloadArtifact(page, "Download TXT");
+    const txt = txtBuf.toString("utf8");
+    expect(
+      txt.split("\n").filter((l) => /:\s*undefined$/.test(l)),
+      "the TXT artifact carries no literal undefined either",
+    ).toEqual([]);
+    for (const label of ABSENT_VALUE_LABELS) {
+      expect(txt, `${label} keeps its row with the placeholder`).toContain(
+        `${label}: -`,
+      );
+    }
+
+    // JSON.stringify drops an undefined-valued key; that is the format, not a
+    // bug to route around here. The contract that must keep holding is the
+    // one-directional one: rows may exceed keys, keys must never be missing.
+    const { buf: jsonBuf } = await downloadArtifact(page, "Download JSON");
+    const data = JSON.parse(jsonBuf.toString("utf8")) as Record<string, unknown>;
+    for (const label of ABSENT_VALUE_LABELS) {
+      expect(data, `${label} is not serialised`).not.toHaveProperty(label);
+    }
+    expect(
+      Object.keys(data).every((key) => rows.some((r) => r.label === key)),
+      "every JSON key is still a visible row",
+    ).toBe(true);
+    expect(rows.length, "the tree keeps the rows the JSON drops").toBeGreaterThan(
+      Object.keys(data).length,
+    );
     expect(realErrors(errors)).toEqual([]);
   });
 
