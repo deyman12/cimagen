@@ -33,12 +33,19 @@ export type CreateRequestWorkerOptions = {
   classify: (data: unknown) => ClassifiedResponse | null;
   /** 0 (default) disables the timeout; opt in per feature when measured. */
   timeoutMs?: number;
+  /**
+   * Sees every crash, including one that lands after the worker already answered
+   * and nothing is pending — that crash cannot travel through `request()`, whose
+   * promise is settled. Features that show crashes in their own UI (palette,
+   * SEC-010) need this channel; the same text rejects the pending callers.
+   */
+  onCrash?: (message: string) => void;
 };
 
 export function createRequestWorker<Request extends { id: WorkerRequestId }>(
   options: CreateRequestWorkerOptions,
 ): RequestWorkerClient<Request> {
-  const { label, createWorker, classify, timeoutMs = 0 } = options;
+  const { label, createWorker, classify, timeoutMs = 0, onCrash } = options;
 
   type Pending = {
     resolve: (value: unknown) => void;
@@ -75,10 +82,10 @@ export function createRequestWorker<Request extends { id: WorkerRequestId }>(
       };
       worker.onerror = (event: ErrorEvent) => {
         // The crashed worker is discarded; the next request builds a fresh one.
-        failAll(
-          new Error(`${label} worker crashed: ${event.message || "unknown error"}`),
-        );
+        const message = `${label} worker crashed: ${event.message || "unknown error"}`;
+        failAll(new Error(message));
         worker = null;
+        onCrash?.(message);
       };
     }
     return worker;

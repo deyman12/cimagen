@@ -1,23 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildPaletteCssVariables,
   buildPaletteHexList,
   buildPaletteJson,
   createColorId,
-  createPaletteWorker,
   DEFAULT_PALETTE_SETTINGS,
+  runPaletteExtraction,
   sampleImagePixels,
   sortPaletteColors,
+  subscribePaletteWorkerCrash,
+  terminatePaletteWorker,
   PALETTE_SORT_OPTIONS,
 } from "../lib/index.js";
 import type {
-  PaletteColor,
+  PaletteExtractionResult,
   PaletteResult,
   PaletteSettings,
-  PaletteSwatch,
   PaletteSwatchWithId,
-  PaletteWorkerRequest,
-  PaletteWorkerResponse,
   SampledPixel,
 } from "../lib/index.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
@@ -25,13 +24,6 @@ import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import usePaletteExport from "./usePaletteExport.js";
 import usePaletteImageOverlay from "./usePaletteImageOverlay.js";
 import usePaletteSelection from "./usePaletteSelection.js";
-
-/** Worker success arm without the request id (what `rawResult` holds pre-id). */
-type RawPaletteResult = {
-  palette: PaletteSwatch[];
-  average: PaletteColor;
-  sampleCount: number;
-};
 
 export type ColorPaletteExtractorViewModel = ReturnType<
   typeof useColorPaletteExtractor
@@ -49,97 +41,71 @@ export default function useColorPaletteExtractor() {
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [rawResult, setRawResult] = useState<RawPaletteResult | null>(null);
+  const [rawResult, setRawResult] =
+    useState<PaletteExtractionResult | null>(null);
   const [settings, setSettings] = useState<PaletteSettings>(
     DEFAULT_PALETTE_SETTINGS,
   );
 
-  const workerRef = useRef<Worker | null>(null);
-  const requestIdRef = useRef<number>(0);
   const imageMetaRef = useRef<{ width: number; height: number }>({
     width: 0,
     height: 0,
   });
   const sampledPixelsRef = useRef<SampledPixel[]>([]);
 
-  const handleWorkerMessage = useCallback(
-    (event: MessageEvent<PaletteWorkerResponse>) => {
-      const data = event.data;
-
-      if (data.id !== requestIdRef.current) {
-        return;
-      }
-
-      if ("error" in data) {
-        setError(data.error);
+  // B4: the worker lifecycle (creation, crash recovery, rebuild) moved to the
+  // shared createRequestWorker behind `runPaletteExtraction`. The crash channel
+  // stays visible here because the old hand-rolled onerror cleared the result and
+  // showed the message even when the worker died after answering (SEC-010).
+  useEffect(
+    () =>
+      subscribePaletteWorkerCrash((message) => {
+        setError(message);
         setRawResult(null);
-      } else {
-        setError(null);
-        setRawResult({
-          palette: data.palette,
-          average: data.average,
-          sampleCount: data.sampleCount,
-        });
-      }
-
-      setIsProcessing(false);
-    },
+        setIsProcessing(false);
+      }),
     [],
   );
 
-  // SEC-010: a crashed worker used to leave `isProcessing` stuck forever because
-  // `onerror` was never wired. Reject the in-flight request and drop the worker;
-  // the next request rebuilds it via ensureWorker().
-  const ensureWorker = useCallback((): Worker => {
-    if (!workerRef.current) {
-      const worker = createPaletteWorker();
-      worker.onmessage = handleWorkerMessage;
-      worker.onerror = (event: ErrorEvent) => {
-        setError(event.message || "Palette worker crashed.");
-        setRawResult(null);
-        setIsProcessing(false);
-        worker.terminate();
-        workerRef.current = null;
-      };
-      workerRef.current = worker;
-    }
-    return workerRef.current;
-  }, [handleWorkerMessage]);
+  useEffect(() => () => terminatePaletteWorker(), []);
 
   useEffect(() => {
-    ensureWorker();
-
-    return () => {
-      workerRef.current?.terminate();
-      workerRef.current = null;
-    };
-  }, [ensureWorker]);
-
-  useEffect(() => {
-    // Deliberately NOT guarded on workerRef: after SEC-010 drops a crashed
-    // worker, the next request must reach ensureWorker() below to rebuild it.
     if (!imageSrc) {
       setRawResult(null);
       return;
     }
 
-    const nextRequestId = requestIdRef.current + 1;
-    requestIdRef.current = nextRequestId;
+    // The shared client resolves every request it sent, so a run superseded by a
+    // settings change has to be discarded here — that is what the old
+    // `data.id !== requestIdRef.current` guard did at the message listener.
+    let superseded = false;
     setIsProcessing(true);
     setError(null);
 
     sampleImagePixels(imageSrc, settings.sampleLimit)
       .then(({ width, height, pixels }) => {
+        if (superseded) {
+          return null;
+        }
         imageMetaRef.current = { width, height };
         sampledPixelsRef.current = pixels;
-        const request = {
-          id: nextRequestId,
+        return runPaletteExtraction({
           pixels,
           colorCount: settings.colorCount,
-        } satisfies PaletteWorkerRequest;
-        ensureWorker().postMessage(request);
+        });
+      })
+      .then((extraction) => {
+        if (superseded || extraction === null) {
+          return;
+        }
+        setError(null);
+        setRawResult(extraction);
+        setIsProcessing(false);
       })
       .catch((processingError: unknown) => {
+        if (superseded) {
+          return;
+        }
         console.error(processingError);
         setIsProcessing(false);
         setRawResult(null);
@@ -149,7 +115,11 @@ export default function useColorPaletteExtractor() {
             : "Failed to extract palette.",
         );
       });
-  }, [imageSrc, settings.colorCount, settings.sampleLimit, ensureWorker]);
+
+    return () => {
+      superseded = true;
+    };
+  }, [imageSrc, settings.colorCount, settings.sampleLimit]);
 
   const result = useMemo<PaletteResult | null>(() => {
     if (!rawResult) {

@@ -18,6 +18,12 @@ export {
 export type { PaletteResult, PaletteSwatchWithId } from "./paletteHelpers.js";
 export { createPaletteWorker, sampleImagePixels } from "./paletteExtraction.js";
 export type { SampledPixel, SampledPixelsResult } from "./paletteExtraction.js";
+export {
+  runPaletteExtraction,
+  subscribePaletteWorkerCrash,
+  terminatePaletteWorker,
+} from "./paletteWorkerClient.js";
+export type { PaletteExtractionResult } from "./paletteWorkerClient.js";
 export { buildPaletteOverlayMap } from "./paletteColorMapping.js";
 export type {
   OverlayBounds,

@@ -8,12 +8,13 @@
  *   (src/workers/backgroundRemovalWorker.js:278-283).
  * - palette: request `{ id, pixels, colorCount }`, response
  *   `{ id, palette, average, sampleCount }` | `{ id, error }`
- *   (src/workers/paletteWorker.js:172-192). No id-keyed pending map on the client;
- *   the caller owns worker lifecycle.
+ *   (src/workers/paletteWorker.js:172-192). The client is the shared
+ *   createRequestWorker; its `classify` turns the flattened success arm into the
+ *   common envelope (color-palette-extractor/lib/paletteWorkerClient.ts).
  *
- * Known gaps (CQ-103/SEC-010): neither client wires `worker.onerror` or a timeout.
- * The generic request/worker client with onerror+timeout is an S5 refactor; these
- * types freeze the CURRENT wire format only.
+ * Both clients now run on the shared createRequestWorker, which wires
+ * `worker.onerror` and rebuilds the worker after a crash (CQ-103/SEC-010/B4);
+ * per-request timeouts stay opt-in. These types freeze the wire format only.
  */
 
 export type WorkerRequestId = number;
