@@ -312,4 +312,96 @@ test.describe("C1 svg-converter functional", () => {
 
     expect(realErrors(errors)).toEqual([]);
   });
+
+  // B15. The Width/Height fields wrote their value straight into the document, so
+  // an emptied field exported `width="0"` and a pasted `-5` exported `width="-5"`
+  // — well-formed files that render nothing (measured preview raster 0x600), with
+  // the Download button enabled. The contract now: no emitted document declares a
+  // degenerate size; a refused axis falls back to the source dimension (128 for
+  // this fixture), which is what `preserveAspectRatio: false` already emits, and
+  // the "Output" readout reports the size the file really has.
+  //
+  // Each case primes the field to a *distinct legal* size first. Without that, a
+  // poll waiting for the fallback passes trivially: conversion is debounced, so
+  // the document still shows the previous render, and if that render already
+  // equals the expected value the assertion never observes a recomputation. This
+  // exact vacuity let a guard-removal mutant pass in 2.8s (.scratch/p33-m1-*).
+  const DEGENERATE: Array<[string, string, string]> = [
+    ["", "0", 'emptied field — Number("") is 0'],
+    ["-5", "-5", "pasted negative (a typed one is eaten by input[type=number])"],
+    ["1e400", "0", "pasted non-finite — the field sanitises it to empty"],
+    ["5e-10", "5e-10", "sub-pixel length: positive, finite, still unrenderable"],
+  ];
+  test("a degenerate Width/Height never reaches the document", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    const errors = trackErrors(page);
+    await openTool(page, FIXTURES.smallImage);
+
+    const base = await factsOf(page);
+    expect(base.viewBox, "viewBox is the source canvas").toBe("0 0 128 128");
+    expect([base.width, base.height], "both axes seed from the source").toEqual([
+      "128",
+      "128",
+    ]);
+    const widthField = numberField(page, 0);
+    const heightField = numberField(page, 1);
+
+    for (const [index, [typed, shown, why]] of DEGENERATE.entries()) {
+      const marker = `${640 + index * 100}`;
+      await widthField.fill(marker);
+      await waitForFact(page, "width", marker, `${marker} reaches the document`);
+      await widthField.fill(typed);
+      await waitForFact(page, "width", "128", `${why} falls back to the source`);
+      // `shown` is what the box reports, measured on the committed build: the app
+      // leaves the typing alone, and where it differs from `typed` the *browser*
+      // sanitised it (an out-of-range number field reads back as empty, which the
+      // controlled input then renders as the 0 it became).
+      expect(
+        await widthField.inputValue(),
+        `${why}: the field is not rewritten by the guard`,
+      ).toBe(shown);
+    }
+
+    // The other axis, independently: a guard that only covers width fails here, and
+    // a fallback that spills into its neighbour fails on the width assertions.
+    await widthField.fill("640");
+    await waitForFact(page, "width", "640", "width recovers after the refusals");
+    await heightField.fill("720");
+    await waitForFact(page, "height", "720", "marker height reaches the document");
+    expect((await factsOf(page)).width, "the axes do not interfere").toBe("640");
+    await heightField.fill("-5");
+    await waitForFact(page, "height", "128", "pasted negative height is refused");
+    expect((await factsOf(page)).width, "height's fallback leaves width alone").toBe(
+      "640",
+    );
+
+    // A size that merely looks odd stays legal — the guard refuses degenerate, not
+    // unusual (measured: 300.7 rasterises at 301x600).
+    await widthField.fill("300.7");
+    await waitForFact(page, "width", "300.7", "fractional size is kept verbatim");
+    expect((await factsOf(page)).height).toBe("128");
+
+    // What the export panel promises matches what the file will say.
+    await expect(
+      page.getByText("300.7×128", { exact: true }),
+      "the Output readout reports the declared size",
+    ).toBeVisible();
+
+    const guarded = await factsOf(page);
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 60_000 }),
+      page.getByRole("button", { name: /Download SVG/ }).click(),
+    ]);
+    const filePath = await download.path();
+    expect(filePath, "download persisted").not.toBeNull();
+    const onDisk = svgFacts(fs.readFileSync(filePath!, "utf8"));
+    expect(onDisk.root, "the file says what the preview says").toBe(guarded.root);
+    expect([onDisk.width, onDisk.height], "no degenerate size reaches the user").toEqual(
+      ["300.7", "128"],
+    );
+
+    expect(realErrors(errors)).toEqual([]);
+  });
 });

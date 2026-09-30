@@ -28,6 +28,16 @@ type ColorLayer = {
 
 type Point = [number, number];
 
+/**
+ * A declared size a renderer can draw: finite and at least one pixel. `Number("")`
+ * is 0 and a number field sanitises non-finite input to `""` before the app sees
+ * it, so an emptied and an out-of-range field both arrive as 0 and fall back to
+ * the source dimension — the same size `preserveAspectRatio: false` already emits.
+ */
+export function usableSvgSize(value: number, fallback: number): number {
+  return Number.isFinite(value) && value >= 1 ? value : fallback;
+}
+
 export function convertToSvg(
   canvas: HTMLCanvasElement,
   options: SvgConvertOptions = {},
@@ -61,8 +71,12 @@ export function convertToSvg(
   });
 
   // Build SVG
-  const svgWidth = preserveAspectRatio ? width : canvas.width;
-  const svgHeight = preserveAspectRatio ? height : canvas.height;
+  const svgWidth = preserveAspectRatio
+    ? usableSvgSize(width, canvas.width)
+    : canvas.width;
+  const svgHeight = preserveAspectRatio
+    ? usableSvgSize(height, canvas.height)
+    : canvas.height;
 
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" width="${svgWidth}" height="${svgHeight}">`;
 

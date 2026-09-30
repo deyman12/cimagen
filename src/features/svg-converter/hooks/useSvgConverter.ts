@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { convertToSvg, type SvgConvertMode } from "../lib/svgConverter.js";
+import {
+  convertToSvg,
+  usableSvgSize,
+  type SvgConvertMode,
+} from "../lib/svgConverter.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
@@ -124,6 +128,13 @@ export default function useSvgConverter() {
     a.click();
     URL.revokeObjectURL(url);
   };
+  // The size the document will really declare. Guarding here rather than in the
+  // field's state leaves typing alone — clamping the state rewrites what the user
+  // typed (measured: typing "0.5" into a box the app had restored to "128" ends up
+  // showing "128.5") — and the "Output" readout has to apply the same policy as the
+  // converter so it cannot promise a size the file refuses.
+  const declaredWidth = usableSvgSize(width, sourceCanvas?.width ?? width);
+  const declaredHeight = usableSvgSize(height, sourceCanvas?.height ?? height);
   return {
     exportCard: {
       disabled: !svgOutput,
@@ -131,7 +142,7 @@ export default function useSvgConverter() {
         ["Mode", mode],
         ["Colors", colors],
         ["Detail", detail],
-        ["Output", svgOutput ? `${width}×${height}` : "-"],
+        ["Output", svgOutput ? `${declaredWidth}×${declaredHeight}` : "-"],
       ] as Array<[string, string | number]>,
       isProcessing,
       onExport: handleExport,
