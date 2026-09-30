@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import MemeErrorBanner from "./components/MemeErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import MemeLayersPanel from "./components/MemeLayersPanel.tsx";
 import MemePageHeader from "./components/MemePageHeader.tsx";
 import MemePreviewSection from "./components/MemePreviewSection.tsx";
@@ -24,7 +24,7 @@ export default function MemeGenerator() {
         style={{ maxWidth: "1840px", margin: "0 auto" }}
       >
         <MemePageHeader />
-        <MemeErrorBanner message={error} />
+        <ErrorBanner error={error} />
 
         <div className={gridClass}>
           <div className="space-y-4 xl:min-w-0">

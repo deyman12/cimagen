@@ -1,6 +1,6 @@
 import SEO from "../../shared/ui/SEO.tsx";
 import OcrExportCard from "./components/OcrExportCard.tsx";
-import OcrReaderErrorBanner from "./components/OcrReaderErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import OcrReaderLayout from "./components/OcrReaderLayout.tsx";
 import OcrReaderTopBar from "./components/OcrReaderTopBar.tsx";
 import OcrResultCard from "./components/OcrResultCard.tsx";
@@ -19,7 +19,7 @@ export default function OcrReader() {
         style={{ maxWidth: "1840px", margin: "0 auto" }}
       >
         <OcrReaderTopBar />
-        <OcrReaderErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <OcrReaderLayout
           left={<OcrResultCard {...resultCard} />}

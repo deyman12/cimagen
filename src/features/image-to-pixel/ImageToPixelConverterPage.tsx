@@ -1,6 +1,6 @@
 import SEO from "../../shared/ui/SEO.tsx";
 import ImageToPixelLayout from "./components/ImageToPixelLayout.tsx";
-import PixelErrorBanner from "./components/PixelErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import PixelExportCard from "./components/PixelExportCard.tsx";
 import PixelPaletteCard from "./components/PixelPaletteCard.tsx";
 import PixelPreviewCard from "./components/PixelPreviewCard.tsx";
@@ -21,7 +21,7 @@ export default function ImageToPixelConverter() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <PixelTopBar />
-        <PixelErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ImageToPixelLayout
           left={

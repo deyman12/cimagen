@@ -1,3 +1,4 @@
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import SEO from "../../shared/ui/SEO.tsx";
 import PaperWriterExportCard from "./components/PaperWriterExportCard.tsx";
 import PaperWriterLayout from "./components/PaperWriterLayout.tsx";
@@ -29,18 +30,7 @@ export default function PaperWriterCreator() {
             Convert text to handwritten-style paper pages.
           </p>
         </div>
-        {pageState.error && (
-          <div
-            className="mb-6 flex items-start gap-3 px-4 py-3 rounded-xl text-sm animate-fade-in"
-            style={{
-              backgroundColor: "rgba(239, 68, 68, 0.08)",
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              color: "#ef4444",
-            }}
-          >
-            <span>{pageState.error}</span>
-          </div>
-        )}
+        <ErrorBanner error={pageState.error} />
         <PaperWriterLayout
           left={<PaperWriterPreviewCard {...previewCard} />}
           right={

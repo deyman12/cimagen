@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import BackgroundRemoverErrorBanner from "./components/BackgroundRemoverErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import BackgroundRemoverLayout from "./components/BackgroundRemoverLayout.tsx";
 import BackgroundRemoverSettings from "./components/BackgroundRemoverSettings.tsx";
 import BackgroundRemoverTopBar from "./components/BackgroundRemoverTopBar.tsx";
@@ -18,7 +18,7 @@ export default function BackgroundRemover() {
         style={{ maxWidth: "1680px", margin: "0 auto" }}
       >
         <BackgroundRemoverTopBar />
-        <BackgroundRemoverErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <BackgroundRemoverLayout
           left={<BeforeAfterPreview {...comparisonPreview} />}

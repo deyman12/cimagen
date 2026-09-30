@@ -95,6 +95,15 @@ test.describe("a failed encode reaches the tool's error banner", () => {
     ).toBeVisible({ timeout: 30_000 });
     expect(downloads, "no file may be delivered").toEqual([]);
 
+    // D5: all error surfaces are one shared component now, and `role="alert"`
+    // is its single behavior delta — the failure must be announced, not only
+    // painted. The alert is unique on the page (StatusAnnouncer is
+    // role="status"), so the text has to land inside that one region.
+    await expect(
+      page.getByRole("alert"),
+      "the banner is an announced alert region",
+    ).toHaveText(SHARED_PNG_FAILURE);
+
     // Attempt 2 on a healthy encoder: the stale banner must clear when the
     // new attempt is claimed, and the file must arrive.
     await page.evaluate(() => {
@@ -108,6 +117,10 @@ test.describe("a failed encode reaches the tool's error banner", () => {
     await expect(
       page.getByText(SHARED_PNG_FAILURE),
       "stale banner cleared by the new attempt",
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("alert"),
+      "the alert region goes with the banner",
     ).toHaveCount(0);
 
     expectOnlyTheExpectedLog(errors);

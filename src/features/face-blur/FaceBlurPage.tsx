@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import FaceBlurErrorBanner from "./components/FaceBlurErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import FaceBlurLayout from "./components/FaceBlurLayout.tsx";
 import FaceBlurPreviewCard from "./components/FaceBlurPreviewCard.tsx";
 import FaceBlurResultDetailsCard from "./components/FaceBlurResultDetailsCard.tsx";
@@ -19,7 +19,7 @@ export default function FaceBlurTool() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <FaceBlurTopBar />
-        <FaceBlurErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <FaceBlurLayout
           left={<FaceBlurPreviewCard {...previewCard} />}

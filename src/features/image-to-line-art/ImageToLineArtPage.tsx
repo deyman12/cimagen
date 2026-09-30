@@ -1,6 +1,6 @@
 import SEO from "../../shared/ui/SEO.tsx";
 import ImageToLineArtLayout from "./components/ImageToLineArtLayout.tsx";
-import LineArtErrorBanner from "./components/LineArtErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import LineArtExportCard from "./components/LineArtExportCard.tsx";
 import LineArtPreviewCard from "./components/LineArtPreviewCard.tsx";
 import LineArtSettingsCard from "./components/LineArtSettingsCard.tsx";
@@ -19,7 +19,7 @@ export default function ImageToLineArt() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <LineArtTopBar />
-        <LineArtErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ImageToLineArtLayout
           left={

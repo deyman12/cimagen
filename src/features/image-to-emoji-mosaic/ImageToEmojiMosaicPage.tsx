@@ -1,6 +1,6 @@
 import SEO from "../../shared/ui/SEO.tsx";
 import EmojiExportCard from "./components/EmojiExportCard.tsx";
-import EmojiMosaicErrorBanner from "./components/EmojiMosaicErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import EmojiMosaicPreviewCard from "./components/EmojiMosaicPreviewCard.tsx";
 import EmojiMosaicSettingsCard from "./components/EmojiMosaicSettingsCard.tsx";
 import EmojiMosaicTopBar from "./components/EmojiMosaicTopBar.tsx";
@@ -20,7 +20,7 @@ export default function ImageToEmojiMosaic() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <EmojiMosaicTopBar />
-        <EmojiMosaicErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ImageToEmojiMosaicLayout
           left={

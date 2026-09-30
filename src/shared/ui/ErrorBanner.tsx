@@ -1,9 +1,9 @@
 import { AlertCircle } from "lucide-react";
 
-export default function OcrReaderErrorBanner({
+export default function ErrorBanner({
   error,
 }: {
-  error: string | null;
+  error: string | null | undefined;
 }) {
   if (!error) {
     return null;
@@ -11,6 +11,7 @@ export default function OcrReaderErrorBanner({
 
   return (
     <div
+      role="alert"
       className="mb-6 flex items-start gap-3 px-4 py-3 rounded-xl text-sm animate-fade-in"
       style={{
         backgroundColor: "rgba(239, 68, 68, 0.08)",

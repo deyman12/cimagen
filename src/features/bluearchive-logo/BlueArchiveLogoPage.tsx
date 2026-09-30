@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import BlueArchiveLogoErrorBanner from "./components/BlueArchiveLogoErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import BlueArchiveLogoExportCard from "./components/BlueArchiveLogoExportCard.tsx";
 import BlueArchiveLogoLayout from "./components/BlueArchiveLogoLayout.tsx";
 import BlueArchiveLogoPreviewCard from "./components/BlueArchiveLogoPreviewCard.tsx";
@@ -20,7 +20,7 @@ export default function BlueArchiveLogo() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <BlueArchiveLogoTopBar />
-        <BlueArchiveLogoErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <BlueArchiveLogoLayout
           left={<BlueArchiveLogoPreviewCard {...previewCard} />}

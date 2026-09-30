@@ -1,6 +1,6 @@
 import SEO from "../../shared/ui/SEO.tsx";
 import ColorPaletteExtractorLayout from "./components/ColorPaletteExtractorLayout.tsx";
-import PaletteErrorBanner from "./components/PaletteErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import PaletteExportCard from "./components/PaletteExportCard.tsx";
 import PalettePreviewCard from "./components/PalettePreviewCard.tsx";
 import PaletteSettingsCard from "./components/PaletteSettingsCard.tsx";
@@ -20,7 +20,7 @@ export default function ColorPaletteExtractor() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <PaletteTopBar />
-        <PaletteErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ColorPaletteExtractorLayout
           left={<PalettePreviewCard {...previewCard} />}

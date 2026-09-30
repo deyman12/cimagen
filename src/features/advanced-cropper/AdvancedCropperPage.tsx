@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import AdvancedCropperErrorBanner from "./components/AdvancedCropperErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import AdvancedCropperHeader from "./components/AdvancedCropperHeader.tsx";
 import CropSettingsCard from "./components/CropSettingsCard.tsx";
 import CropTypeCard from "./components/CropTypeCard.tsx";
@@ -20,7 +20,7 @@ export default function AdvancedCropper() {
         style={{ maxWidth: "1420px", margin: "0 auto" }}
       >
         <AdvancedCropperHeader />
-        <AdvancedCropperErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_360px] gap-6 items-start">
           <div className="space-y-4 min-w-0">

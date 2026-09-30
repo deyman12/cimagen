@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import ImageUpscalerErrorBanner from "./components/ImageUpscalerErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import ImageUpscalerLayout from "./components/ImageUpscalerLayout.tsx";
 import UpscalerPreviewCard from "./components/UpscalerPreviewCard.tsx";
 import UpscalerResultDetailsCard from "./components/UpscalerResultDetailsCard.tsx";
@@ -20,7 +20,7 @@ export default function ImageUpscaler() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <UpscalerTopBar />
-        <ImageUpscalerErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ImageUpscalerLayout
           left={

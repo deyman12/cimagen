@@ -4,7 +4,7 @@ import MetadataLocationCard from "./components/MetadataLocationCard.tsx";
 import MetadataPreviewCard from "./components/MetadataPreviewCard.tsx";
 import MetadataResultCard from "./components/MetadataResultCard.tsx";
 import MetadataSettingsCard from "./components/MetadataSettingsCard.tsx";
-import MetadataViewerErrorBanner from "./components/MetadataViewerErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import MetadataViewerLayout from "./components/MetadataViewerLayout.tsx";
 import MetadataViewerTopBar from "./components/MetadataViewerTopBar.tsx";
 import useMetadataViewer from "./hooks/useMetadataViewer.js";
@@ -28,7 +28,7 @@ export default function MetadataViewer() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <MetadataViewerTopBar />
-        <MetadataViewerErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <MetadataViewerLayout
           left={

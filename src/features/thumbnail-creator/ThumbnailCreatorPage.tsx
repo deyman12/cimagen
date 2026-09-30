@@ -1,3 +1,4 @@
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import SEO from "../../shared/ui/SEO.tsx";
 import ThumbnailCreatorLayout from "./components/ThumbnailCreatorLayout.tsx";
 import ThumbnailExportCard from "./components/ThumbnailExportCard.tsx";
@@ -37,18 +38,7 @@ export default function ThumbnailCreator() {
           </p>
         </div>
 
-        {error && (
-          <div
-            className="mb-6 flex items-start gap-3 px-4 py-3 rounded-xl text-sm animate-fade-in"
-            style={{
-              backgroundColor: "rgba(239, 68, 68, 0.08)",
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              color: "#ef4444",
-            }}
-          >
-            <span>{error}</span>
-          </div>
-        )}
+        <ErrorBanner error={error} />
 
         <ThumbnailCreatorLayout
           left={<ThumbnailPreviewCard {...previewCard} />}

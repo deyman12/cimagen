@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import PdfConverterErrorBanner from "./components/PdfConverterErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import PdfConverterLayout from "./components/PdfConverterLayout.tsx";
 import PdfConverterTopBar from "./components/PdfConverterTopBar.tsx";
 import PdfExportCard from "./components/PdfExportCard.tsx";
@@ -19,7 +19,7 @@ export default function PdfConverter() {
         style={{ maxWidth: "1840px", margin: "0 auto" }}
       >
         <PdfConverterTopBar />
-        <PdfConverterErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <PdfConverterLayout
           left={<PdfPreviewCard {...previewCard} />}

@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import HtmlErrorBanner from "./components/HtmlErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import HtmlExportCard from "./components/HtmlExportCard.tsx";
 import HtmlPreviewCard from "./components/HtmlPreviewCard.tsx";
 import HtmlSettingsCard from "./components/HtmlSettingsCard.tsx";
@@ -19,7 +19,7 @@ export default function HtmlToImage() {
         style={{ maxWidth: "1520px", margin: "0 auto" }}
       >
         <HtmlTopBar />
-        <HtmlErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <HtmlToImageLayout
           left={

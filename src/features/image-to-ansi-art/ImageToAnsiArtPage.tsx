@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import AnsiErrorBanner from "./components/AnsiErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import AnsiExportCard from "./components/AnsiExportCard.tsx";
 import AnsiPreviewCard from "./components/AnsiPreviewCard.tsx";
 import AnsiSettingsCard from "./components/AnsiSettingsCard.tsx";
@@ -19,7 +19,7 @@ export default function ImageToAnsiArt() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <AnsiTopBar />
-        <AnsiErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ImageToAnsiArtLayout
           left={

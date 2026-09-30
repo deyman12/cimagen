@@ -289,6 +289,15 @@ test.describe("C1 svg-converter functional", () => {
       ),
       "rejection is explained",
     ).toBeVisible();
+    // D5: this page's banner used to be an iconless inline block; it is now the
+    // shared ErrorBanner. Same text, plus the consolidation's one behavior
+    // delta — the message is exposed as an alert region (unique on the page).
+    await expect(
+      page.getByRole("alert"),
+      "the rejection is announced, not only painted",
+    ).toHaveText(
+      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+    );
     await expect(
       page.getByRole("img", { name: "Generated SVG preview" }),
       "no artifact from a rejected file",
@@ -300,6 +309,10 @@ test.describe("C1 svg-converter functional", () => {
     await expect(page.getByRole("img", { name: "Generated SVG preview" })).toBeVisible(
       { timeout: 120_000 },
     );
+    await expect(
+      page.getByRole("alert"),
+      "the successful conversion cleared the rejection banner",
+    ).toHaveCount(0);
     await expect(downloadButton).toBeEnabled();
 
     await page.getByRole("button", { name: "Remove" }).click();

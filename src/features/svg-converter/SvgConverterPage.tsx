@@ -1,3 +1,4 @@
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import SEO from "../../shared/ui/SEO.tsx";
 import SvgExportCard from "./components/SvgExportCard.tsx";
 import SvgLayout from "./components/SvgLayout.tsx";
@@ -28,18 +29,7 @@ export default function SvgConverter() {
             Convert raster images to vector SVG format.
           </p>
         </div>
-        {pageState.error && (
-          <div
-            className="mb-6 flex items-start gap-3 px-4 py-3 rounded-xl text-sm animate-fade-in"
-            style={{
-              backgroundColor: "rgba(239, 68, 68, 0.08)",
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              color: "#ef4444",
-            }}
-          >
-            <span>{pageState.error}</span>
-          </div>
-        )}
+        <ErrorBanner error={pageState.error} />
         <SvgLayout
           left={<SvgPreviewCard {...previewCard} />}
           right={

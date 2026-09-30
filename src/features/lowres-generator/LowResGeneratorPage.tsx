@@ -1,4 +1,4 @@
-import LowResErrorBanner from "./components/LowResErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import LowResExportCard from "./components/LowResExportCard.tsx";
 import LowResLayout from "./components/LowResLayout.tsx";
 import LowResPreviewCard from "./components/LowResPreviewCard.tsx";
@@ -16,7 +16,7 @@ export default function LowResGenerator() {
       style={{ maxWidth: "1760px", margin: "0 auto" }}
     >
       <LowResTopBar />
-      <LowResErrorBanner error={error} />
+      <ErrorBanner error={error} />
 
       <LowResLayout
         left={<LowResPreviewCard {...previewCard} />}

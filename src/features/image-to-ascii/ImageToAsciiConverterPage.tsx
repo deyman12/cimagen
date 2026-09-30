@@ -1,5 +1,5 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import AsciiErrorBanner from "./components/AsciiErrorBanner.tsx";
+import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import AsciiExportCard from "./components/AsciiExportCard.tsx";
 import AsciiPreviewCard from "./components/AsciiPreviewCard.tsx";
 import AsciiSettingsCard from "./components/AsciiSettingsCard.tsx";
@@ -19,7 +19,7 @@ export default function ImageToAsciiConverter() {
         style={{ maxWidth: "1760px", margin: "0 auto" }}
       >
         <AsciiTopBar />
-        <AsciiErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
         <ImageToAsciiLayout
           left={
