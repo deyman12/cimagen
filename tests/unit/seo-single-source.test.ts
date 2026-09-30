@@ -96,6 +96,31 @@ describe("seoConfig derivation (runtime side of B7)", () => {
     expect(Object.keys(seoConfig.pages)).toHaveLength(seoPages.pages.length);
   });
 
+  it("derives the stub set from the route registry (E2)", () => {
+    const script = readFileSync(join(ROOT, "scripts", "generateSEO.js"), "utf8");
+    // The generator reads routes.ts as source text (plain Node cannot import the
+    // .ts registry on the engine floor), so the shipped matcher is re-run here
+    // against the real file and must agree with the live `appRoutes` array.
+    const declared = script.match(/const ROUTE_PATH_LITERAL = \/(.+)\/([a-z]*);/);
+    expect(declared, "generateSEO.js declares ROUTE_PATH_LITERAL").not.toBeNull();
+    if (!declared) throw new Error("ROUTE_PATH_LITERAL is not declared in generateSEO.js");
+    const matcher = new RegExp(declared[1] ?? "", declared[2] ?? "");
+    const routesSource = readFileSync(join(ROOT, "src", "app", "routes.ts"), "utf8");
+    const extracted = [...routesSource.matchAll(matcher)].flatMap((match) =>
+      match[1] === undefined ? [] : [match[1]],
+    );
+    expect(extracted).toEqual(appRoutes.map((route) => route.path));
+  });
+
+  it("guards registry-vs-JSON drift in both directions at build time (E2)", () => {
+    const script = readFileSync(join(ROOT, "scripts", "generateSEO.js"), "utf8");
+    expect(script).toContain("routes.ts");
+    expect(script).toContain("readRouteSlugs");
+    expect(script).not.toContain("seoConfig.pages");
+    expect(script).toContain("registry routes without a page row");
+    expect(script).toContain("page rows without a registry route");
+  });
+
   it("shares its site scalars with the JSON", () => {
     expect(seoConfig.siteName).toBe(seoPages.site.siteName);
     expect(seoConfig.siteUrl).toBe(seoPages.site.siteUrl);

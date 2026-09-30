@@ -5,10 +5,13 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// SEO Configuration — the values have one owner, src/config/seo-pages.json, which
-// src/config/seo.ts (the runtime <head>) also reads. Plain Node cannot import a .ts
-// file on this project's engine floor, so the shared leaf is JSON rather than the TS
-// module. Page order here is the JSON array order, i.e. the previous literal order.
+// Two owners, one fact each:
+//   - the page metadata lives in src/config/seo-pages.json, which src/config/seo.ts
+//     (the runtime <head>) also reads — plain Node cannot import a .ts file on this
+//     project's engine floor, so the shared leaf is JSON rather than the TS module;
+//   - the route list lives in src/app/routes.ts (the SPA router's registry), read
+//     from its source text below for the same reason. The JSON's `path` column is
+//     the join to metadata, and the build refuses to run if the two disagree.
 const seoPages = JSON.parse(
   fs.readFileSync(
     path.join(__dirname, "..", "src", "config", "seo-pages.json"),
@@ -21,20 +24,46 @@ const seoConfig = {
   siteUrl: seoPages.site.siteUrl,
   defaultImage: seoPages.site.defaultImage,
   twitterHandle: seoPages.site.twitterHandle,
-  // Keyed the way the old literal was: route slug, with home under "home".
-  pages: Object.fromEntries(
-    seoPages.pages.map((page) => [
-      page.path || "home",
-      {
-        path: page.path,
-        title: page.title,
-        description: page.description,
-        keywords: page.keywords,
-        image: page.image,
-      },
-    ]),
-  ),
 };
+
+// The stub set is derived from the registry, not from the JSON rows. The unit
+// suite re-runs this exact matcher over src/app/routes.ts and compares it with
+// the live `appRoutes` array (tests/unit/seo-single-source.test.ts, E2).
+const ROUTE_PATH_LITERAL = /path:\s*"([^"]*)"/g;
+
+function readRouteSlugs() {
+  const routesSource = fs.readFileSync(
+    path.join(__dirname, "..", "src", "app", "routes.ts"),
+    "utf8",
+  );
+  return [...routesSource.matchAll(ROUTE_PATH_LITERAL)].map((match) =>
+    match[1] === "/" ? "" : match[1].replace(/^\//, ""),
+  );
+}
+
+const routeSlugs = readRouteSlugs();
+const pagesByPath = new Map(seoPages.pages.map((page) => [page.path, page]));
+const routeSlugSet = new Set(routeSlugs);
+const routesMissingPage = routeSlugs.filter((slug) => !pagesByPath.has(slug));
+const pagesMissingRoute = [...pagesByPath.keys()].filter(
+  (slug) => !routeSlugSet.has(slug),
+);
+if (routesMissingPage.length > 0 || pagesMissingRoute.length > 0) {
+  console.error("src/app/routes.ts and src/config/seo-pages.json disagree:");
+  if (routesMissingPage.length > 0) {
+    console.error(
+      "  registry routes without a page row:",
+      routesMissingPage.join(", "),
+    );
+  }
+  if (pagesMissingRoute.length > 0) {
+    console.error(
+      "  page rows without a registry route:",
+      pagesMissingRoute.join(", "),
+    );
+  }
+  process.exit(1);
+}
 
 function generateMetaTags(page) {
   const url = page.path
@@ -161,16 +190,16 @@ if (fs.existsSync(viteIndexPath)) {
 }
 
 // Generate index.html for home
-const homePage = seoConfig.pages.home;
+const homePage = pagesByPath.get("");
 const homeHTML = generateHTML(homePage, linkTags, scriptTags);
 fs.writeFileSync(path.join(distDir, "index.html"), homeHTML);
 console.log("✓ Generated: index.html (Home)");
 
-// Generate HTML for each route
-Object.entries(seoConfig.pages).forEach(([key, page]) => {
-  if (key === "home") return; // Skip home, already generated
+// Generate HTML for each route the registry declares
+for (const slug of routeSlugs) {
+  if (slug === "") continue; // Skip home, already generated
 
-  const routeDir = path.join(distDir, page.path);
+  const routeDir = path.join(distDir, slug);
 
   // Create directory for route
   if (!fs.existsSync(routeDir)) {
@@ -178,10 +207,10 @@ Object.entries(seoConfig.pages).forEach(([key, page]) => {
   }
 
   // Generate HTML file
-  const html = generateHTML(page, linkTags, scriptTags);
+  const html = generateHTML(pagesByPath.get(slug), linkTags, scriptTags);
   fs.writeFileSync(path.join(routeDir, "index.html"), html);
-  console.log(`✓ Generated: ${page.path}/index.html`);
-});
+  console.log(`✓ Generated: ${slug}/index.html`);
+}
 
 console.log("\n✅ All HTML files generated successfully!");
 console.log(
