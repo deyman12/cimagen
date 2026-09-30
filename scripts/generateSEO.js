@@ -2,6 +2,8 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
+import { buildRobotsTxt, buildSitemapXml } from "./seoArtifacts.js";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -249,6 +251,19 @@ for (const slug of routeSlugs) {
   fs.writeFileSync(path.join(routeDir, "index.html"), html);
   console.log(`✓ Generated: ${slug}/index.html`);
 }
+
+// robots.txt + sitemap.xml (E6): same registry, same origin. Written after
+// the stubs so the dist listing shows the full artifact set together.
+fs.writeFileSync(
+  path.join(distDir, "robots.txt"),
+  buildRobotsTxt(seoConfig.siteUrl),
+);
+console.log("✓ Generated: robots.txt");
+fs.writeFileSync(
+  path.join(distDir, "sitemap.xml"),
+  buildSitemapXml(routeSlugs, seoConfig.siteUrl),
+);
+console.log("✓ Generated: sitemap.xml");
 
 console.log("\n✅ All HTML files generated successfully!");
 console.log(
