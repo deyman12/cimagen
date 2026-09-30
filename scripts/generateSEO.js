@@ -65,13 +65,51 @@ if (routesMissingPage.length > 0 || pagesMissingRoute.length > 0) {
   process.exit(1);
 }
 
+// Hashed public asset URLs (roadmap E3): scripts/hashPublicAssets.js (a
+// build-only Vite plugin inside `vite build`) renames every public/ copy in
+// dist and records the mapping in dist/asset-manifest.json. The og:image URLs
+// this script writes are public-asset references too, so they must point at
+// the hashed names — unhashed URLs go stale in browser caches.
+const manifestPath = path.join(__dirname, "..", "dist", "asset-manifest.json");
+let assetManifest = { dirs: {}, files: {} };
+if (fs.existsSync(manifestPath)) {
+  assetManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+} else {
+  console.warn(
+    "generateSEO: dist/asset-manifest.json not found — og:image URLs stay unhashed (a `vite build` writes it)",
+  );
+}
+
+// `/cimagen/images/x.webp` -> `/cimagen/images/x.<hash>.webp` (file units),
+// `/cimagen/images/memes_template/y.jpg` ->
+// `/cimagen/images/memes_template.<hash>/y.jpg` (directory units keep their
+// internal names). No entry — e.g. the legacy `sample-*` names that no longer
+// exist in public/ — means the URL passes through verbatim.
+function mapPublicAssetUrl(url) {
+  const rel = url.replace(/^\/cimagen\//, "");
+  const file = assetManifest.files[rel];
+  if (file) return `/cimagen/${file.name}`;
+  let best = null;
+  for (const [dir, entry] of Object.entries(assetManifest.dirs)) {
+    if (
+      rel.startsWith(`${dir}/`) &&
+      (best === null || dir.length > best.dir.length)
+    ) {
+      best = { dir, entry };
+    }
+  }
+  return best
+    ? `/cimagen/${best.entry.name}${rel.slice(best.dir.length)}`
+    : url;
+}
+
 function generateMetaTags(page) {
   const url = page.path
     ? `${seoConfig.siteUrl}/${page.path}`
     : seoConfig.siteUrl;
   const imageUrl = page.image
-    ? `https://motebaya.github.io${page.image}`
-    : `https://motebaya.github.io${seoConfig.defaultImage}`;
+    ? `https://motebaya.github.io${mapPublicAssetUrl(page.image)}`
+    : `https://motebaya.github.io${mapPublicAssetUrl(seoConfig.defaultImage)}`;
 
   return `
     <!-- Primary Meta Tags -->
