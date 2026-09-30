@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import { getTimestamp, upscaleImage } from "../lib/index.js";
 import type { UpscalerModelEntry, UpscalerSettings } from "../lib/index.js";
 
@@ -18,9 +19,11 @@ export default function useUpscalerExport({
   settings,
   onError,
 }: UseUpscalerExportParams) {
-  const [exportingFormats, setExportingFormats] = useState<
-    Record<string, boolean>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag();
 
   const flight = useExportSingleFlight();
 
@@ -39,7 +42,7 @@ export default function useUpscalerExport({
     // reads `false`; the ref guard closes that window (B13).
     if (!flight.tryBegin()) return;
 
-    setExportingFormats((current) => ({ ...current, [format]: true }));
+    beginExport(format);
     onError(null);
 
     try {
@@ -61,7 +64,7 @@ export default function useUpscalerExport({
       onError(message || "Failed to export upscaled image.");
     } finally {
       flight.end();
-      setExportingFormats((current) => ({ ...current, [format]: false }));
+      endExport(format);
     }
   };
 

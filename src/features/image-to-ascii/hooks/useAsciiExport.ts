@@ -7,9 +7,12 @@ import {
   type AsciiSettings,
 } from "../lib/index.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag, {
+  type PerFormatExportFlags,
+} from "../../../shared/hooks/usePerFormatExportFlag.js";
 
 /** In-flight flags keyed by export format; absent means "not exporting". */
-export type AsciiExportFlags = Partial<Record<AsciiExportFormat, boolean>>;
+export type AsciiExportFlags = PerFormatExportFlags<AsciiExportFormat>;
 
 export type AsciiExportViewModel = ReturnType<typeof useAsciiExport>;
 
@@ -25,7 +28,11 @@ export default function useAsciiExport({
   textColor: string;
 }) {
   const [copyState, setCopyState] = useState(false);
-  const [exportingFormats, setExportingFormats] = useState<AsciiExportFlags>({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag<AsciiExportFormat>();
   const flight = useExportSingleFlight();
 
   useEffect(() => {
@@ -64,11 +71,7 @@ export default function useAsciiExport({
 
     // NOTE (behavior freeze): no catch here, so a failed encode rejects the click
     // handler silently (the flag still resets in `finally`). Preserved, not fixed.
-    setExportingFormats((current) => {
-      const next = { ...current };
-      next[format] = true;
-      return next;
-    });
+    beginExport(format);
     try {
       await downloadAsciiImage(asciiResult, format, {
         fontSize: settings.fontSize + 5,
@@ -80,11 +83,7 @@ export default function useAsciiExport({
       });
     } finally {
       flight.end(format);
-      setExportingFormats((current) => {
-        const next = { ...current };
-        next[format] = false;
-        return next;
-      });
+      endExport(format);
     }
   };
 

@@ -8,6 +8,7 @@ import type {
 } from "../../../shared/hooks/historyTypes.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import { renderStatisticFrame } from "../lib/statisticFrameRenderer.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
@@ -49,9 +50,11 @@ export default function useStatisticFrameCreator() {
   const [isDirty, setIsDirty] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [exportingFormats, setExportingFormats] = useState<
-    Partial<Record<ImageFormat, boolean>>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag<ImageFormat>();
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -147,7 +150,7 @@ export default function useStatisticFrameCreator() {
     // The per-format state flag only commits after this handler returns, so a
     // same-task second click still reads `undefined` (B13).
     if (!flight.tryBegin(format)) return;
-    setExportingFormats((current) => ({ ...current, [format]: true }));
+    beginExport(format);
     setError(null);
 
     try {
@@ -169,7 +172,7 @@ export default function useStatisticFrameCreator() {
       );
     } finally {
       flight.end(format);
-      setExportingFormats((current) => ({ ...current, [format]: false }));
+      endExport(format);
     }
   };
 

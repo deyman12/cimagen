@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import {
   createLineArtExportCanvas,
   getTimestamp,
@@ -19,9 +19,11 @@ export default function useLineArtExport({
   onError: (message: string | null) => void;
   settings: LineArtSettings;
 }) {
-  const [exportingFormats, setExportingFormats] = useState<
-    Record<string, boolean>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag();
 
   const flight = useExportSingleFlight();
 
@@ -33,7 +35,7 @@ export default function useLineArtExport({
     // same-task second click still reads `undefined` (B13).
     if (!flight.tryBegin(format)) return;
 
-    setExportingFormats((current) => ({ ...current, [format]: true }));
+    beginExport(format);
     onError(null);
 
     try {
@@ -55,7 +57,7 @@ export default function useLineArtExport({
       onError(message || "Failed to export line art image.");
     } finally {
       flight.end(format);
-      setExportingFormats((current) => ({ ...current, [format]: false }));
+      endExport(format);
     }
   };
 

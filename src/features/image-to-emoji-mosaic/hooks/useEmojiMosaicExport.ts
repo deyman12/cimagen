@@ -7,6 +7,7 @@ import {
 import type { EmojiMosaicResult, EmojiSettings } from "../lib/index.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 
 export default function useEmojiMosaicExport({
   backgroundValue,
@@ -20,9 +21,11 @@ export default function useEmojiMosaicExport({
   settings: EmojiSettings;
 }) {
   const [copyState, setCopyState] = useState(false);
-  const [exportingFormats, setExportingFormats] = useState<
-    Record<string, boolean>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag();
   const flight = useExportSingleFlight();
 
   useEffect(() => {
@@ -74,7 +77,7 @@ export default function useEmojiMosaicExport({
     // and re-renders the whole mosaic raster (B13).
     if (!flight.tryBegin(format)) return;
 
-    setExportingFormats((current) => ({ ...current, [format]: true }));
+    beginExport(format);
     try {
       await downloadEmojiImage(
         mosaic,
@@ -94,7 +97,7 @@ export default function useEmojiMosaicExport({
       );
     } finally {
       flight.end(format);
-      setExportingFormats((current) => ({ ...current, [format]: false }));
+      endExport(format);
     }
   };
 

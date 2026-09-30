@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import useLowResPreview from "./useLowResPreview.js";
 
 export type LowResSettings = {
@@ -61,9 +62,11 @@ export type LowResSettingsCardProps = LowResGeneratorViewModel["settingsCard"];
 export type LowResExportCardProps = LowResGeneratorViewModel["exportCard"];
 
 export default function useLowResGenerator() {
-  const [exportingFormats, setExportingFormats] = useState<
-    Record<string, boolean>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag();
   const [fileError, setFileError] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -121,20 +124,14 @@ export default function useLowResGenerator() {
     // cannot reject the click that lands in the same task (B13).
     if (!flight.tryBegin(format)) return;
 
-    setExportingFormats((currentState) => ({
-      ...currentState,
-      [format]: true,
-    }));
+    beginExport(format);
 
     canvas.toBlob(
       (blob) => {
         flight.end(format);
         if (!blob) {
           setFileError("Failed to export image. Please try again.");
-          setExportingFormats((currentState) => ({
-            ...currentState,
-            [format]: false,
-          }));
+          endExport(format);
           return;
         }
 
@@ -145,10 +142,7 @@ export default function useLowResGenerator() {
         link.click();
         URL.revokeObjectURL(url);
 
-        setExportingFormats((currentState) => ({
-          ...currentState,
-          [format]: false,
-        }));
+        endExport(format);
       },
       mimeType,
       quality,

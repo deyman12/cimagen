@@ -4,6 +4,7 @@ import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import {
   DUOTONE_FILTERS,
@@ -37,9 +38,11 @@ export default function useDuotoneCreator() {
   const [isDirty, setIsDirty] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [exportingFormats, setExportingFormats] = useState<
-    Record<string, boolean>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag();
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -140,7 +143,7 @@ export default function useDuotoneCreator() {
     // The per-format state flag only commits after this handler returns, so a
     // same-task second click still reads `undefined` (B13).
     if (!flight.tryBegin(format)) return;
-    setExportingFormats((current) => ({ ...current, [format]: true }));
+    beginExport(format);
     setError(null);
 
     try {
@@ -163,7 +166,7 @@ export default function useDuotoneCreator() {
       );
     } finally {
       flight.end(format);
-      setExportingFormats((current) => ({ ...current, [format]: false }));
+      endExport(format);
     }
   };
 

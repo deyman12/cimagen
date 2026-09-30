@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { PixelArt, PixelSettings } from "../lib/index.js";
 import {
   createPixelJson,
@@ -8,6 +7,7 @@ import {
   renderPixelArtCanvas,
 } from "../lib/index.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 
 interface UsePixelExportParams {
   backgroundValue: string;
@@ -22,9 +22,11 @@ export default function usePixelExport({
   pixelArt,
   settings,
 }: UsePixelExportParams) {
-  const [exportingFormats, setExportingFormats] = useState<
-    Record<string, boolean>
-  >({});
+  const {
+    exportingFormats,
+    beginExport,
+    endExport,
+  } = usePerFormatExportFlag();
 
   const flight = useExportSingleFlight();
 
@@ -37,7 +39,7 @@ export default function usePixelExport({
     // same tick, so they stay single-emission as before (B13).
     if (!flight.tryBegin(format)) return;
 
-    setExportingFormats((current) => ({ ...current, [format]: true }));
+    beginExport(format);
 
     try {
       if (format === "svg") {
@@ -77,7 +79,7 @@ export default function usePixelExport({
       );
     } finally {
       flight.end(format);
-      setExportingFormats((current) => ({ ...current, [format]: false }));
+      endExport(format);
     }
   };
 
