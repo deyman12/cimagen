@@ -16,7 +16,7 @@ import {
 } from "../lib/index.js";
 import { renderFaceBlurPreview } from "../lib/blurPipeline.js";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
-import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
+import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useFaceBlurExport from "./useFaceBlurExport.js";
 import useFaceDetectionModels from "./useFaceDetectionModels.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";

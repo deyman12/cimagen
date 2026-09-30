@@ -17,7 +17,7 @@ import {
 } from "../lib/removalPipeline.js";
 import useBackgroundRemovalExport from "./useBackgroundRemovalExport.js";
 import useBackgroundRemovalModels from "./useBackgroundRemovalModels.js";
-import useImageComparisonSlider from "./useImageComparisonSlider.js";
+import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import {
   getImageAcceptAttribute,
@@ -59,7 +59,7 @@ export default function useBackgroundRemover() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const modelState = useBackgroundRemovalModels();
-  const comparisonSlider = useImageComparisonSlider(50);
+  const comparisonSlider = useBeforeAfterSlider(50);
 
   const { isExporting, exportImage } = useBackgroundRemovalExport({
     imageSrc,

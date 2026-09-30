@@ -1,3 +1,11 @@
+/**
+ * PRE-MERGE FIXTURE — do not edit.
+ *
+ * Verbatim copy of the face-blur before/after slider implementation as it
+ * stood at `9c58f80`, the commit Phase 34 replaced with
+ * `src/shared/hooks/useBeforeAfterSlider.ts`. Source: `src/features/face-blur/hooks/useBeforeAfterSlider.ts`.
+ * `tests/unit/slider-dedup.test.ts` replays these against the shared hook.
+ */
 import { useRef, useState } from "react";
 
 function clamp(value: number, min: number, max: number): number {

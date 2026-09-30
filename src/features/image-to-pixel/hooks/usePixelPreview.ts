@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import type { PixelArt, PixelSettings } from "../lib/index.js";
 // NOTE (behavior freeze): the original imported PIXEL_PREVIEW_MAX_EDGE but never
@@ -16,47 +17,6 @@ export interface PixelPreviewMeta {
   sourceWidth: number;
   sourceHeight: number;
   previewScale: number;
-}
-
-function useBeforeAfterSlider(initialPosition = 50) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const draggingRef = useRef(false);
-  const [position, setPosition] = useState(initialPosition);
-
-  const updateFromClientX = (clientX: number): void => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect || !rect.width) return;
-
-    const nextPosition = Math.min(
-      100,
-      Math.max(0, ((clientX - rect.left) / rect.width) * 100),
-    );
-    setPosition(nextPosition);
-  };
-
-  return {
-    containerRef,
-    position,
-    sliderHandlers: {
-      onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
-        draggingRef.current = true;
-        updateFromClientX(event.clientX);
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      },
-      onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
-        if (!draggingRef.current) return;
-        updateFromClientX(event.clientX);
-      },
-      onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => {
-        draggingRef.current = false;
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      },
-      onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => {
-        draggingRef.current = false;
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      },
-    },
-  };
 }
 
 interface UsePixelPreviewParams {

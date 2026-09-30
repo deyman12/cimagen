@@ -9,5 +9,5 @@ export type {
   LowResSettingsCardProps,
   LowResSettingUpdater,
 } from "./hooks/useLowResGenerator.js";
-export type { BeforeAfterSliderViewModel } from "./hooks/useBeforeAfterSlider.js";
+export type { BeforeAfterSliderViewModel } from "../../shared/hooks/useBeforeAfterSlider.js";
 export type { LowResPreviewViewModel } from "./hooks/useLowResPreview.js";

@@ -7,7 +7,7 @@ export type {
   FaceBlurResultDetailsCardProps,
 } from "./hooks/useFaceBlur.js";
 export type { FaceDetectionModelsViewModel } from "./hooks/useFaceDetectionModels.js";
-export type { BeforeAfterSliderViewModel } from "./hooks/useBeforeAfterSlider.js";
+export type { BeforeAfterSliderViewModel } from "../../shared/hooks/useBeforeAfterSlider.js";
 export type {
   FaceBlurSettings,
   FaceBlurEffect,

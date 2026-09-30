@@ -9,7 +9,7 @@ import {
   UPSCALE_EXPORT_FORMATS,
 } from "../lib/index.js";
 import type { UpscaledResult, UpscalerSettings } from "../lib/index.js";
-import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
+import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useUpscalerExport from "./useUpscalerExport.js";
 import useUpscalerLoading from "./useUpscalerLoading.js";
 import useUpscalerModels from "./useUpscalerModels.js";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import {
   createLineArt,
@@ -10,51 +10,6 @@ import {
   type LineArtResult,
   type LineArtSettings,
 } from "../lib/index.js";
-
-/**
- * Before/after reveal slider. Extracted from the original useLineArtPreview.js as a
- * module-local helper (behavior unchanged).
- */
-function useBeforeAfterSlider(initialPosition = 50) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const draggingRef = useRef(false);
-  const [position, setPosition] = useState<number>(initialPosition);
-
-  const updateFromClientX = (clientX: number): void => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect || !rect.width) return;
-
-    const nextPosition = Math.min(
-      100,
-      Math.max(0, ((clientX - rect.left) / rect.width) * 100),
-    );
-    setPosition(nextPosition);
-  };
-
-  return {
-    containerRef,
-    position,
-    sliderHandlers: {
-      onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-        draggingRef.current = true;
-        updateFromClientX(event.clientX);
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      },
-      onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-        if (!draggingRef.current) return;
-        updateFromClientX(event.clientX);
-      },
-      onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
-        draggingRef.current = false;
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      },
-      onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => {
-        draggingRef.current = false;
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      },
-    },
-  };
-}
 
 export default function useLineArtPreview({
   backgroundValue,

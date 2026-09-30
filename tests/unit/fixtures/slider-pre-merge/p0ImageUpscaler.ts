@@ -1,3 +1,11 @@
+/**
+ * PRE-MERGE FIXTURE — do not edit.
+ *
+ * Verbatim copy of the image-upscaler before/after slider implementation as it
+ * stood at `9c58f80`, the commit Phase 34 replaced with
+ * `src/shared/hooks/useBeforeAfterSlider.ts`. Source: `src/features/image-upscaler/hooks/useBeforeAfterSlider.ts`.
+ * `tests/unit/slider-dedup.test.ts` replays these against the shared hook.
+ */
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 

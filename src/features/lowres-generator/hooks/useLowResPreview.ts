@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import { degradeImage } from "../lib/imageDegradation.js";
 import type { LowResSettings } from "./useLowResGenerator.js";
-import useBeforeAfterSlider from "./useBeforeAfterSlider.js";
+import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 
 /** Public shape of the low-res preview view-model. */
 export type LowResPreviewViewModel = ReturnType<typeof useLowResPreview>;

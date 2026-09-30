@@ -5,7 +5,7 @@ export type {
   BackgroundRemoverComparisonPreviewProps,
   BackgroundRemoverSettingsPanelProps,
 } from "./hooks/useBackgroundRemover.js";
-export type { ImageComparisonSliderState } from "./hooks/useImageComparisonSlider.js";
+export type { BeforeAfterSliderViewModel as ImageComparisonSliderState } from "../../shared/hooks/useBeforeAfterSlider.js";
 export type { BackgroundRemovalModelsState } from "./hooks/useBackgroundRemovalModels.js";
 export type {
   BackgroundMode,
