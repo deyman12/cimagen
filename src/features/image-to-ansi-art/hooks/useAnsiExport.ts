@@ -13,11 +13,13 @@ export default function useAnsiExport({
   ansiResult,
   fontSize,
   lineHeight,
+  onError,
   terminalTheme,
 }: {
   ansiResult: AnsiArtResult | null;
   fontSize: number;
   lineHeight: number;
+  onError: (message: string | null) => void;
   terminalTheme: AnsiTerminalTheme;
 }) {
   const [copyState, setCopyState] = useState<AnsiClipboardMode | null>(null);
@@ -58,6 +60,9 @@ export default function useAnsiExport({
     // This path had no re-entry check at all: every click re-ran the terminal
     // raster build and emitted its own PNG (B13).
     if (!flight.tryBegin()) return;
+
+    onError(null);
+
     try {
       await downloadAnsiPreviewImage(ansiResult, {
         fontSize,
@@ -65,6 +70,15 @@ export default function useAnsiExport({
         themeBackground: terminalTheme.background,
         themeText: terminalTheme.text,
       });
+    } catch (exportError) {
+      // Until C3 this rejected into the click handler with no catch: the encode
+      // failure was an unhandled rejection and the page said nothing.
+      console.error(exportError);
+      onError(
+        (exportError instanceof Error
+          ? exportError.message
+          : undefined) || "Failed to export ANSI art.",
+      );
     } finally {
       flight.end();
     }

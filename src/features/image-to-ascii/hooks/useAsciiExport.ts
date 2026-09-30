@@ -19,11 +19,13 @@ export type AsciiExportViewModel = ReturnType<typeof useAsciiExport>;
 export default function useAsciiExport({
   asciiResult,
   backgroundValue,
+  onError,
   settings,
   textColor,
 }: {
   asciiResult: AsciiResult | null;
   backgroundValue: string;
+  onError: (message: string | null) => void;
   settings: AsciiSettings;
   textColor: string;
 }) {
@@ -69,9 +71,9 @@ export default function useAsciiExport({
     // a second click arrives in the same task (B13).
     if (!flight.tryBegin(format)) return;
 
-    // NOTE (behavior freeze): no catch here, so a failed encode rejects the click
-    // handler silently (the flag still resets in `finally`). Preserved, not fixed.
     beginExport(format);
+    onError(null);
+
     try {
       await downloadAsciiImage(asciiResult, format, {
         fontSize: settings.fontSize + 5,
@@ -81,6 +83,16 @@ export default function useAsciiExport({
         backgroundColor: backgroundValue,
         textColor,
       });
+    } catch (exportError) {
+      // B13 froze this without a catch (the flag still reset in `finally`); C3
+      // lifted the freeze so a failed encode reaches the page's error banner
+      // instead of rejecting into the click handler unseen.
+      console.error(exportError);
+      onError(
+        (exportError instanceof Error
+          ? exportError.message
+          : undefined) || "Failed to export ASCII image.",
+      );
     } finally {
       flight.end(format);
       endExport(format);

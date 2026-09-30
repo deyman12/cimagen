@@ -3,7 +3,11 @@ import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import { getTimestamp } from "../lib/index.js";
 import type { HtmlExportFormat } from "../lib/index.js";
 
-export default function useHtmlExport() {
+export default function useHtmlExport({
+  onError,
+}: {
+  onError: (message: string | null) => void;
+}) {
   const exportInFlightRef = useRef(false);
 
   const exportCapture = async (
@@ -20,12 +24,23 @@ export default function useHtmlExport() {
     }
 
     exportInFlightRef.current = true;
+    onError(null);
+
     try {
       await downloadCanvas(
         canvas,
         `html_capture_${getTimestamp()}`,
         format,
         format === "webp" ? 0.92 : 0.95,
+      );
+    } catch (exportError) {
+      // Until C3 this rejected into the click handler with no catch: the encode
+      // failure was an unhandled rejection and the page said nothing.
+      console.error(exportError);
+      onError(
+        (exportError instanceof Error
+          ? exportError.message
+          : undefined) || "Failed to export HTML capture.",
       );
     } finally {
       exportInFlightRef.current = false;

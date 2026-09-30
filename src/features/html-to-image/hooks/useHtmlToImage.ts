@@ -60,7 +60,6 @@ export default function useHtmlToImage() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const viewport = useHtmlViewport();
-  const { exportCapture } = useHtmlExport();
 
   useEffect(() => {
     let active = true;
@@ -116,6 +115,9 @@ export default function useHtmlToImage() {
     urlInput,
     renderOptions,
   });
+  // The export hook is created after the renderer (C3) so a failed encode can
+  // surface through the same error banner the renderer already feeds.
+  const { exportCapture } = useHtmlExport({ onError: renderer.setError });
 
   useEffect(() => {
     if (!renderer.result?.canvas) {

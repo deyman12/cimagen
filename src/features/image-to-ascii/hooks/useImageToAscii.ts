@@ -41,6 +41,7 @@ export default function useImageToAscii() {
   const exportActions = useAsciiExport({
     asciiResult: renderer.asciiResult,
     backgroundValue,
+    onError: renderer.setError,
     settings,
     textColor,
   });

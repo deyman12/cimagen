@@ -56,6 +56,7 @@ export default function useImageToAnsiArt() {
     ansiResult: renderer.ansiResult,
     fontSize: settings.fontSize,
     lineHeight: settings.lineHeight,
+    onError: renderer.setError,
     terminalTheme,
   });
 
