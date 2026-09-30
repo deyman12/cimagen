@@ -3,6 +3,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { AsciiPreviewCardProps } from "../hooks/useImageToAscii.js";
 import AsciiTerminalHeader from "./AsciiTerminalHeader.tsx";
 import AsciiTerminalViewport from "./AsciiTerminalViewport.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function AsciiPreviewCard({
   asciiMeta,
@@ -30,6 +31,7 @@ export default function AsciiPreviewCard({
   settings,
   textColor,
 }: AsciiPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

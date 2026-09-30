@@ -5,6 +5,7 @@ import type { LowResPreviewCardProps } from "../hooks/useLowResGenerator.js";
 import LowResBeforeAfterSlider from "./LowResBeforeAfterSlider.tsx";
 import LowResEmptyState from "./LowResEmptyState.tsx";
 import LowResPreviewToolbar from "./LowResPreviewToolbar.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function LowResPreviewCard({
   comparisonSlider,
@@ -22,6 +23,7 @@ export default function LowResPreviewCard({
   originalCanvasRef,
   processedCanvasRef,
 }: LowResPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
 
   return (

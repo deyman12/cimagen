@@ -5,6 +5,7 @@ import PaletteEmptyState from "./PaletteEmptyState.tsx";
 import PaletteImageOverlay from "./PaletteImageOverlay.tsx";
 import PaletteResultCard from "./PaletteResultCard.tsx";
 import PaletteToolbar from "./PaletteToolbar.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function PalettePreviewCard({
   copiedColorId,
@@ -32,6 +33,7 @@ export default function PalettePreviewCard({
   selectedColorId,
   showPercentages,
 }: PalettePreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

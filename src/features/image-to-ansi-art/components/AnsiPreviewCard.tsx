@@ -2,6 +2,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import AnsiTerminalHeader from "./AnsiTerminalHeader.tsx";
 import AnsiTerminalViewport from "./AnsiTerminalViewport.tsx";
 import type { AnsiPreviewCardProps } from "../hooks/useImageToAnsiArt.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function AnsiPreviewCard({
   ansiResult,
@@ -21,6 +22,7 @@ export default function AnsiPreviewCard({
   settings,
   terminalTheme,
 }: AnsiPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

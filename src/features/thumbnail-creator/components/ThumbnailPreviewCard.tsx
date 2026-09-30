@@ -2,11 +2,13 @@ import { Loader2 } from "lucide-react";
 import { HEIGHT, WIDTH } from "../lib/thumbnailRenderer.js";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { ThumbnailPreviewCardProps } from "../hooks/useThumbnailCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function ThumbnailPreviewCard({
   isRendering,
   previewCanvasRef,
 }: ThumbnailPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

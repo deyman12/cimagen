@@ -5,6 +5,7 @@ import type { FaceBlurPreviewCardProps } from "../hooks/useFaceBlur.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import FaceBlurActions from "./FaceBlurActions.tsx";
 import FaceBlurEmptyState from "./FaceBlurEmptyState.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function FaceBlurPreviewCard({
   comparisonSlider,
@@ -23,6 +24,7 @@ export default function FaceBlurPreviewCard({
   onRemoveImage,
   onToggleFace,
 }: FaceBlurPreviewCardProps) {
+  useAnnounceStatus(isBusy, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
   const [targetedFaceId, setTargetedFaceId] = useState<string | null>(null);
   const hitPadding = 10;

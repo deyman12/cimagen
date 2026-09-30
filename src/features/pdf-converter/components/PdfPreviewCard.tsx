@@ -5,6 +5,7 @@ import PdfPageQueue from "./PdfPageQueue.tsx";
 import PdfPreviewPane from "./PdfPreviewPane.tsx";
 import PdfResultToolbar from "./PdfResultToolbar.tsx";
 import PdfUploadEmptyState from "./PdfUploadEmptyState.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function PdfPreviewCard({
   draggedIndex,
@@ -28,6 +29,7 @@ export default function PdfPreviewCard({
   previewUrls,
   queueCount,
 }: PdfPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden"

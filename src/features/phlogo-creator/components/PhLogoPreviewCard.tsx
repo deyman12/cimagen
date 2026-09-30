@@ -1,12 +1,14 @@
 import { Loader2, Type } from "lucide-react";
 import type { PhLogoPreviewCardProps } from "../hooks/usePhLogoCreator.js";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function PhLogoPreviewCard({
   hasContent,
   isRendering,
   previewCanvasRef,
 }: PhLogoPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

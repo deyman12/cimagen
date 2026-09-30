@@ -2,6 +2,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { DuotonePreviewCardProps } from "../hooks/useDuotoneCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function DuotonePreviewCard({
   fileInputRef,
@@ -19,6 +20,7 @@ export default function DuotonePreviewCard({
   onRemoveImage,
   previewCanvasRef,
 }: DuotonePreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   // NOTE: forwarded by the hook but never rendered (behavior frozen from JSX)
   void imageSrc;
   void isDragging;

@@ -2,6 +2,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { WastedPreviewCardProps } from "../hooks/useWastedCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function WastedPreviewCard({
   fileInputRef,
@@ -19,6 +20,7 @@ export default function WastedPreviewCard({
   onRemoveImage,
   previewCanvasRef,
 }: WastedPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   // NOTE (behavior freeze): `imageSrc`/`isDragging` are destructured but
   // unused in the original JSX — the canvas is painted by the hook and no
   // drop-zone highlight style is applied. Kept as-is.

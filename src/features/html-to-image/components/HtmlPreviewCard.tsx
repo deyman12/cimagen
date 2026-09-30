@@ -1,12 +1,14 @@
 import { Loader2 } from "lucide-react";
 import HtmlEmptyState from "./HtmlEmptyState.tsx";
 import type { HtmlPreviewCardProps } from "../hooks/useHtmlToImage.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function HtmlPreviewCard({
   canvasRef,
   capturedCanvas,
   isRendering,
 }: HtmlPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

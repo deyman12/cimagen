@@ -1,12 +1,14 @@
 import { Loader2, Type } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { BlackpinkPreviewCardProps } from "../hooks/useBlackpinkCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function BlackpinkPreviewCard({
   hasContent,
   isRendering,
   previewCanvasRef,
 }: BlackpinkPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"

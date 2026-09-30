@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ImageIcon, Loader2, Upload, X } from "lucide-react";
 import CreatorUploadDropzone from "../../../shared/ui/CreatorUploadDropzone.tsx";
 import type { ImagePreviewCardProps } from "../hooks/useAdvancedCropper.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function ImagePreviewCard({
   fileInputRef,
@@ -18,6 +19,7 @@ export default function ImagePreviewCard({
   onRemoveImage,
   interactionHandlers,
 }: ImagePreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
 
   return (

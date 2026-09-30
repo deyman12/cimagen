@@ -3,6 +3,7 @@
  */
 import type { ImageFormat } from "./exportTypes.js";
 import { IMAGE_FORMAT_MIME } from "./exportTypes.js";
+import { announce } from "./liveAnnouncer.js";
 
 /**
  * Converts a canvas to a Blob in the specified format.
@@ -65,6 +66,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   document.body.removeChild(a);
   // Delay revocation slightly to ensure download starts
   setTimeout(() => URL.revokeObjectURL(url), 100);
+  announce(`Download started: ${filename}`);
 }
 
 /**

@@ -11,6 +11,7 @@ import type {
   WatermarkBound,
   WatermarkRenderResult,
 } from "../lib/index.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export type WatermarkPreviewAreaProps = {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -52,6 +53,7 @@ export default function WatermarkPreviewArea({
   onTransform,
   onBackgroundPointerDown,
 }: WatermarkPreviewAreaProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       ref={containerRef}

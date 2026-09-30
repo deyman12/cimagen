@@ -2,6 +2,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { PokemonCardPreviewCardProps } from "../hooks/usePokemonCardCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function PokemonCardPreviewCard({
   fileInputRef,
@@ -18,6 +19,7 @@ export default function PokemonCardPreviewCard({
   onRemoveImage,
   previewCanvasRef,
 }: PokemonCardPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   // NOTE (behavior freeze): `isDragging` is forwarded by the hook but was never
   // consumed by this component's markup, so it is intentionally not destructured.
   return (

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { announce } from "../lib/liveAnnouncer.js";
 
 /**
  * Synchronous re-entry guard for exports whose artifact is emitted
@@ -32,6 +33,7 @@ export default function useExportSingleFlight(): ExportSingleFlight {
   const tryBegin = useCallback((key: string = EXPORT_ALL): boolean => {
     if (inFlight.current.has(key)) return false;
     inFlight.current.add(key);
+    announce("Exporting...");
     return true;
   }, []);
 

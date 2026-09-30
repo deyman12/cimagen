@@ -6,6 +6,7 @@ import type {
   WatermarkTransformEvent,
 } from "../../../shared/ui/watermarkOverlayTypes.js";
 import type { MemeBound, MemeRenderResult } from "../lib/index.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function MemeCanvas({
   previewCanvasRef,
@@ -28,6 +29,8 @@ export default function MemeCanvas({
   onSelectionTransform: (event: WatermarkTransformEvent) => void;
   onPreviewPointerDown: (event: WatermarkBackgroundPointerEvent) => void;
 }) {
+  useAnnounceStatus(isRendering, "Processing...");
+
   return (
     <div className="relative flex justify-center">
       <div className="relative inline-block mx-auto">

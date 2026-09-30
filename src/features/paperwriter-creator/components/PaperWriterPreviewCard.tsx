@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { PaperWriterPreviewCardProps } from "../hooks/usePaperWriterCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function PaperWriterPreviewCard({
   currentPage,
@@ -11,6 +12,7 @@ export default function PaperWriterPreviewCard({
   pageCount,
   pages,
 }: PaperWriterPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden"

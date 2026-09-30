@@ -4,6 +4,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { EmojiPreviewCardProps } from "../hooks/useImageToEmojiMosaic.js";
 import EmojiMosaicPreviewHeader from "./EmojiMosaicPreviewHeader.tsx";
 import EmojiMosaicViewport from "./EmojiMosaicViewport.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function EmojiMosaicPreviewCard({
   background,
@@ -23,6 +24,7 @@ export default function EmojiMosaicPreviewCard({
   previewMode,
   previewModeOptions,
 }: EmojiPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
   const transparentCheckerboard: React.CSSProperties = {
     backgroundColor: "#f8fafc",

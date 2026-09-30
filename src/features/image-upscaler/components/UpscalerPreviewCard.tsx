@@ -6,6 +6,7 @@ import type { UpscalerPreviewCardProps } from "../hooks/useImageUpscaler.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import UpscalerEmptyState from "./UpscalerEmptyState.tsx";
 import UpscalerLoadingOverlay from "./UpscalerLoadingOverlay.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function UpscalerPreviewCard({
   comparisonSlider,
@@ -23,6 +24,7 @@ export default function UpscalerPreviewCard({
   originalCanvasRef,
   processedCanvasRef,
 }: UpscalerPreviewCardProps) {
+  useAnnounceStatus(isBusy, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
 
   return (

@@ -2,6 +2,7 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { ImageIcon, Loader2 } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { StatisticFramePreviewCardProps } from "../hooks/useStatisticFrameCreator.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function StatisticFramePreviewCard({
   fileInputRef,
@@ -20,6 +21,7 @@ export default function StatisticFramePreviewCard({
   previewCanvasRef,
   previewSize,
 }: StatisticFramePreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   // NOTE (behavior freeze): imageSrc and previewSize were destructured but
   // never rendered by the original component (the canvas is drawn
   // imperatively); kept on the prop surface and voided for noUnusedLocals.

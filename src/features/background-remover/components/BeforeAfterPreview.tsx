@@ -5,6 +5,7 @@ import BackgroundRemoverActions from "./BackgroundRemoverActions.tsx";
 import BackgroundRemoverEmptyState from "./BackgroundRemoverEmptyState.tsx";
 import ImageComparisonSlider from "./ImageComparisonSlider.tsx";
 import type { BackgroundRemoverComparisonPreviewProps } from "../hooks/useBackgroundRemover.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export type BeforeAfterPreviewProps =
   BackgroundRemoverComparisonPreviewProps;
@@ -23,6 +24,7 @@ export default function BeforeAfterPreview({
   onRemoveImage,
   comparisonSlider,
 }: BeforeAfterPreviewProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
   const checkerboardStyle = {
     backgroundColor: "#f8fafc",

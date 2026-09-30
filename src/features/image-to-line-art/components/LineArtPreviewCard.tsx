@@ -5,6 +5,7 @@ import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import LineArtEmptyState from "./LineArtEmptyState.tsx";
 import LineArtToolbar from "./LineArtToolbar.tsx";
 import type { LineArtPreviewCardProps } from "../hooks/useImageToLineArt.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 // NOTE (behavior freeze): the view-model's previewCard also carries `imageSrc`,
 // which the original card never consumed; it is intentionally left undestructured.
@@ -24,6 +25,7 @@ export default function LineArtPreviewCard({
   originalCanvasRef,
   processedCanvasRef,
 }: LineArtPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
   const checkerboardStyle = {
     backgroundColor: "#f8fafc",

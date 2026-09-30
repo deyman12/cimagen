@@ -4,6 +4,7 @@ import type { PixelPreviewCardProps } from "../hooks/useImageToPixel.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
 import PixelEmptyState from "./PixelEmptyState.tsx";
 import PixelToolbar from "./PixelToolbar.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 export default function PixelPreviewCard({
   comparisonSlider,
@@ -26,6 +27,7 @@ export default function PixelPreviewCard({
   previewMeta,
   processedCanvasRef,
 }: PixelPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   // NOTE (behavior freeze): the view model forwards these to previewCard but the
   // original component never rendered them; kept in props, referenced to satisfy
   // noUnusedLocals without changing output.

@@ -1,6 +1,7 @@
 import { Loader2, Sparkles } from "lucide-react";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { BlueArchiveLogoPreviewCardProps } from "../hooks/useBlueArchiveLogo.js";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 
 const checkerboardStyle: React.CSSProperties = {
   backgroundColor: "#f8fafc",
@@ -16,6 +17,7 @@ export default function BlueArchiveLogoPreviewCard({
   previewCanvasRef,
   transparentMode,
 }: BlueArchiveLogoPreviewCardProps) {
+  useAnnounceStatus(isRendering, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden relative"
