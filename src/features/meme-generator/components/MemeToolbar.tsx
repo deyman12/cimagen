@@ -1,13 +1,7 @@
 import { Download, Loader2, Plus, Sticker, Upload } from "lucide-react";
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { MemeToolbarProps } from "../hooks/useMemeEditor.js";
-
-const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
 
 export default function MemeToolbar({
   inputAccept,

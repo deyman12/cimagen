@@ -1,4 +1,3 @@
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import type { EmojiSelectOption, EmojiSettings } from "./emojiTypes.js";
 
 export const DEFAULT_EMOJI_MOSAIC_SETTINGS: EmojiSettings = {
@@ -71,9 +70,5 @@ export const EMOJI_PREVIEW_MODE_OPTIONS: Record<string, string> = {
   mosaic: "Mosaic Result",
 };
 
-export const EMOJI_EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export { IMAGE_EXPORT_FORMATS as EMOJI_EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 

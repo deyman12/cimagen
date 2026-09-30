@@ -1,5 +1,3 @@
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
-
 /** Supported crop-mask shapes (matches CROP_SHAPE_OPTIONS keys). */
 export type CropShape =
   | "rectangle"
@@ -53,11 +51,7 @@ export const PINCH_ZOOM_DIVISOR = 320;
 export const PINCH_ZOOM_MAX_DELTA = 0.12;
 export const OFFSET_SYNC_EPSILON = 0.0005;
 
-export const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 
 export const CROP_SHAPE_OPTIONS: Array<[CropShape, string]> = [
   ["rectangle", "Rectangle"],

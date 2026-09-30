@@ -2,7 +2,6 @@
  * Face-blur constants + settings contracts (formerly src/utils/face-blur/
  * faceBlurConstants.js — behavior unchanged, values relocated/typed only).
  */
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 /** Blur algorithms exposed by BLUR_EFFECT_OPTIONS. */
 export type FaceBlurEffect = "blur" | "pixelate" | "mosaic";
@@ -68,11 +67,7 @@ export const FACE_MASK_SHAPE_OPTIONS: Array<[FaceMaskShape, string]> = [
   ["rectangle", "Rectangle"],
 ];
 
-export const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 
 export const DEFAULT_FACE_BLUR_SETTINGS: FaceBlurSettings = {
   effect: "blur",

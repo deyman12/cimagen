@@ -2,17 +2,12 @@
  * Background-removal constants (formerly utils/background-remover/
  * backgroundRemovalConstants.js — behavior unchanged, types added).
  */
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 export const PREVIEW_MAX_DIMENSION = 960;
 export const PREVIEW_SEGMENTATION_DIMENSION = 640;
 
 /** Format keys mirror shared ImageFormat (png/jpg/webp). */
-export const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 
 export type BackgroundMode =
   | "transparent"

@@ -3,12 +3,9 @@ import type {
   UpscalerSettings,
   UpscalerTierOption,
 } from "./upscalerTypes.js";
+import { IMAGE_EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 
-export const UPSCALE_EXPORT_FORMATS: UpscaleExportFormat[] = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export const UPSCALE_EXPORT_FORMATS: UpscaleExportFormat[] = IMAGE_EXPORT_FORMATS;
 
 export const UPSCALE_SCALE_OPTIONS: number[] = [2, 4];
 

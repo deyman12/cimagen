@@ -132,11 +132,7 @@ export const SOURCE_MODE_OPTIONS: Array<HtmlSelectOption<HtmlSourceMode>> = [
   { value: "url", label: "URL" },
 ];
 
-export const EXPORT_FORMATS: Array<HtmlExportFormatOption> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 
 export const DEFAULT_HTML_TO_IMAGE_SETTINGS: HtmlToImageDefaultSettings = {
   sourceMode: "html",

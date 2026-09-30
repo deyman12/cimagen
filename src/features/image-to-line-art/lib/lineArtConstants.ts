@@ -1,5 +1,3 @@
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
-
 /** Edge-detection modes selectable in the UI (mirrors LINE_ART_MODE_OPTIONS). */
 export type LineArtMode = "sobel" | "laplacian" | "threshold" | "dog";
 
@@ -215,10 +213,6 @@ export const LINE_ART_OUTPUT_SCALE_OPTIONS: LineArtOption<number>[] = [
 ];
 
 // Format keys align with shared ImageFormat; downloadCanvas honors the same set.
-export const LINE_ART_EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
+export { IMAGE_EXPORT_FORMATS as LINE_ART_EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 
 export const LINE_ART_PREVIEW_MAX_DIMENSION = 900;

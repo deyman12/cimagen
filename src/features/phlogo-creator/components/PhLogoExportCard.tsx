@@ -1,13 +1,7 @@
 import { Download, Loader2 } from "lucide-react";
 import type { PhLogoExportCardProps } from "../hooks/usePhLogoCreator.js";
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
-
-const EXPORT_FORMATS: Array<[ImageFormat, string]> = [
-  ["png", "PNG"],
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-];
 
 export default function PhLogoExportCard({
   disabled,
