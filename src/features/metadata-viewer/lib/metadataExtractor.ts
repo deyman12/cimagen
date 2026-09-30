@@ -442,35 +442,6 @@ function countMetadataFields(value: unknown): number {
 }
 
 /**
- * Formats metadata object as human-readable plain text.
- * Converts each key-value pair to "key: value" format, handling arrays and objects.
- */
-export function formatMetadataAsText(
-  metadata: Record<string, unknown>,
-): string {
-  const lines: string[] = [];
-
-  for (const [key, value] of Object.entries(metadata)) {
-    if (value !== null && value !== undefined) {
-      lines.push(`${key}: ${formatValue(value)}`);
-    }
-  }
-
-  return lines.join("\n");
-}
-
-/** Formats a metadata value for text display (arrays, objects, primitives). */
-function formatValue(value: unknown): string {
-  if (Array.isArray(value)) {
-    return (value as unknown[]).join(", ");
-  }
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
-
-/**
  * Removes all metadata from an image file by re-rendering to canvas.
  * Creates a clean copy without EXIF, GPS, or other embedded metadata.
  */
@@ -510,25 +481,4 @@ export async function removeMetadata(file: File): Promise<Blob> {
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsDataURL(file);
   });
-}
-
-/**
- * Downloads metadata as a timestamped text file:
- * originalname_metadata_timestamp.txt
- */
-export function downloadMetadataAsText(
-  metadata: Record<string, unknown>,
-  originalFilename: string,
-): void {
-  const text = formatMetadataAsText(metadata);
-  const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, -5);
-  const filename = `${originalFilename}_metadata_${timestamp}.txt`;
-
-  const blob = new Blob([text], { type: "text/plain" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }
