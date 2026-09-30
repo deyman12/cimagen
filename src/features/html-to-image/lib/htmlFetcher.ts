@@ -13,17 +13,43 @@ export type HtmlFetchedMarkup = {
 // SEC-004: fetch target is restricted to http/https here; document-embedded
 // URLs are allowlisted in htmlParser.ts (absolutizeUrl).
 export function validateFetchUrl(input: string): string {
-  const normalized = normalizeUrlInput(input);
-  if (!normalized) {
+  const trimmed = input.trim();
+  if (!trimmed) {
     throw new Error("Enter a URL to render.");
   }
 
+  // normalizeUrlInput prefixes `https://` onto anything it does not recognise,
+  // so the scheme has to be judged on the raw input: after normalisation
+  // `ftp://host/` *is* an https URL (`https://ftp//host/`) and gets fetched.
+  if (claimsNonHttpScheme(trimmed)) {
+    throw new Error("Only http and https URLs are supported.");
+  }
+
+  const normalized = normalizeUrlInput(trimmed);
   const target = new URL(normalized, window.location.href);
   if (!/^https?:$/i.test(target.protocol)) {
     throw new Error("Only http and https URLs are supported.");
   }
 
   return target.toString();
+}
+
+/** Before a scheme is added, `host:8080/page` and `scheme:rest` are the same
+ *  shape (RFC 3986 §4.2). Both forms were measured at `56477bb`: the first
+ *  fetches fine, so a numeric remainder or a dotted candidate is a host. */
+function claimsNonHttpScheme(value: string): boolean {
+  const match = /^([a-z][a-z0-9+.-]*):(.*)$/i.exec(value);
+  if (!match) {
+    return false;
+  }
+
+  const scheme = (match[1] ?? "").toLowerCase();
+  const rest = match[2] ?? "";
+  if (scheme === "http" || scheme === "https") {
+    return false;
+  }
+
+  return !/^\d/.test(rest) && !scheme.includes(".");
 }
 
 export async function fetchUrlMarkup(

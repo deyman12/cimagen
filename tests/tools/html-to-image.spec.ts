@@ -644,17 +644,174 @@ test.describe("html-to-image exported raster", () => {
       await page.unroute(testCase.pattern);
     }
 
-    // The scheme gate's friendly wording is unreachable from the UI:
-    // normalizeUrlInput prefixes https:// before validateFetchUrl parses, so the
-    // browser's own TypeError surfaces instead. Contract-level only (a banner,
-    // no raster); the message-quality gap is roadmap item B16.
+    // B16 closed the wording gap this block used to characterise: the scheme gate
+    // now reads the raw input, so the feature's own message surfaces instead of
+    // the browser's `Failed to construct 'URL'` TypeError. Pinned by text here
+    // and across the whole scheme/host table by the spec below.
     await page.goto(appUrl("/html-to-image"));
     await page.getByRole("button", { name: "URL" }).click();
     await page.locator('input[type="url"]').fill("javascript:alert(1)");
-    await expect(page.locator(BANNER)).toHaveCount(1, { timeout: 150_000 });
+    await expect(
+      page.getByText("Only http and https URLs are supported.", {
+        exact: true,
+      }),
+    ).toBeVisible({ timeout: 150_000 });
     expect((await metadataRows(page))["Image size"]).toBe("-");
     await expect(
       page.getByRole("button", { name: "PNG", exact: true }).first(),
     ).toBeDisabled();
+  });
+
+  test("URL branch refuses a non-http scheme before normalising and keeps every host form", async ({
+    page,
+  }) => {
+    test.setTimeout(420_000);
+    // Deliberately no trackErrors: each rejected capture is console.error'd by
+    // the renderer, which is noise the user never sees. The claims are the
+    // banner text, the absence of a network attempt, and the raster dims.
+    //
+    // Before B16, `normalizeUrlInput` prefixed `https://` first and the gate
+    // parsed the result, so a scheme input was never refused: `ftp://h/p` became
+    // `https://ftp//h/p` and rendered a page for a host the user never typed.
+    // Both arms of that table are pinned: refused shapes must not touch the
+    // network, accepted shapes must still fetch and paint.
+    const SENTINEL = "html-to-image-b16.probe.invalid";
+    const attempted: string[] = [];
+    await page.route(
+      (url) =>
+        url.href.includes(SENTINEL) ||
+        url.href.includes("localhost:8123/") ||
+        url.href.includes("127.0.0.1:8124/"),
+      (route) => {
+        attempted.push(route.request().url());
+        return route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          // Renderable per the spec above: an accepted arm must be able to
+          // reach a raster, not just a "too little content" rejection.
+          body:
+            `<!doctype html><html><head><meta charset="utf-8"></head>` +
+            `<body style="background:#ffffff;margin:0">` +
+            `<h1>Scheme gate document</h1>` +
+            `<p>Served offline so the URL branch is exercised without a network.</p>` +
+            RED_BLOCK +
+            `</body></html>`,
+        });
+      },
+    );
+
+    const refused = [
+      "javascript:alert(1)",
+      "data:text/html,<h1>hi</h1>",
+      "file:///etc/hosts",
+      `ftp://${SENTINEL}/page`,
+      `mailto:nobody@${SENTINEL}`,
+      `gopher://${SENTINEL}/page`,
+      "chrome-extension://abc/page",
+    ];
+
+    for (const input of refused) {
+      attempted.length = 0;
+      await page.goto(appUrl("/html-to-image"));
+      await page.getByRole("button", { name: "URL" }).click();
+      await page.locator('input[type="url"]').fill(input);
+      await expect(
+        page.getByText("Only http and https URLs are supported.", {
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 60_000 });
+      // A late attempt would still land in `attempted`, so give it the window.
+      await page.waitForTimeout(1_500);
+      expect(attempted, `nothing is fetched for ${input}`).toEqual([]);
+      expect((await metadataRows(page))["Image size"]).toBe("-");
+      await expect(
+        page.getByRole("button", { name: "PNG", exact: true }).first(),
+      ).toBeDisabled();
+    }
+
+    // The gate's boundary, measured rather than assumed: a *dotted* candidate is
+    // read as a host, so `host:user/repo` and bare `https://` are not refused as
+    // schemes — the URL parser's own TypeError still surfaces. B16 fixed the
+    // scheme wording; malformed-host wording is a different defect and stays
+    // unfixed here, pinned only as "still no fetch, still no raster".
+    const SCHEME_MESSAGE = "Only http and https URLs are supported.";
+    const malformed = ["https://", `${SENTINEL}:user/repo`];
+
+    for (const input of malformed) {
+      attempted.length = 0;
+      await page.goto(appUrl("/html-to-image"));
+      await page.getByRole("button", { name: "URL" }).click();
+      await page.locator('input[type="url"]').fill(input);
+      await expect(page.locator(BANNER)).toHaveCount(1, { timeout: 60_000 });
+      const reason = await bannerText(page);
+      expect(reason, `not the scheme gate for ${input}`).not.toBe(
+        SCHEME_MESSAGE,
+      );
+      await page.waitForTimeout(1_500);
+      expect(attempted, `nothing is fetched for ${input}`).toEqual([]);
+      expect((await metadataRows(page))["Image size"]).toBe("-");
+    }
+
+    const accepted: Array<{ input: string; fetched: string }> = [
+      { input: `http://${SENTINEL}/page`, fetched: `http://${SENTINEL}/page` },
+      // Case-insensitive: the scheme test runs on the lowercased candidate.
+      { input: `HTTP://${SENTINEL}/page`, fetched: `http://${SENTINEL}/page` },
+      { input: `  http://${SENTINEL}/page  `, fetched: `http://${SENTINEL}/page` },
+      { input: `//${SENTINEL}/page`, fetched: `https://${SENTINEL}/page` },
+      // `host:port` is the RFC 3986 §4.2 ambiguity the scheme scan must not eat:
+      // refusing it would break an input this tool served before the fix.
+      {
+        input: `${SENTINEL}:8080/page`,
+        fetched: `https://${SENTINEL}:8080/page`,
+      },
+      // A dotted candidate with an empty port: `https://host:/page` parses, so
+      // this rendered before the fix too. It is the arm that makes the
+      // dotted-candidate rule load-bearing rather than decorative.
+      { input: `${SENTINEL}:/page`, fetched: `https://${SENTINEL}/page` },
+      // A digit-initial candidate never matches a scheme at all.
+      {
+        input: "127.0.0.1:8124/page",
+        fetched: "https://127.0.0.1:8124/page",
+      },
+      { input: "localhost:8123/page", fetched: "https://localhost:8123/page" },
+    ];
+
+    for (const testCase of accepted) {
+      attempted.length = 0;
+      await page.goto(appUrl("/html-to-image"));
+      await page.getByRole("button", { name: "URL" }).click();
+      await page.locator('input[type="url"]').fill(testCase.input);
+      const captured = `${VIEWPORT.width + DEFAULT_CHROME} x ${
+        VIEWPORT.height + DEFAULT_CHROME
+      }`;
+      await expect
+        .poll(
+          async () => {
+            const reason = await bannerText(page);
+            if (reason) {
+              return `banner: ${reason}`;
+            }
+            return (await metadataRows(page))["Image size"] ?? "-";
+          },
+          { timeout: 60_000, message: `accepted ${testCase.input}` },
+        )
+        .toBe(captured);
+      expect(
+        attempted,
+        `exactly one fetch for ${testCase.input}`,
+      ).toContain(testCase.fetched);
+    }
+
+    // The other B16 premise: `"Enter a URL to render."` stays unreachable from
+    // the UI, because the renderer returns on an empty input before fetching.
+    // Unchanged by the fix — recorded so the next reader re-measures, not guesses.
+    attempted.length = 0;
+    await page.goto(appUrl("/html-to-image"));
+    await page.getByRole("button", { name: "URL" }).click();
+    await page.locator('input[type="url"]').fill("   ");
+    await page.waitForTimeout(3_000);
+    expect(await bannerText(page), "no banner for empty input").toBeNull();
+    expect(attempted, "no fetch for empty input").toEqual([]);
+    expect((await metadataRows(page))["Image size"]).toBe("-");
   });
 });
