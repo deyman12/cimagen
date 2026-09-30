@@ -25,7 +25,12 @@ import LazyImage from "../shared/ui/LazyImage.tsx";
 import SEO from "../shared/ui/SEO.tsx";
 import ToolSearch from "../shared/ui/ToolSearch.tsx";
 import tools from "../content/tools.js";
-import type { ToolDefinition } from "../shared/types/toolTypes.js";
+import {
+  makeSeed,
+  readShufflePreference,
+  shuffleWithSeed,
+  writeShufflePreference,
+} from "./homeShuffle.js";
 
 const ICONS: Record<string, LucideIcon> = {
   image: Image,
@@ -45,21 +50,17 @@ const ICONS: Record<string, LucideIcon> = {
   smartphone: Smartphone,
 };
 
-function shuffleTools(list: ToolDefinition[]): ToolDefinition[] {
-  const next = [...list];
-
-  for (let index = next.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    // NOTE: `!` — index/swapIndex are always in [0, next.length) here, same
-    // as the legacy Fisher-Yates loop (noUncheckedIndexedAccess only).
-    [next[index], next[swapIndex]] = [next[swapIndex]!, next[index]!];
-  }
-
-  return next;
-}
+/** Grid state: an explicit opt-out, or an order the seed replays. */
+type ShuffleState = { enabled: boolean; seed: number };
 
 export default function Home() {
-  const [isRandomized, setIsRandomized] = useState(true);
+  const [shuffle, setShuffle] = useState<ShuffleState>(() => {
+    const stored = readShufflePreference();
+    if (stored === "off") return { enabled: false, seed: 0 };
+    // First visit (or unreadable storage): default ON with a fresh seed;
+    // the effect below persists it, so later mounts replay the same order.
+    return { enabled: true, seed: stored ?? makeSeed() };
+  });
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
@@ -72,9 +73,13 @@ export default function Home() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    writeShufflePreference(shuffle.enabled ? shuffle.seed : "off");
+  }, [shuffle]);
+
   const displayedTools = useMemo(
-    () => (isRandomized ? shuffleTools(tools) : tools),
-    [isRandomized],
+    () => (shuffle.enabled ? shuffleWithSeed(tools, shuffle.seed) : tools),
+    [shuffle],
   );
 
   return (
@@ -121,13 +126,20 @@ export default function Home() {
         <div className="mb-5 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => setIsRandomized((current) => !current)}
+            onClick={() =>
+              setShuffle((current) =>
+                current.enabled
+                  ? { enabled: false, seed: current.seed }
+                  : { enabled: true, seed: makeSeed() },
+              )
+            }
+            aria-pressed={shuffle.enabled}
             className="inline-flex items-center gap-3 h-10 rounded-xl border px-3 text-left cursor-pointer"
             style={{
-              borderColor: isRandomized
+              borderColor: shuffle.enabled
                 ? "rgba(76, 110, 245, 0.34)"
                 : "var(--border-color)",
-              backgroundColor: isRandomized
+              backgroundColor: shuffle.enabled
                 ? "rgba(76, 110, 245, 0.06)"
                 : "var(--card-bg)",
               color: "var(--text-primary)",
@@ -136,10 +148,10 @@ export default function Home() {
             <span
               className="inline-flex items-center justify-center w-6 h-6 rounded-md"
               style={{
-                backgroundColor: isRandomized
+                backgroundColor: shuffle.enabled
                   ? "rgba(76, 110, 245, 0.12)"
                   : "var(--bg-tertiary)",
-                color: isRandomized
+                color: shuffle.enabled
                   ? "var(--color-primary-700)"
                   : "var(--text-tertiary)",
               }}
@@ -152,7 +164,7 @@ export default function Home() {
             <span
               className="relative inline-flex h-5 w-9 flex-shrink-0 rounded-full transition-colors"
               style={{
-                backgroundColor: isRandomized
+                backgroundColor: shuffle.enabled
                   ? "var(--color-primary-600)"
                   : "#cbd5e1",
               }}
@@ -160,7 +172,7 @@ export default function Home() {
               <span
                 className="absolute top-[2px] left-[2px] h-4 w-4 rounded-full bg-white transition-transform duration-200"
                 style={{
-                  transform: isRandomized
+                  transform: shuffle.enabled
                     ? "translateX(16px)"
                     : "translateX(0)",
                 }}

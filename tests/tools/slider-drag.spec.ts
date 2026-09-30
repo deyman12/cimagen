@@ -46,13 +46,52 @@ async function openPreview(
     `${route} renders the handle inside it`,
   ).toHaveCount(1);
 
-  const box = await container.boundingBox();
-  expect(box, "the slider container has a box").not.toBeNull();
+  const box = await waitForSettledSlider(page);
   expect(
-    (box ?? { width: 0 }).width,
+    box.width,
     "and a non-zero width to divide by",
   ).toBeGreaterThan(40);
-  return box as { x: number; y: number; width: number; height: number };
+  return box;
+}
+
+/**
+ * The preview canvases start at the browser's default 300x150 and step to the
+ * rendered sizes when the first debounced render commits (measured on
+ * image-to-pixel in Phase 39: 300x150 -> 64x64 -> 144x144), while a busy
+ * overlay covers the slider for the middle of that sequence. A box measured
+ * in one step and pressed in the next misses the container — the full suite
+ * under load hit that window (1.6s 300x150 measure, commit mid-arm). Wait
+ * until the overlay is clear and the container's box repeats across a
+ * sample interval, then measure once.
+ */
+async function waitForSettledSlider(
+  page: import("@playwright/test").Page,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const container = page.locator(CONTAINER);
+  const busyOverlay = page.locator(
+    "main div.absolute.inset-0:has(.animate-spin)",
+  );
+  let previous = await container.boundingBox();
+  expect(previous, "the slider container has a box").not.toBeNull();
+
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    await page.waitForTimeout(250);
+    const current = await container.boundingBox();
+    if (
+      current !== null &&
+      previous !== null &&
+      Math.abs(current.x - previous.x) < 0.5 &&
+      Math.abs(current.y - previous.y) < 0.5 &&
+      Math.abs(current.width - previous.width) < 0.5 &&
+      Math.abs(current.height - previous.height) < 0.5 &&
+      (await busyOverlay.count()) === 0
+    ) {
+      return current;
+    }
+    if (current !== null) previous = current;
+  }
+
+  throw new Error("the slider never reached a settled, uncovered state");
 }
 
 test.describe("before/after reveal slider", () => {
