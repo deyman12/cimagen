@@ -4,13 +4,32 @@ All notable changes to CimaGen are documented here. The project follows
 [Semantic Versioning](https://semver.org/); see
 [docs/release-process.md](docs/release-process.md).
 
-## [2.0.0] — Unreleased (release candidate)
+## [2.0.0] — Unreleased (no tag has ever been cut)
 
 Gen 2: a full TypeScript migration and architecture recovery of the Gen 1
 codebase. End-user behavior was deliberately frozen during the migration;
 the few user-visible changes are listed under Changed/Security.
 
+**What "unreleased" means here.** `2.0.0` is the Gen 2 baseline, not a shipped
+release. The repository carries **no tags at all**, and GitHub Pages deploys from
+every push to `main` that passes the build, typecheck, lint and browser-suite
+gates — so the live site tracks `main` continuously rather than a versioned
+artifact. `package.json` — mirrored by its lockfile, which the test suite keeps
+in step — is the only place the number lives; the app displays no version
+anywhere. Cutting a tag or a GitHub Release remains a human owner's
+decision, and code passing its gates is not a release trigger (see
+[docs/release-process.md](docs/release-process.md)).
+
+Everything below is therefore unreleased too: both the migration and the work
+that has landed on top of it since. Within each section, **Baseline** marks the
+Gen 2 migration and its stabilization pass — architecture recovery and the
+security fixes that came with it — and **Since the baseline** marks the Gen 2.x
+product work on top. The split is by kind of work, not by commit: it is not a
+release boundary, because no release has been cut.
+
 ### Added
+
+**Baseline — the Gen 2 migration.**
 
 - BlueArchive Logo Generator (`/bluearchive-logo`) — the 29th tool: local
   logo composition with editable text, transparent mode, linked decorative
@@ -24,7 +43,32 @@ the few user-visible changes are listed under Changed/Security.
 - Public documentation set under `docs/` (architecture, development,
   deployment, offline, contributing, release process).
 
+**Since the baseline.**
+
+- A Playwright browser suite over the production build, gating the Pages deploy
+  (`7a3211c`, `4ec1b83`, `a618abb`, `90f3915`, `1b7f2ff`), a Vitest unit layer
+  for pure converter logic (`146cb73`), and per-tool functional gates that read
+  the downloaded artifact — pixels against a zero-layer baseline, file headers,
+  byte-exact text bodies — instead of trusting that a click produced a download
+  (`30c46d2`, `3c1ae6b`, `cfc26a5`, `292b2bc`, `d7fcc8d`).
+- Accessibility floor: a visible `:focus-visible` ring, a
+  `prefers-reduced-motion` floor that neutralises animation and smooth
+  scrolling, and one app-shell live region announcing export and processing state
+  (`e6da385`).
+- The homepage hero ends in an explicit Explore action that hands over to a named
+  catalogue section, with the tool grid's headings beneath it instead of beside
+  the page title (`293e877`).
+- One authored brand mark: the favicon is redrawn from the header glyph and every
+  generated page inherits it from the built document, replacing three copies that
+  had already drifted apart (`293e877`).
+- `robots.txt` and `sitemap.xml`, generated during the build from the same route
+  registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
+- Public asset URLs are content-hashed, so a redeploy invalidates stale caches
+  instead of pinning an old model or font file (`fcb8450`).
+
 ### Changed
+
+**Baseline — the Gen 2 migration.**
 
 - Single route registry (`src/app/routes.ts`): every tool route is now
   declared once and lazy-loads its feature barrel.
@@ -37,7 +81,75 @@ the few user-visible changes are listed under Changed/Security.
 - Import specifiers are explicit project-wide (`.js` for TS modules,
   `.tsx` for React components).
 
+**Since the baseline.**
+
+- The tool list no longer re-rolls on every visit: shuffle is a seeded,
+  deterministic replay persisted locally, so keyboard and screen-reader order is
+  stable and the opt-out survives a remount (`a957d55`).
+- The image upscaler reports progress its own pipeline measures — a determinate
+  bar exists only while the library supplies a fraction, and the stages before
+  and after it, which carry no number at all, render indeterminate rather than
+  inheriting or inventing one (`6ae8d28`).
+- The SVG converter's Detail slider became a real control: it sets the tracer's
+  contour-retention floor. The default reproduces the previous artifact exactly,
+  so existing output is unchanged (`6a0e61c`).
+- Export handlers reject same-task re-entry, so a double-click no longer stacks
+  full-resolution pipelines or silently loses the second artifact (`c1ceb82`,
+  `f13b14b`, `d1b70d2`, `01ce402`, `cfc26a5`, `6117b40`).
+- A rejected edit-history write used to stay invisible: the entry appeared on
+  screen while storage had refused it. Writes now go through one persist step
+  outside the state updaters, and a total failure warns in the History panel the
+  eight creator tools share (`a3be5b1`).
+- The same pass put the thumbnail preview back at native sharpness on scaled
+  displays (the backing store, not the export canvas, now carries the pixel
+  ratio), made the SVG converter's busy state actually paint by yielding two
+  frames before tracing, and replaced face blur's bare "0 detected" with an
+  explanation once detection has finished (`a3be5b1`).
+- Deleting every watermark layer made an image upload a silent no-op; it now
+  lands on a fresh layer (`30c46d2`).
+- A failed text encode in the html / ansi / ascii tools surfaces in that tool's
+  error banner instead of an unhandled rejection the page never showed
+  (`e9b02d6`).
+- The 29 per-tool error banners collapsed into one shared component with a single
+  `role="alert"` behaviour (`cd28bad`).
+- Metadata Viewer reads the raw EXIF segment in the browser, which it previously
+  could not because `exif-reader` expects a Node `Buffer` surface (`8f1aa9d`),
+  and renders an unvalued tag as the placeholder rather than the word
+  "undefined" (`4fa5740`).
+- The SVG converter keeps a degenerate size out of the emitted document instead of
+  writing `width="0"` (`9c58f80`).
+- One canonical URL per route: the runtime head, the prerendered stubs and the
+  sitemap agree, and `og:image` points at a real shipped file per page
+  (`ccabe60`).
+- Prerender stubs derive from the route registry under a two-way drift guard that
+  fails the build (`f61be65`).
+- Repeated implementation moved to single owners: fifteen export-format lists
+  (`fde4b02`), six before/after reveal sliders (`bcc75ad`), the per-format export
+  flag (`56477bb`), SEO page metadata (`9152f93`), file-input handling
+  (`07bf232`), and the palette extractor onto the shared request worker
+  (`615f77f`).
+- The 1,274-line watermark editor page split into seven responsibility-driven
+  components; state ownership stayed in its hook and the JSX moved verbatim, so
+  the change is presentation-only and the suite above froze the behavior
+  (`81dc83b`).
+
+### Performance
+
+**Since the baseline.**
+
+- Face-blur defers its model load until the feature is used (`a6898ca`).
+- The upscaler rasterizes the model tensor directly, dropping a base64
+  round-trip on the output path (`93723f9`).
+- Per-run object URLs are revoked in the low-resolution and JPEG pipelines
+  (`d31a80b`).
+- Heavy libraries are gated out of the eager route-loading path by a test
+  (`594cb00`).
+- CDN model-load failures are recoverable, and OCR language data is pinned to a
+  fixed version rather than floating on the package version (`4859284`).
+
 ### Security
+
+**Baseline — the Gen 2 migration.**
 
 - Metadata Viewer GPS map is consent-gated (SEC-006): OpenStreetMap tiles
   previously loaded whenever a photo carried GPS EXIF, sending the exact
@@ -58,23 +170,45 @@ the few user-visible changes are listed under Changed/Security.
   error, clears the processing state, and is rebuilt on the next request
   instead of leaving the tool stuck forever.
 
+**Since the baseline.**
+
+- html-to-image judges a URL's scheme before prefixing `https://`, so the
+  allow-list is applied to the value that is actually used (`9af8a05`).
+
 ### Documentation
+
+**Baseline — the Gen 2 migration.**
 
 - README rewritten around the Gen 2 reality; offline wording corrected —
   client-side privacy and offline capability are documented as separate
   claims, with the CDN-dependent tools named.
 
+**Since the baseline.**
+
+- Browser testing documented for contributors, alongside the Gen 2.x roadmap
+  record (`98b7a91`, `7ac7cbf`).
+
 ### Removed
+
+**Baseline — the Gen 2 migration.**
 
 - Dead Gen-1 compatibility shims and orphan modules.
 - `allowJs` from the compiler config — no JavaScript implementation files
   remain under `src/` (the two Web Workers are TypeScript worker entries
   compiled by Vite).
 
+**Since the baseline.**
+
+- Metadata Viewer's second TXT exporter, which no call site could reach
+  (`f49b9e6`).
+
 ### Migration Notes
 
 - No stored user data changed shape: the edit-history localStorage key
   (`imggen_history_<toolId>`) and entry format are unchanged.
+- One new localStorage key since the baseline: `home-shuffle` holds the home
+  page's shuffle seed, or the string `"off"` once the visitor opts out. It is
+  display state only — clearing it costs nothing but the chosen order.
 - No routes were added or removed in 2.0.0 (except the new tool above);
   URLs keep working.
 - Contributors: file locations moved — see

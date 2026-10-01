@@ -13,6 +13,14 @@ CimaGen **Gen 2** began at `2.0.0`: the TypeScript rewrite and architecture
 recovery is a generation transition, not a patch release on top of Gen 1
 (`1.x`).
 
+`2.0.0` is still unreleased, so it is still the current version: work that lands
+after the baseline is recorded in the `[2.0.0]` section of `CHANGELOG.md` under
+**Since the baseline**, and the number in `package.json` does not move. A version
+is chosen — and written into `package.json` and `CHANGELOG.md` together — at the
+moment a release is actually cut, by the human owner. Bumping it because a phase
+finished, or because the gates passed, would describe a release that did not
+happen.
+
 ## Tags
 
 Each release gets an annotated tag: `v2.0.0`, `v2.1.0`, `v2.1.1`, …

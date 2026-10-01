@@ -7,7 +7,9 @@ data is processed entirely in the browser — files are never uploaded.
 
 Live site: [https://motebaya.github.io/cimagen/](https://motebaya.github.io/cimagen/)
 
-**Version / generation:** Gen 2, `2.0.0` ([CHANGELOG.md](CHANGELOG.md)).
+**Version / generation:** Gen 2, `2.0.0` ([CHANGELOG.md](CHANGELOG.md)) — the Gen
+2 baseline, not a tagged release: the repository has no version tags and the live
+site tracks `main`, which deploys whenever the gates pass.
 Gen 2 is an architectural generation: the whole source tree moved to strict
 TypeScript feature slices; behavior was preserved, not reinvented.
 

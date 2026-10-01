@@ -14,9 +14,10 @@ deployed to GitHub Pages.
 | [contributing.md](contributing.md) | Commit conventions, review expectations, change discipline |
 | [release-process.md](release-process.md) | Semantic versioning, tags, changelog and release rules |
 
-Project generation: **Gen 2**, starting at version `2.0.0`. Gen 2 was an
-architecture-recovery and TypeScript-migration generation of the Gen 1
-codebase; see [CHANGELOG.md](../CHANGELOG.md).
+Project generation: **Gen 2**, at version `2.0.0` — the baseline, not a tagged
+release. Gen 2 was an architecture-recovery and TypeScript-migration generation
+of the Gen 1 codebase; see [CHANGELOG.md](../CHANGELOG.md) and
+[release-process.md](release-process.md).
 
 All image data is processed entirely in the browser. This documentation set
 describes the implementation as it exists after Gen 2 — claims here are kept
