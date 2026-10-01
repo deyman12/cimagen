@@ -37,11 +37,22 @@ export interface ResizePassOptions {
   maxStep?: number;
 }
 
+/**
+ * Progress channel of a running upscale (A8-C5).
+ *
+ * `status` is a real stage line, safe to show as-is. `percent` is the library's
+ * measured *inference* fraction (0..1) and is emitted only while that fraction
+ * exists: model load, warmup and post-processing report a stage with no number,
+ * so a consumer must render those as indeterminate instead of keeping or
+ * inventing a value.
+ */
+export type UpscaleStatusCallback = (status: string, percent?: number) => void;
+
 /** Options passed into upscaleImage and forwarded to the model runtime. */
 export interface UpscaleOptions extends ResizePassOptions, Partial<UpscalerSettings> {
   modelId?: string;
   previewMaxDimension?: number;
-  onStatus?: (status: string) => void;
+  onStatus?: UpscaleStatusCallback;
 }
 
 /** One registry entry — see modelRegistry.ts (legacy field names, see note above). */
@@ -78,7 +89,7 @@ export interface UpscalerRuntime extends UpscalerModelEntry {
   upscale: (
     sourceCanvas: HTMLCanvasElement,
     options?: UpscaleOptions,
-    onStatus?: (status: string) => void,
+    onStatus?: UpscaleStatusCallback,
   ) => Promise<HTMLCanvasElement>;
 }
 

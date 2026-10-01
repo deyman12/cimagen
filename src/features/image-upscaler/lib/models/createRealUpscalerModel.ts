@@ -11,6 +11,7 @@ import type {
   UpscalerjsModelDefinition,
   UpscalerjsModelModule,
   UpscaleOptions,
+  UpscaleStatusCallback,
   UpscalerMetaCanvas,
   UpscalerModelEntry,
   UpscalerRuntime,
@@ -137,7 +138,7 @@ function getPostprocessProfile(
 async function createUpscalerInstance(
   definition: UpscalerModelEntry,
   scale: number,
-  onStatus?: (status: string) => void,
+  onStatus?: UpscaleStatusCallback,
 ): Promise<UpscalerInstance> {
   onStatus?.(`Loading ${definition.label} runtime`);
   const tf = await ensureTensorflowBackend();
@@ -181,7 +182,7 @@ async function warmupPatchSize(
   scale: number,
   patchSize: number,
   warmedPatchSizes: Set<string>,
-  onStatus?: (status: string) => void,
+  onStatus?: UpscaleStatusCallback,
 ): Promise<void> {
   const warmupKey = `${scale}:${patchSize}`;
   if (warmedPatchSizes.has(warmupKey)) {
@@ -221,7 +222,7 @@ export function createRealUpscalerModel(
     async upscale(
       sourceCanvas: HTMLCanvasElement,
       options: UpscaleOptions = {},
-      onStatus?: (status: string) => void,
+      onStatus?: UpscaleStatusCallback,
     ): Promise<HTMLCanvasElement> {
       const scale = options.scale || definition.scaleOptions?.[0] || 2;
 
@@ -265,7 +266,12 @@ export function createRealUpscalerModel(
           patchSize,
           padding: definition.padding || 2,
           progress: (percent) => {
-            onStatus?.(`Upscaling ${Math.max(1, Math.round(percent * 100))}%`);
+            // One number, two consumers (A8-C5): the preview reads the rounded
+            // text, a progress bar needs the same value structurally. Emitting
+            // `shown / 100` instead of the raw fraction keeps the two from
+            // disagreeing by a rounding step.
+            const shown = Math.max(1, Math.round(percent * 100));
+            onStatus?.(`Upscaling ${shown}%`, shown / 100);
           },
         });
 

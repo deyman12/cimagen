@@ -1,10 +1,12 @@
 import { Download, Loader2 } from "lucide-react";
 import type { UpscalerResultDetailsCardProps } from "../hooks/useImageUpscaler.js";
+import UpscalerExportProgress from "./UpscalerExportProgress.tsx";
 
 export default function UpscalerResultDetailsCard({
   exportFormats,
   exportingFormats,
   isAnyExporting,
+  exportProgress,
   hasImage,
   onExport,
   resultSummary,
@@ -115,6 +117,17 @@ export default function UpscalerResultDetailsCard({
           </button>
         ))}
       </div>
+
+      {/* A8-C5: the export re-runs the full-resolution upscale, so the spinner
+          above is minutes of silence on a large photo. Shown only while an
+          export is actually running, fed by the pipeline's own status stream. */}
+      {exportProgress?.running ? (
+        <UpscalerExportProgress
+          message={exportProgress.message}
+          percent={exportProgress.percent}
+          elapsedLabel={exportProgress.elapsedLabel}
+        />
+      ) : null}
     </div>
   );
 }

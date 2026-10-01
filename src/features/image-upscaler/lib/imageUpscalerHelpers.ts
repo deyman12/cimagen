@@ -119,3 +119,43 @@ export function formatDuration(milliseconds: number): string {
 
   return `${(milliseconds / 1000).toFixed(1)} s`;
 }
+
+/** What an export-progress surface renders from one `onStatus` emission. */
+export interface UpscaleProgressState {
+  /** The stage line, verbatim from the stream (never synthesized). */
+  message: string;
+  /** `message` without its trailing percent, for de-duplicated announcements. */
+  stage: string;
+  /** Measured inference progress, 0-100, or `null` when the stage is unmeasurable. */
+  percent: number | null;
+}
+
+/**
+ * Fold one progress emission into renderable state (A8-C5).
+ *
+ * The rule this encodes is the honest one: a stage that arrives without a
+ * number has no number. `percent` is therefore reset to `null` rather than
+ * carrying the previous value forward — measured on the real pipeline,
+ * post-processing runs with no progress at all after inference reported 100%,
+ * so inheriting it would park a determinate bar on an operation that has
+ * minutes left. The surface renders that `null` as indeterminate.
+ *
+ * The fraction is clamped and rounded, not validated away: the library can
+ * overshoot (a final patch landing past 1.0) and a bar wider than its track is
+ * a rendering bug, not a measurement.
+ */
+export function upscaleProgressState(
+  message: string,
+  percent: number | undefined,
+): UpscaleProgressState {
+  const measured =
+    typeof percent === "number" && Number.isFinite(percent)
+      ? Math.round(clamp(percent, 0, 1) * 100)
+      : null;
+
+  return {
+    message,
+    stage: message.replace(/ \d+(?:\.\d+)?%$/, ""),
+    percent: measured,
+  };
+}

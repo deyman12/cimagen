@@ -1,10 +1,13 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import { announce } from "../../../shared/lib/liveAnnouncer.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
-import { getTimestamp, upscaleImage } from "../lib/index.js";
+import { getTimestamp, upscaleImage, upscaleProgressState } from "../lib/index.js";
+import type { UpscaleStatusCallback } from "../lib/index.js";
 import type { UpscalerModelEntry, UpscalerSettings } from "../lib/index.js";
+import useUpscalerLoading from "./useUpscalerLoading.js";
 
 interface UseUpscalerExportParams {
   imageSrc: string | null;
@@ -26,6 +29,33 @@ export default function useUpscalerExport({
   } = usePerFormatExportFlag();
 
   const flight = useExportSingleFlight();
+  const {
+    isLoading: exportRunning,
+    loadingLabel: exportElapsedLabel,
+    percent: exportPercent,
+    startLoading,
+    status: exportStatus,
+    stopLoading,
+    updateLoadingStatus,
+  } = useUpscalerLoading();
+  const announcedStageRef = useRef("");
+
+  // The stream is the app's own (`upscalePipeline` / `createRealUpscalerModel`),
+  // so every line here is a stage the pipeline actually reached. Percent arrives
+  // only on the inference ticks the library measures; every other stage clears it
+  // and the surface renders indeterminate (A8-C5: fabricated progress was the
+  // thing this item was told never to ship).
+  const handleStatus = useCallback<UpscaleStatusCallback>(
+    (message, percent) => {
+      const state = upscaleProgressState(message, percent);
+      updateLoadingStatus(state.message, state.percent ?? undefined);
+      if (state.stage && state.stage !== announcedStageRef.current) {
+        announcedStageRef.current = state.stage;
+        announce(state.stage);
+      }
+    },
+    [updateLoadingStatus],
+  );
 
   const isAnyExporting = useMemo(
     () => Object.values(exportingFormats).some(Boolean),
@@ -44,11 +74,14 @@ export default function useUpscalerExport({
 
     beginExport(format);
     onError(null);
+    announcedStageRef.current = "";
+    startLoading("Exporting at full resolution");
 
     try {
       const result = await upscaleImage(imageSrc, {
         ...settings,
         modelId: selectedModel.id,
+        onStatus: handleStatus,
       });
       await downloadCanvas(
         result.canvas,
@@ -63,6 +96,7 @@ export default function useUpscalerExport({
       const message = (error as { message?: string } | null)?.message;
       onError(message || "Failed to export upscaled image.");
     } finally {
+      stopLoading();
       flight.end();
       endExport(format);
     }
@@ -72,5 +106,11 @@ export default function useUpscalerExport({
     exportUpscaledImage,
     exportingFormats,
     isAnyExporting,
+    exportProgress: {
+      running: exportRunning,
+      message: exportStatus,
+      percent: exportPercent,
+      elapsedLabel: exportElapsedLabel,
+    },
   };
 }

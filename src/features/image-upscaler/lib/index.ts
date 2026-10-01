@@ -16,7 +16,9 @@ export {
   formatDuration,
   getTimestamp,
   resizeCanvas,
+  upscaleProgressState,
 } from "./imageUpscalerHelpers.js";
+export type { UpscaleProgressState } from "./imageUpscalerHelpers.js";
 export {
   getDefaultUpscalerModel,
   getDefaultUpscalerTier,
@@ -33,6 +35,7 @@ export type {
   ResizePassOptions,
   UpscaleExportFormat,
   UpscaleOptions,
+  UpscaleStatusCallback,
   UpscaledResult,
   UpscalerMetaCanvas,
   UpscalerModelEntry,
