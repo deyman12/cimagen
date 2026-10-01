@@ -272,6 +272,53 @@ test.describe("C1 svg-converter functional", () => {
     expect(smooth.pathCount).toBe(raw.pathCount);
   });
 
+  // B14. Detail used to be decorative — EV-023 measured Detail 1 and Detail 10
+  // exporting byte-identical files. It is now the tracer's contour-retention
+  // floor (2^(11−detail) points; the slider defaults to 10 = the historical >2,
+  // so the default artifact is what the tool always emitted). Every phase
+  // below observes a real recomputation: the upload renders 8 paths at the
+  // default, so waiting for 2 at Detail 1 cannot pass on a stale render (the
+  // B15 vacuity trap).
+  test("Detail is the tracer's contour-retention floor", async ({ page }) => {
+    test.setTimeout(240_000);
+    await openTool(page, FIXTURES.textImage); // default Detail 10 → 8 paths
+
+    await rangeFor(page, "Detail").press("Home"); // 1 = floor 1024 points
+    await waitForFact(page, "pathCount", 2, "Detail 1 prunes the small contours");
+    await expect(
+      page.getByText("Detail: 1", { exact: true }),
+      "the field shows the value the artifact moved to",
+    ).toBeVisible();
+    const coarseText = await exportedText(page);
+    const coarse = svgFacts(coarseText);
+    expect(coarse.vertices, "pruning removes real geometry, not one speck").toBeLessThan(
+      4000,
+    );
+
+    await rangeFor(page, "Detail").press("End"); // 10 = the historical floor
+    await waitForFact(
+      page,
+      "pathCount",
+      8,
+      "Detail 10 keeps every layer's contours — the slider is not decorative",
+    );
+    const fine = svgFacts(await exportedText(page));
+    expect(fine.vertices).toBeGreaterThan(coarse.vertices);
+    expect(
+      fine.vertices,
+      "the difference is meaningful, not noise",
+    ).toBeGreaterThan(Math.floor(coarse.vertices * 1.5));
+
+    // Reversible and deterministic, like the Colors cap test.
+    await rangeFor(page, "Detail").press("Home");
+    await expect
+      .poll(() => exportedText(page), {
+        message: "returning to Detail 1 reproduces the coarse artifact byte for byte",
+        timeout: 90_000,
+      })
+      .toBe(coarseText);
+  });
+
   test("Remove clears the artifact; an invalid file is rejected without bricking the tool", async ({
     page,
   }) => {

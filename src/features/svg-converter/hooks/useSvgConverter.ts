@@ -24,7 +24,10 @@ export default function useSvgConverter() {
   const [mode, setMode] = useState<SvgConvertMode>("logo");
   const [colors, setColors] = useState(8);
   const [smoothing, setSmoothing] = useState(2);
-  const [detail, setDetail] = useState(5);
+  // B14: Detail is the tracer's contour floor; 10 = the pre-B14 full-detail
+  // artifact (see `detailMinPoints`), so the default page renders what it
+  // always rendered.
+  const [detail, setDetail] = useState(10);
   const [width, setWidth] = useState(800);
   const [height, setHeight] = useState(600);
   const [preserveAspectRatio, setPreserveAspectRatio] = useState(true);

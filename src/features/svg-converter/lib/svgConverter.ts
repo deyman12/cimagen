@@ -1,6 +1,7 @@
 /**
  * Image to SVG converter — raster posterization + contour tracing (formerly
- * src/utils/svgConverter.js; algorithm unchanged).
+ * src/utils/svgConverter.js). The tracer's contour-retention floor became a
+ * real parameter at B14 (`detailMinPoints`); everything else is unchanged.
  *
  * Pixel loops address indices strictly inside `i + 2 < data.length` style bounds,
  * so the `!` assertions below encode loop invariants the compiler cannot see
@@ -38,6 +39,22 @@ export function usableSvgSize(value: number, fallback: number): number {
   return Number.isFinite(value) && value >= 1 ? value : fallback;
 }
 
+/**
+ * Detail → the shortest traced contour the tracer keeps, in contour points
+ * (roughly pixels). The UI slider runs 1..10 and defaults to `10`, which
+ * reproduces the historical floor (`length > 2`) exactly — full detail is the
+ * pre-B14 artifact — and each step down doubles the floor
+ * (`2^(11 − detail)`, so 9→4 … 1→1024) — geometric because contour sizes in a
+ * posterized image are geometric. Out-of-range and non-finite values are
+ * clamped into that envelope rather than trusted.
+ */
+export function detailMinPoints(detail: number): number {
+  const level = Number.isFinite(detail)
+    ? Math.min(10, Math.max(1, Math.round(detail)))
+    : 10;
+  return level >= 10 ? 2 : Math.pow(2, 11 - level);
+}
+
 export function convertToSvg(
   canvas: HTMLCanvasElement,
   options: SvgConvertOptions = {},
@@ -46,7 +63,7 @@ export function convertToSvg(
     mode = "logo",
     colors = 8,
     smoothing = 2,
-    detail = 5,
+    detail = 10,
     width = canvas.width,
     height = canvas.height,
     preserveAspectRatio = true,
@@ -163,6 +180,7 @@ function tracePath(layer: ColorLayer, smoothing: number, detail: number): string
   const { data, width, height } = layer;
   const paths: string[] = [];
   const visited = new Uint8Array(data.length);
+  const minContourPoints = detailMinPoints(detail);
 
   // Find contours
   for (let y = 0; y < height; y++) {
@@ -170,16 +188,13 @@ function tracePath(layer: ColorLayer, smoothing: number, detail: number): string
       const idx = y * width + x;
       if (data[idx] && !visited[idx]) {
         const contour = traceContour(data, visited, width, height, x, y);
-        if (contour.length > 2) {
+        if (contour.length > minContourPoints) {
           paths.push(contourToPath(contour, smoothing));
         }
       }
     }
   }
 
-  // `detail` is part of the historical public options surface but was never
-  // consumed by the tracer; preserved verbatim (behavior freeze).
-  void detail;
   return paths.join(" ");
 }
 
