@@ -65,9 +65,9 @@ export function validateFetchUrl(input: string): string {
  *  scheme: `\\host\share` became a request to host `host`, so a Windows path is
  *  refused instead of looked up.
  *
- *  The one-slash form is not refused but repaired, because the two engines
- *  disagree about it and neither reading is the address the user meant.
- *  Measured over Node 22.14 (ada 2.9.2) and Chromium, same answer in both:
+ *  The one-slash form is not refused but repaired, because what it means depends
+ *  on where the app is served from, and neither reading is the address the user
+ *  meant. Measured over Node 22.14 (ada 2.9.2) and Chromium, which agree:
  *  against an http base `https:/host/path` resolves to host `host`; against an
  *  https base it resolves to a *same-origin path* `/host/path`. So on GitHub
  *  Pages the unprefixed input would fetch the app's own 404, and the repair to
