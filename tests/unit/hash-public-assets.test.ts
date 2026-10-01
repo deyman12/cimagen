@@ -221,7 +221,7 @@ describe("hashPublicAssets rewrite rules (E3)", () => {
     );
   });
 
-  it("leaves refs with no unit untouched (the dead og:image family)", () => {
+  it("leaves refs with no unit untouched (unknown names — E2a cleared the dead og:image family)", () => {
     const plugin = freshPlugin();
     const dead = `{ "image": "/cimagen/images/sample-handwritten.webp" }`;
     expect(

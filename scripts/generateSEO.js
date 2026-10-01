@@ -85,8 +85,9 @@ if (fs.existsSync(manifestPath)) {
 // `/cimagen/images/x.webp` -> `/cimagen/images/x.<hash>.webp` (file units),
 // `/cimagen/images/memes_template/y.jpg` ->
 // `/cimagen/images/memes_template.<hash>/y.jpg` (directory units keep their
-// internal names). No entry — e.g. the legacy `sample-*` names that no longer
-// exist in public/ — means the URL passes through verbatim.
+// internal names). No entry — a name that does not exist under public/ —
+// means the URL passes through verbatim (the mechanism E2a removed the live
+// instances of, by repointing seo-pages.json at shipped files).
 function mapPublicAssetUrl(url) {
   const rel = url.replace(/^\/cimagen\//, "");
   const file = assetManifest.files[rel];

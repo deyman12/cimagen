@@ -1,11 +1,21 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
 import { appRoutes } from "../../src/app/routes.js";
-import { seoConfig } from "../../src/config/seo.js";
+import { assetOrigin, canonicalUrl, seoConfig } from "../../src/config/seo.js";
 import seoPages from "../../src/config/seo-pages.json";
+
+// tsc -p tests runs without allowJs, so the pure builder is loaded at runtime
+// by URL (same trick as tests/unit/seo-artifacts.test.ts).
+interface SeoArtifactsCore {
+  buildSitemapXml: (slugs: string[], siteUrl: string) => string;
+}
+const { buildSitemapXml } = (await import(
+  pathToFileURL(join(__dirname, "..", "..", "scripts", "seoArtifacts.js")).href
+)) as SeoArtifactsCore;
 
 /**
  * B7 (audit CQ-108): the prerender script and the runtime <head> each carried the
@@ -91,6 +101,7 @@ describe("seoConfig derivation (runtime side of B7)", () => {
         description: page.description,
         keywords: page.keywords,
         image: page.image,
+        path: page.path,
       });
     }
     expect(Object.keys(seoConfig.pages)).toHaveLength(seoPages.pages.length);
@@ -139,6 +150,84 @@ describe("seoConfig derivation (runtime side of B7)", () => {
     expect(callSites.length).toBeGreaterThan(0);
     for (const site of callSites) {
       expect(seoConfig.pages[site.key], site.rel).toBeDefined();
+    }
+  });
+});
+
+/**
+ * E2a (mandate §11): one coherent intended public URL per route. The runtime
+ * head, the static stubs and the sitemap must agree; the old runtime derived
+ * og:url/canonical from the camelCase `pageKey` (wrong on 18/29 rows),
+ * double-based og:image onto siteUrl (dead on every page), linked a favicon
+ * no build ships, and the JSON's image names pointed at 15/16 dead files.
+ */
+describe("canonical URL coherence (E2a)", () => {
+  const routeSlugs = appRoutes.map((route) => route.path.replace(/^\//, ""));
+
+  it("derives one canonical per registry path (home = siteUrl verbatim)", () => {
+    expect(canonicalUrl("")).toBe(seoConfig.siteUrl);
+    expect(canonicalUrl("thumbnail-creator")).toBe(
+      `${seoConfig.siteUrl}/thumbnail-creator`,
+    );
+    for (const page of seoPages.pages) {
+      expect(routeSlugs, page.path).toContain(page.path);
+      expect(canonicalUrl(page.path), page.pageKey).toBe(
+        page.path === "" ? seoConfig.siteUrl : `${seoConfig.siteUrl}/${page.path}`,
+      );
+      // a canonical is a route path, so it never carries the pageKey casing
+      expect(canonicalUrl(page.path), page.pageKey).not.toMatch(/[A-Z]/);
+    }
+  });
+
+  it("agrees with the sitemap the build emits", () => {
+    const xml = buildSitemapXml(routeSlugs, seoConfig.siteUrl);
+    for (const page of seoPages.pages) {
+      expect(xml, page.pageKey).toContain(`<loc>${canonicalUrl(page.path)}</loc>`);
+    }
+  });
+
+  it("derives the runtime URLs from the row path, never the pageKey", () => {
+    const seoTsx = readFileSync(
+      join(ROOT, "src", "shared", "ui", "SEO.tsx"),
+      "utf8",
+    );
+    const seoTs = readFileSync(join(ROOT, "src", "config", "seo.ts"), "utf8");
+    expect(seoTsx).toContain("canonicalUrl(page.path)");
+    expect(seoTs).toContain("url: canonicalUrl(page.path)");
+    expect(seoTsx).not.toMatch(/\/\$\{pageKey\}/);
+    expect(seoTs).not.toMatch(/\/\$\{pageKey\}/);
+    // og:image joins the ORIGIN root — siteUrl already ends with `/cimagen`,
+    // so `${siteUrl}${image}` would double-base it.
+    expect(seoTsx).toContain("${assetOrigin}${page.image}");
+    expect(seoTsx).not.toMatch(/siteUrl\}\$\{page\.image/);
+    expect(assetOrigin).toBe("https://motebaya.github.io");
+    // the old Helmet links pointed at /favicon.svg, which no build ships
+    expect(seoTsx).not.toContain("favicon.svg");
+    expect(seoTsx).not.toContain("favicon.ico");
+  });
+
+  it("points every og:image at a file the build actually ships", () => {
+    const images = [
+      ...seoPages.pages.map((page) => page.image),
+      seoPages.site.defaultImage,
+    ];
+    for (const image of images) {
+      expect(image).toMatch(/^\/cimagen\/images\/[a-z0-9._-]+$/);
+      const rel = image.replace("/cimagen/", "");
+      expect(existsSync(join(ROOT, "public", rel)), image).toBe(true);
+    }
+  });
+
+  it("renders <SEO> on every route page (lowres was the missing call site)", () => {
+    const keys = new Set(
+      projectSources()
+        .filter((file) => file.rel.endsWith(".tsx"))
+        .flatMap((file) =>
+          [...file.text.matchAll(/pageKey="([^"]+)"/g)].map((m) => m[1] ?? ""),
+        ),
+    );
+    for (const page of seoPages.pages) {
+      expect(keys.has(page.pageKey), page.pageKey).toBe(true);
     }
   });
 });

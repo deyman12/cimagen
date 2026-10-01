@@ -1,4 +1,5 @@
 import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
+import SEO from "../../shared/ui/SEO.tsx";
 import LowResExportCard from "./components/LowResExportCard.tsx";
 import LowResLayout from "./components/LowResLayout.tsx";
 import LowResPreviewCard from "./components/LowResPreviewCard.tsx";
@@ -15,6 +16,7 @@ export default function LowResGenerator() {
       className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
       style={{ maxWidth: "1760px", margin: "0 auto" }}
     >
+      <SEO pageKey="lowResGenerator" />
       <LowResTopBar />
       <ErrorBanner error={error} />
 

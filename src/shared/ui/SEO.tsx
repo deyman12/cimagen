@@ -1,5 +1,10 @@
 import { Helmet } from "react-helmet-async";
-import { seoConfig, generateStructuredData } from "../../config/seo.js";
+import {
+  assetOrigin,
+  canonicalUrl,
+  seoConfig,
+  generateStructuredData,
+} from "../../config/seo.js";
 
 type SeoProps = {
   pageKey?: string;
@@ -12,19 +17,17 @@ export default function SEO({
   customTitle,
   customDescription,
 }: SeoProps) {
-  const pages = seoConfig.pages as Record<
-    string,
-    { title: string; description: string; keywords: string; image: string }
-  > & { home: { title: string; description: string; keywords: string; image: string } };
-  const page = pages[pageKey] || pages.home;
+  const page = seoConfig.pages[pageKey] || seoConfig.pages.home;
   const title = customTitle || page.title;
   const description = customDescription || page.description;
-  // NOTE: pageKey is camelCase but route paths are kebab-case; the resulting
-  // og:url is wrong for sub-pages. Behavior frozen; logged for the docs pass.
-  const url = `${seoConfig.siteUrl}${pageKey === "home" ? "" : `/${pageKey}`}`;
+  // E2a: every URL derives from the registry route path behind the page row,
+  // never from the camelCase pageKey spelling — this is the same join the
+  // static stubs and the sitemap use.
+  const url = canonicalUrl(page.path);
+  // og:image is joined to the ORIGIN root: siteUrl already ends `/cimagen`.
   const imageUrl = page.image
-    ? `${seoConfig.siteUrl}${page.image}`
-    : `${seoConfig.siteUrl}${seoConfig.defaultImage}`;
+    ? `${assetOrigin}${page.image}`
+    : `${assetOrigin}${seoConfig.defaultImage}`;
   const structuredData = generateStructuredData(pageKey);
 
   return (
@@ -35,9 +38,8 @@ export default function SEO({
       <meta name="description" content={description} />
       <meta name="keywords" content={page.keywords} />
 
-      {/* Favicon */}
-      <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-      <link rel="alternate icon" href="/favicon.ico" />
+      {/* Favicon: the static data-URI <link> in index.html governs; the old
+          Helmet icon links pointed at files no build ships. */}
 
       {/* Open Graph / Facebook */}
       <meta property="og:type" content="website" />
