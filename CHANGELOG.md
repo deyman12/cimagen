@@ -51,6 +51,9 @@ release boundary, because no release has been cut.
   the downloaded artifact — pixels against a zero-layer baseline, file headers,
   byte-exact text bodies — instead of trusting that a click produced a download
   (`30c46d2`, `3c1ae6b`, `cfc26a5`, `292b2bc`, `d7fcc8d`).
+- The browser suite refuses to start when `dist` predates its sources, so a
+  direct `npx playwright test` run cannot report green against a build that no
+  longer matches the tree (`a7eecc8`).
 - Accessibility floor: a visible `:focus-visible` ring, a
   `prefers-reduced-motion` floor that neutralises animation and smooth
   scrolling, and one app-shell live region announcing export and processing state
