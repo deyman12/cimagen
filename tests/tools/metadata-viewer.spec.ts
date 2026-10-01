@@ -493,10 +493,34 @@ test.describe("metadata viewer exports", () => {
 
     // Parser redundancy is the product feature here: the methods really do
     // return different views of the same file, so no single method's count can
-    // be pinned by the others. (The raw-EXIF method currently reports zero for
-    // a file that does contain an APP1 EXIF segment — defect recorded as B18 in
-    // audits/roadmap/02; the assertions above stay true either way.)
+    // be pinned by the others. Every method must still parse the APP1 segment
+    // — B18 was the raw-EXIF method reporting zero for a file that carries one,
+    // fixed by the ExifBufferView adapter (reports/44).
     expect(new Set(seen).size, "methods disagree about field counts").toBeGreaterThan(1);
+    expect(seen[1], "Raw EXIF segment surfaces the APP1 fields").toBeGreaterThan(0);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("the raw EXIF segment renders its GPS IFD as tree rows", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/metadata-viewer"));
+    await uploadImage(page, FIXTURES.gpsImage);
+    await selectMethod(page, "Raw EXIF segment");
+
+    const rows = await treeRows(page);
+    expect(rows.length, "the APP1 parse renders rows").toBeGreaterThan(0);
+    // Top-level groups only — children appear on expand; the GPS IFD keys are
+    // pinned at depth by tests/unit/exif-buffer-view.test.ts.
+    expect(
+      rows.map((r) => r.label).sort(),
+      "the parse exposes exactly the groups the fixture carries",
+    ).toEqual(["GPSInfo", "Image", "bigEndian"]);
+    expect(
+      await exportField(page, "Fields"),
+      "the export card agrees with the chip",
+    ).toBe(await visibleFieldCount(page).then(String));
     expect(realErrors(errors)).toEqual([]);
   });
 

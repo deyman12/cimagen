@@ -2,6 +2,8 @@ import exif from "exif-reader";
 import exifr from "exifr";
 import ExifReader from "exifreader";
 
+import { ExifBufferView } from "./exifBufferView.js";
+
 /**
  * Enum defining available metadata extraction methods.
  * All three libraries are kept intentionally: parser redundancy is a product
@@ -118,9 +120,9 @@ async function extractWithExifReader(
       );
     }
 
-    // NOTE: exif-reader's d.ts types the argument as Node `Buffer`, but the
-    // browser runtime consumes this ArrayBuffer unchanged; the cast freezes
-    // the exact value the original JS passed in.
+    // exif-reader's d.ts types the argument as Node `Buffer`; ExifBufferView
+    // implements exactly the Buffer methods the package calls at runtime
+    // (B18), so the cast only silences the declaration mismatch.
     const data = exif(rawExifBuffer as unknown as Buffer);
     return buildSuccessResult(
       MetadataMethod.EXIF_READER,
@@ -237,7 +239,7 @@ function sanitizeForJson(value: unknown): MetadataJsonValue {
 
 function extractRawExifBuffer(
   arrayBuffer: ArrayBuffer,
-): ArrayBufferLike | null {
+): ExifBufferView | null {
   const bytes = new Uint8Array(arrayBuffer);
 
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
@@ -275,7 +277,7 @@ function extractRawExifBuffer(
       bytes[segmentStart + 4] === 0x00 &&
       bytes[segmentStart + 5] === 0x00
     ) {
-      return bytes.slice(segmentStart + 6, segmentEnd).buffer;
+      return new ExifBufferView(bytes.subarray(segmentStart + 6, segmentEnd));
     }
 
     offset += 2 + segmentLength;
