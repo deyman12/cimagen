@@ -1,7 +1,10 @@
 /**
- * Tool catalog contract — evidence: src/content/tools.js (uniform 7-key entries:
- * id, title, description, thumbnail, href, icon, tags) consumed by Home.jsx and the
- * route/SEO tables. `icon` is a string key resolved by the UI, not a component.
+ * Tool catalog contract — evidence: src/content/tools.ts (uniform 7-key entries:
+ * id, title, description, thumbnail, href, icon, tags), consumed at runtime by
+ * src/app/HomePage.tsx and read as source text by tests/smoke/home-order.spec.ts.
+ * It is NOT the route or SEO source: those live in src/app/routes.ts and
+ * src/config/seo-pages.json. `icon` is a string key resolved by the UI, not a
+ * component.
  *
  * Target (S5, ARCH-004/005): a single route/SEO registry where ToolDefinition also
  * carries the lazy `loader` and dedups the paperwriter 404 fix. That field is

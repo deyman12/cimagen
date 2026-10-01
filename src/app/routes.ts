@@ -1,8 +1,9 @@
 /**
  * Single route registry for the SPA router (ARCH-004/005 step 1).
  * Data-only module (no JSX): paths here must stay in sync with the `href`
- * values in src/content/tools.js; the SEO prerender script is the next
- * consumer to be unified (see audits/architecture/07 + roadmap).
+ * values in src/content/tools.ts. The SEO prerender script is already a
+ * consumer of this file — scripts/generateSEO.js reads its source text and
+ * exits 1 if the two lists drift in either direction (E2).
  */
 
 export type AppRoute = {

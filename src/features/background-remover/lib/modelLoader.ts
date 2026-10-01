@@ -117,7 +117,7 @@ async function createWorkerRuntime(
         inputCanvas.height,
       );
       // Boundary cast: the wire layer returns `unknown`; this is the shape
-      // documented by src/features/background-remover/worker.js.
+      // documented by src/features/background-remover/worker.ts.
       const workerResult = (await runBackgroundRemovalWorker(
         "segment-heuristic",
         {

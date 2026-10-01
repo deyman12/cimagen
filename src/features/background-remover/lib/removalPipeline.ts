@@ -76,7 +76,7 @@ async function refineMaskWithWorker(
     segmentationCanvas.width,
     segmentationCanvas.height,
   );
-  // Boundary cast: shape documented by src/features/background-remover/worker.js.
+  // Boundary cast: shape documented by src/features/background-remover/worker.ts.
   const result = (await runBackgroundRemovalWorker("refine-mask", {
     imageData: Array.from(imageData.data),
     width: segmentationCanvas.width,
