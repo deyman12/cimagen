@@ -2,7 +2,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import { buildRobotsTxt, buildSitemapXml } from "./seoArtifacts.js";
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  extractIconTag,
+} from "./seoArtifacts.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -106,6 +110,12 @@ function mapPublicAssetUrl(url) {
     : url;
 }
 
+// The brand mark is authored once, in the root index.html. Every document this
+// script emits (the regenerated home plus one stub per route) used to carry a
+// second hand-written copy, which drifted the moment anyone redrew the icon;
+// this is filled from the built document instead (see the dist read below).
+let faviconTag = "";
+
 function generateMetaTags(page) {
   const url = page.path
     ? `${seoConfig.siteUrl}/${page.path}`
@@ -124,8 +134,8 @@ function generateMetaTags(page) {
     <meta name="keywords" content="${page.keywords}" />
     <meta name="theme-color" content="#4c6ef5" />
     
-    <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234c6ef5'/><path d='M8 22l5-7 4 5 3-4 4 6H8z' fill='white' opacity='0.9'/><circle cx='21' cy='12' r='3' fill='white' opacity='0.9'/></svg>" />
+    <!-- Favicon: inherited from the built index.html — see faviconTag below -->
+    ${faviconTag}
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -215,6 +225,16 @@ if (fs.existsSync(viteIndexPath)) {
   const linkMatch = viteHTML.match(/<link[^>]*rel="stylesheet"[^>]*>/g);
   if (linkMatch) {
     linkTags = linkMatch.join("\n    ");
+  }
+
+  // Inherit the icon link verbatim from the authored head (see extractIconTag).
+  const inherited = extractIconTag(viteHTML);
+  if (inherited) {
+    faviconTag = inherited;
+  } else {
+    console.warn(
+      "generateSEO: no <link rel=\"icon\"> in the built index.html — stubs ship without a favicon",
+    );
   }
 
   // Extract script tags

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUp,
   BarChart3,
@@ -87,7 +88,12 @@ export default function Home() {
       <SEO pageKey="home" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 animate-fade-in">
-        <div className="text-center mb-12 sm:mb-14">
+        {/*
+          D3: the hero answers "what is this" and hands over. It carries no tool
+          links on purpose — the catalogue below is the product, and a shortcut
+          list here would be a second, drifting copy of it.
+        */}
+        <div className="text-center mb-10 sm:mb-12">
           <h1
             className="text-[3.4rem] sm:text-[4.6rem] lg:text-[5.35rem] leading-[0.92] tracking-[-0.055em] mb-4"
             style={{
@@ -99,17 +105,212 @@ export default function Home() {
           </h1>
 
           <p
-            className="text-lg sm:text-xl leading-relaxed max-w-3xl mx-auto"
+            className="text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto"
             style={{ color: "var(--text-secondary)" }}
           >
-            Ready-to-use client-side image tools for conversion, cleanup, and
-            creative processing. Fast in the browser, private by default, with{" "}
-            {tools.length}+ tools ready to open.
+            {tools.length} client-side image tools for conversion, cleanup and
+            creative processing — in the browser, private by default.
           </p>
 
           <ToolSearch tools={tools} />
 
-          <p className="mt-3 text-sm" style={{ color: "var(--text-tertiary)" }}>
+          <div className="mt-5">
+            <a
+              href="#catalogue"
+              className="inline-flex items-center gap-2 h-11 rounded-xl px-5 text-sm font-medium text-white no-underline"
+              style={{
+                backgroundColor: "var(--color-primary-600)",
+                boxShadow: "var(--card-shadow)",
+              }}
+            >
+              Explore tools
+              <ArrowDown size={15} aria-hidden="true" focusable="false" />
+            </a>
+          </div>
+        </div>
+
+        {/*
+          A <section> only becomes a landmark for assistive tech once it has an
+          accessible name, so the region is labelled by its own heading — without
+          that the catalogue is a bare group and the hand-over target has no name.
+        */}
+        <section
+          id="catalogue"
+          aria-labelledby="catalogue-heading"
+          className="scroll-mt-24"
+        >
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <h2
+              id="catalogue-heading"
+              className="text-xl font-semibold m-0"
+              style={{ color: "var(--text-primary)" }}
+            >
+              All tools{" "}
+              <span
+                className="text-sm font-normal"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                ({tools.length})
+              </span>
+            </h2>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setShuffle((current) =>
+                    current.enabled
+                      ? { enabled: false, seed: current.seed }
+                      : { enabled: true, seed: makeSeed() },
+                  )
+                }
+                aria-pressed={shuffle.enabled}
+                className="inline-flex items-center gap-3 h-10 rounded-xl border px-3 text-left cursor-pointer"
+                style={{
+                  borderColor: shuffle.enabled
+                    ? "rgba(76, 110, 245, 0.34)"
+                    : "var(--border-color)",
+                  backgroundColor: shuffle.enabled
+                    ? "rgba(76, 110, 245, 0.06)"
+                    : "var(--card-bg)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md"
+                  style={{
+                    backgroundColor: shuffle.enabled
+                      ? "rgba(76, 110, 245, 0.12)"
+                      : "var(--bg-tertiary)",
+                    color: shuffle.enabled
+                      ? "var(--color-primary-700)"
+                      : "var(--text-tertiary)",
+                  }}
+                >
+                  <Shuffle size={14} />
+                </span>
+
+                <span className="text-sm font-medium">Shuffle</span>
+
+                <span
+                  className="relative inline-flex h-5 w-9 flex-shrink-0 rounded-full transition-colors"
+                  style={{
+                    backgroundColor: shuffle.enabled
+                      ? "var(--color-primary-600)"
+                      : "#cbd5e1",
+                  }}
+                >
+                  <span
+                    className="absolute top-[2px] left-[2px] h-4 w-4 rounded-full bg-white transition-transform duration-200"
+                    style={{
+                      transform: shuffle.enabled
+                        ? "translateX(16px)"
+                        : "translateX(0)",
+                    }}
+                  />
+                </span>
+              </button>
+
+              <a
+                href="https://github.com/motebaya"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 h-10 rounded-xl border px-3 text-sm font-medium no-underline"
+                style={{
+                  borderColor: "var(--border-color)",
+                  backgroundColor: "var(--card-bg)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                <Info size={15} />
+                About
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {displayedTools.map((tool) => {
+              const Icon = ICONS[tool.icon] || Image;
+
+              return (
+                <Link
+                  key={tool.id}
+                  to={tool.href}
+                  className="group block rounded-xl border overflow-hidden transition-all duration-200 no-underline"
+                  style={{
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--border-color)",
+                    boxShadow: "var(--card-shadow)",
+                  }}
+                  onMouseEnter={(event) => {
+                    event.currentTarget.style.boxShadow =
+                      "0 0 0 1px rgba(76, 110, 245, 0.18), var(--card-shadow-hover)";
+                    event.currentTarget.style.borderColor =
+                      "var(--color-primary-500)";
+                  }}
+                  onMouseLeave={(event) => {
+                    event.currentTarget.style.boxShadow = "var(--card-shadow)";
+                    event.currentTarget.style.borderColor = "var(--border-color)";
+                  }}
+                >
+                  <LazyImage
+                    src={tool.thumbnail}
+                    alt={tool.title}
+                    className="relative w-full overflow-hidden"
+                    style={{ aspectRatio: "16/9" }}
+                  />
+
+                  <div className="p-5">
+                    <div className="flex items-start gap-3 mb-3">
+                      <div
+                        className="w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0"
+                        style={{
+                          backgroundColor: "rgba(76, 110, 245, 0.08)",
+                          borderColor: "rgba(76, 110, 245, 0.18)",
+                          color: "var(--color-primary-700)",
+                        }}
+                      >
+                        <Icon size={20} />
+                      </div>
+
+                      <h3
+                        className="text-lg font-semibold m-0 leading-6"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {tool.title}
+                      </h3>
+                    </div>
+
+                    <p
+                      className="text-sm mb-4 leading-relaxed"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {tool.description}
+                    </p>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className="text-sm font-medium"
+                        style={{ color: "var(--color-primary-700)" }}
+                      >
+                        Open tool
+                      </span>
+                      <ArrowRight
+                        size={16}
+                        className="transition-transform duration-200 group-hover:translate-x-0.5"
+                        style={{ color: "var(--color-primary-700)" }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          <p
+            className="mt-8 text-center text-sm"
+            style={{ color: "var(--text-tertiary)" }}
+          >
             Found a bug or have an idea for a new tool?{" "}
             <a
               href="https://github.com/motebaya/cimagen/issues"
@@ -121,162 +322,7 @@ export default function Home() {
               Share it on GitHub Issues
             </a>
           </p>
-        </div>
-
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() =>
-              setShuffle((current) =>
-                current.enabled
-                  ? { enabled: false, seed: current.seed }
-                  : { enabled: true, seed: makeSeed() },
-              )
-            }
-            aria-pressed={shuffle.enabled}
-            className="inline-flex items-center gap-3 h-10 rounded-xl border px-3 text-left cursor-pointer"
-            style={{
-              borderColor: shuffle.enabled
-                ? "rgba(76, 110, 245, 0.34)"
-                : "var(--border-color)",
-              backgroundColor: shuffle.enabled
-                ? "rgba(76, 110, 245, 0.06)"
-                : "var(--card-bg)",
-              color: "var(--text-primary)",
-            }}
-          >
-            <span
-              className="inline-flex items-center justify-center w-6 h-6 rounded-md"
-              style={{
-                backgroundColor: shuffle.enabled
-                  ? "rgba(76, 110, 245, 0.12)"
-                  : "var(--bg-tertiary)",
-                color: shuffle.enabled
-                  ? "var(--color-primary-700)"
-                  : "var(--text-tertiary)",
-              }}
-            >
-              <Shuffle size={14} />
-            </span>
-
-            <span className="text-sm font-medium">Shuffle</span>
-
-            <span
-              className="relative inline-flex h-5 w-9 flex-shrink-0 rounded-full transition-colors"
-              style={{
-                backgroundColor: shuffle.enabled
-                  ? "var(--color-primary-600)"
-                  : "#cbd5e1",
-              }}
-            >
-              <span
-                className="absolute top-[2px] left-[2px] h-4 w-4 rounded-full bg-white transition-transform duration-200"
-                style={{
-                  transform: shuffle.enabled
-                    ? "translateX(16px)"
-                    : "translateX(0)",
-                }}
-              />
-            </span>
-          </button>
-
-          <a
-            href="https://github.com/motebaya"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 h-10 rounded-xl border px-3 text-sm font-medium no-underline"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--card-bg)",
-              color: "var(--text-secondary)",
-            }}
-          >
-            <Info size={15} />
-            About
-          </a>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {displayedTools.map((tool) => {
-            const Icon = ICONS[tool.icon] || Image;
-
-            return (
-              <Link
-                key={tool.id}
-                to={tool.href}
-                className="group block rounded-xl border overflow-hidden transition-all duration-200 no-underline"
-                style={{
-                  backgroundColor: "var(--card-bg)",
-                  borderColor: "rgba(76, 110, 245, 0.34)",
-                  boxShadow:
-                    "0 0 0 1px rgba(76, 110, 245, 0.08), var(--card-shadow)",
-                }}
-                onMouseEnter={(event) => {
-                  event.currentTarget.style.boxShadow =
-                    "0 0 0 1px rgba(76, 110, 245, 0.18), var(--card-shadow-hover)";
-                  event.currentTarget.style.borderColor =
-                    "var(--color-primary-500)";
-                }}
-                onMouseLeave={(event) => {
-                  event.currentTarget.style.boxShadow =
-                    "0 0 0 1px rgba(76, 110, 245, 0.08), var(--card-shadow)";
-                  event.currentTarget.style.borderColor =
-                    "rgba(76, 110, 245, 0.34)";
-                }}
-              >
-                <LazyImage
-                  src={tool.thumbnail}
-                  alt={tool.title}
-                  className="relative w-full overflow-hidden"
-                  style={{ aspectRatio: "16/9" }}
-                />
-
-                <div className="p-5">
-                  <div className="flex items-start gap-3 mb-3">
-                    <div
-                      className="w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0"
-                      style={{
-                        backgroundColor: "rgba(76, 110, 245, 0.08)",
-                        borderColor: "rgba(76, 110, 245, 0.18)",
-                        color: "var(--color-primary-700)",
-                      }}
-                    >
-                      <Icon size={20} />
-                    </div>
-
-                    <h2
-                      className="text-lg font-semibold m-0 leading-6"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      {tool.title}
-                    </h2>
-                  </div>
-
-                  <p
-                    className="text-sm mb-4 leading-relaxed"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {tool.description}
-                  </p>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      className="text-sm font-medium"
-                      style={{ color: "var(--color-primary-700)" }}
-                    >
-                      Open tool
-                    </span>
-                    <ArrowRight
-                      size={16}
-                      className="transition-transform duration-200 group-hover:translate-x-0.5"
-                      style={{ color: "var(--color-primary-700)" }}
-                    />
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        </section>
       </div>
 
       <button

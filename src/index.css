@@ -169,9 +169,14 @@ body {
   animation: fadeIn 0.3s ease-out forwards;
 }
 
-/* Smooth transitions for theme — the fade is pure animation, so it exists only
-   when the user has no motion preference. */
+/* Smooth transitions for theme, and the home hero's hand-over to the catalogue —
+   both are pure motion, so they exist only when the user has no motion
+   preference (the floor above would force `scroll-behavior: auto` anyway). */
 @media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
   .theme-transition,
   .theme-transition *,
   .theme-transition *::before,
