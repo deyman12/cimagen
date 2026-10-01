@@ -662,7 +662,7 @@ test.describe("html-to-image exported raster", () => {
     ).toBeDisabled();
   });
 
-  test("URL branch refuses a non-http scheme before normalising and keeps every host form", async ({
+  test("URL branch refuses a non-http scheme or an incomplete address, before fetching, and keeps every host form", async ({
     page,
   }) => {
     test.setTimeout(420_000);
@@ -675,13 +675,24 @@ test.describe("html-to-image exported raster", () => {
     // `https://ftp//h/p` and rendered a page for a host the user never typed.
     // Both arms of that table are pinned: refused shapes must not touch the
     // network, accepted shapes must still fetch and paint.
+    //
+    // B20 is the same failure with the *separator* mistyped instead of the
+    // scheme: `https:\host\path` is not recognised by `^https?:\/\//`, so it too
+    // was prefixed and WHATWG read the typed scheme as the hostname. The route
+    // below therefore also claims those hosts, so a missing refusal shows up as
+    // a recorded attempt instead of a real DNS lookup.
     const SENTINEL = "html-to-image-b16.probe.invalid";
+    const INCOMPLETE_MESSAGE =
+      "Enter a complete web address, such as https://example.com/page.";
+    // Hosts the prefixer invents from a mistyped separator — never a real target.
+    const BOGUS_HOSTS = ["https://https/", "https://http/", "https://host/"];
     const attempted: string[] = [];
     await page.route(
       (url) =>
         url.href.includes(SENTINEL) ||
         url.href.includes("localhost:8123/") ||
-        url.href.includes("127.0.0.1:8124/"),
+        url.href.includes("127.0.0.1:8124/") ||
+        BOGUS_HOSTS.some((bogus) => url.href.startsWith(bogus)),
       (route) => {
         attempted.push(route.request().url());
         return route.fulfill({
@@ -729,13 +740,49 @@ test.describe("html-to-image exported raster", () => {
       ).toBeDisabled();
     }
 
-    // The gate's boundary, measured rather than assumed: a *dotted* candidate is
-    // read as a host, so `host:user/repo` and bare `https://` are not refused as
-    // schemes — the URL parser's own TypeError still surfaces. B16 fixed the
-    // scheme wording; malformed-host wording is a different defect and stays
-    // unfixed here, pinned only as "still no fetch, still no raster".
+    // The address-shape limb (B20). Each of these used to be *fetched*: the
+    // prefixer turned the typed `https:` (or the leading backslash) into the
+    // hostname, and the tool painted whatever answered. Measured before the fix
+    // at the browser — `https:\host\path` issued GET https://https/host/path.
+    const BS = "\\";
+    const refusedAddresses = [
+      `https:${BS}host${BS}path`,
+      `http:${BS}${SENTINEL}${BS}x`,
+      `HTTPS:${BS}UPPER${BS}case`,
+      `https:${BS}${BS}a${BS}b`,
+      `${BS}host${BS}path`,
+      `${BS}${BS}host${BS}share`,
+      "https:host",
+    ];
+
+    for (const input of refusedAddresses) {
+      attempted.length = 0;
+      await page.goto(appUrl("/html-to-image"));
+      await page.getByRole("button", { name: "URL" }).click();
+      await page.locator('input[type="url"]').fill(input);
+      await expect(
+        page.getByText(INCOMPLETE_MESSAGE, { exact: true }),
+      ).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(1_500);
+      expect(attempted, `nothing is fetched for ${input}`).toEqual([]);
+      expect((await metadataRows(page))["Image size"]).toBe("-");
+      await expect(
+        page.getByRole("button", { name: "PNG", exact: true }).first(),
+      ).toBeDisabled();
+    }
+
+    // The gate's other boundary, measured rather than assumed: a *dotted*
+    // candidate is read as a host, so `host:user/repo` is not refused as a
+    // scheme. B16 fixed the scheme wording; these shapes reach the URL parser
+    // and fail there. B20 replaced V8's `Failed to construct 'URL'` text with
+    // the feature's own message — the arm still asserts the original claims
+    // (no fetch, no raster) and now names the wording too.
     const SCHEME_MESSAGE = "Only http and https URLs are supported.";
-    const malformed = ["https://", `${SENTINEL}:user/repo`];
+    const malformed = [
+      "https://",
+      `${SENTINEL}:user/repo`,
+      "https://host:99999/x",
+    ];
 
     for (const input of malformed) {
       attempted.length = 0;
@@ -744,6 +791,7 @@ test.describe("html-to-image exported raster", () => {
       await page.locator('input[type="url"]').fill(input);
       await expect(page.locator(BANNER)).toHaveCount(1, { timeout: 60_000 });
       const reason = await bannerText(page);
+      expect(reason, `app wording for ${input}`).toBe(INCOMPLETE_MESSAGE);
       expect(reason, `not the scheme gate for ${input}`).not.toBe(
         SCHEME_MESSAGE,
       );
@@ -774,6 +822,11 @@ test.describe("html-to-image exported raster", () => {
         fetched: "https://127.0.0.1:8124/page",
       },
       { input: "localhost:8123/page", fetched: "https://localhost:8123/page" },
+      // One slash is NOT read as an authority: measured, `new URL` resolves
+      // `https:/host/path` against the base, i.e. a same-origin request for
+      // `/host/path`. The gate repairs it to the host the user meant. The old
+      // prefixer fetched host `https` instead.
+      { input: `https:/${SENTINEL}/page`, fetched: `https://${SENTINEL}/page` },
     ];
 
     for (const testCase of accepted) {
