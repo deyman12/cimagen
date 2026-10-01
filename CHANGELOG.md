@@ -12,7 +12,7 @@ the few user-visible changes are listed under Changed/Security.
 
 **What "unreleased" means here.** `2.0.0` is the Gen 2 baseline, not a shipped
 release. The repository carries **no tags at all**, and GitHub Pages deploys from
-every push to `main` that passes the build, typecheck, lint and browser-suite
+every push to `main` that passes the lint, typecheck, build and browser-suite
 gates — so the live site tracks `main` continuously rather than a versioned
 artifact. `package.json` — mirrored by its lockfile, which the test suite keeps
 in step — is the only place the number lives; the app displays no version
