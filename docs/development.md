@@ -20,6 +20,12 @@
 | `npm run test:headed` | Suite with a visible browser |
 | `npm run test:ui` | Suite in Playwright UI mode |
 
+Running the suite directly (`npx playwright test --config tests/…`, the form a
+mutation battery or a quick check uses) skips `pretest`. Its global setup
+refuses a `dist` older than the sources instead of reporting on it, so the
+rebuild is not optional there either — see
+[Browser Testing](testing.md#running).
+
 The dev server serves the app under the `/cimagen/` base path configured in
 `vite.config.js` (same as production GitHub Pages).
 

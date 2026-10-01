@@ -24,6 +24,20 @@ Environment:
 A detached `vite preview` already on port 4611 is reused locally; otherwise
 the config starts its own (`--strictPort`).
 
+Before the first test, `helpers/global-setup.ts` runs two checks:
+
+- **Freshness** — `dist/index.html` must not be older than any build input
+  (`src/`, `public/`, `scripts/`, the root `index.html`, `vite.config.js`,
+  `tsconfig.json`, `package.json`). The suite drives the production build and
+  `vite preview` reads `dist` from disk per request, so a build that predates
+  the sources silently tests code that no longer exists. `npm test` rebuilds
+  through `pretest`; `npx playwright test …` does not, and that is the path
+  this check protects. A refusal is cleared by `npm run build`, not by editing
+  the check: the specs reach the app through the config's own `baseURL`, so
+  there is no "test a different server" mode for the guard to stand down in.
+- **Identity** — the served HTML must unmistakably be CimaGen (title check), so
+  a foreign app on the preview port cannot produce green-but-meaningless runs.
+
 ## Layout
 
 ```
@@ -31,16 +45,17 @@ tests/
   playwright.config.ts   # preview server, baseURL, traces, channels
   tsconfig.json          # checked by `npm run typecheck`
   fixtures/              # deterministic input images + invalid.txt
-  helpers/               # app.ts, upload.ts, downloads.ts, global-setup.ts
-  smoke/                 # every registered route renders
-  tools/                 # critical functional flows (8 specs)
+  helpers/               # app.ts, upload.ts, downloads.ts, global-setup.ts,
+                         # distFreshness.ts
+  smoke/                 # every registered route renders (4 specs)
+  tools/                 # critical functional flows (23 specs)
   security/              # SEC-004 / SEC-005 / SEC-006 regressions
+  reliability/           # export single-flight, output serialization, model-load recovery
   workers/               # SEC-010 worker crash -> recovery
   persistence/           # localStorage history survives reload
+  perf/                  # lazy-loading: heavy runtimes stay off the eager path
+  unit/                  # Vitest (node environment) — `npm run test:unit`
 ```
-
-`helpers/global-setup.ts` fails fast if the served page is not CimaGen
-(title check) — so a wrong port or stale build cannot produce fake greens.
 
 ## Fixtures
 
