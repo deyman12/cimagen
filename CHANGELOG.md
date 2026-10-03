@@ -54,6 +54,10 @@ release boundary, because no release has been cut.
 - The browser suite refuses to start when `dist` predates its sources, so a
   direct `npx playwright test` run cannot report green against a build that no
   longer matches the tree (`a7eecc8`).
+- Twenty-six frozen page-shell originals under
+  `tests/unit/fixtures/tool-page-layout-pre-merge/`, byte-equal to the files they
+  replaced: the shared shell's equivalence claim is checked against those exact
+  sources, not against a description of them.
 - Accessibility floor: a visible `:focus-visible` ring, a
   `prefers-reduced-motion` floor that neutralises animation and smooth
   scrolling, and one app-shell live region announcing export and processing state
@@ -257,6 +261,15 @@ release boundary, because no release has been cut.
   components; state ownership stayed in its hook and the JSX moved verbatim, so
   the change is presentation-only and the suite above froze the behavior
   (`81dc83b`).
+- The 26 tools that each hand-wrote their own page layout now share one shell
+  (`src/shared/ui/ToolPageLayout.tsx`): the width cap, the grid frame, the
+  sidebar's card stacking and the status banner's position existed in 26 copies,
+  while the column tracks themselves varied across eleven definitions and stayed
+  per-page as the shell's widest prop. Nothing moved on screen — all 145
+  route×viewport geometry records agree with the pre-change build to 0.01 px,
+  except one class token that measurement had already shown to be inert — and the
+  three pages whose shell genuinely differs (advanced cropper, meme generator,
+  watermark editor) deliberately kept their own.
 
 ### Performance
 
