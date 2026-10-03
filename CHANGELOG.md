@@ -163,7 +163,7 @@ release boundary, because no release has been cut.
   (`3 mm`, `42%`) instead of the raw number, and links each hint as the control's
   accessible description. Pixels, output size and every other visible behaviour are
   unchanged (`24e9d92`).
-- Seventeen sliders that were still hand-written inside settings cards now use that same
+- Fifteen sliders that were still hand-written inside settings cards now use that same
   shared control: the app icon generator's Image Scale, the SVG converter's Colors,
   Smoothing and Detail, and the watermark tool's image-layer Scale, Opacity and
   Rotation plus all eight of its text/template drawer — Font Size, Opacity, Rotation,
