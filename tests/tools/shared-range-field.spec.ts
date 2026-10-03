@@ -90,3 +90,98 @@ test.describe("shared range control", () => {
     expect(realErrors(errors), "no page errors on the hint page").toEqual([]);
   });
 });
+
+// The inline batches (`tests/unit/range-field-inline-contract.test.ts`) migrate
+// sliders the settings cards wrote by hand. app-icon-generator is driven because
+// it is the one case where the value reaches the exported artifact: `zoom` is the
+// scale the icon set is drawn at, so the slider can be proved against geometry
+// instead of against a re-render.
+//
+// The proof is a pure-green background. `tests/fixtures/small-image.png` has a
+// constant blue channel of 128 (measured: R 0–255, G 0–255, B 128, A 255), so no
+// resampling of the source can ever produce a pixel of #00ff00 — a green pixel in
+// the generated icon is background, exactly. Counting them measures how much of
+// the canvas the image did NOT cover, which is 192² − (192·zoom)².
+test.describe("shared range control — inline batches", () => {
+  const iconSlider = (page: import("@playwright/test").Page) =>
+    page.getByRole("slider", { name: "Image Scale", exact: true });
+
+  /** Green pixels in the Legacy variant canvas (the plain square 192px icon). */
+  const backgroundPixels = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => {
+      const squares = [...document.querySelectorAll("canvas")].filter(
+        (canvas) => canvas.width === 192,
+      );
+      // Icon Variants renders Round, Squircle, Legacy in order; Legacy is the
+      // unmasked square. The device previews below are 96px and are filtered out.
+      const target = squares[squares.length - 1];
+      if (!target) throw new Error("no 192px icon variant canvas");
+      const context = target.getContext("2d");
+      if (!context) throw new Error("no 2d context on the icon variant canvas");
+      const { data } = context.getImageData(0, 0, target.width, target.height);
+      let green = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 0 && data[i + 1] === 255 && data[i + 2] === 0 && data[i + 3] === 255) {
+          green += 1;
+        }
+      }
+      return green;
+    });
+
+  test("the slider names itself, reads its value back, and the icon geometry follows", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/app-icon-generator"));
+    await uploadImage(page, FIXTURES.smallImage);
+
+    // Before this batch the card rendered an unattached `<label>` sibling with no
+    // `htmlFor` and no `id`, so no accessible name existed to ask for.
+    const slider = iconSlider(page);
+    await expect(slider, "the slider answers to its visible label").toHaveCount(1);
+
+    await page.locator('input[type="color"]').first().fill("#00ff00");
+
+    // Default zoom is 1.0: the image covers the icon, no background survives.
+    await expect(slider).toHaveValue("1");
+    await expect
+      .poll(() => backgroundPixels(page), {
+        message: "at scale 1 the whole canvas is image",
+      })
+      .toBe(0);
+
+    await slider.press("Home");
+    await expect(slider, "Home drives it to the declared min").toHaveValue("0.5");
+
+    // 192·0.5 = 96 and 192·0.75 = 144 are integers, so the image lands on the
+    // pixel grid and the uncovered ring is exact arithmetic, not an estimate.
+    const half = await backgroundPixels(page);
+    expect(half, "half scale leaves exactly 192² − 96² of background").toBe(
+      192 * 192 - 96 * 96,
+    );
+
+    await slider.press("ArrowRight");
+    await expect(slider, "one arrow is one step of 0.01").toHaveValue("0.51");
+    for (let i = 0; i < 24; i += 1) await slider.press("ArrowRight");
+    await expect(slider).toHaveValue("0.75");
+    expect(
+      await backgroundPixels(page),
+      "0.75 leaves exactly 192² − 144²",
+    ).toBe(192 * 192 - 144 * 144);
+
+    await slider.press("End");
+    await expect(slider, "End drives it to the declared max").toHaveValue("1.5");
+    expect(
+      await backgroundPixels(page),
+      "over-scale bleeds the image off every edge",
+    ).toBe(0);
+
+    // The readout the fifteen sliders that displayed no value never had.
+    await expect(
+      page.getByText("1.5", { exact: true }).first(),
+      "the value is visible beside the label",
+    ).toBeVisible();
+
+    expect(realErrors(errors), "no page errors while scaling").toEqual([]);
+  });
+});
