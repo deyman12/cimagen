@@ -30,10 +30,12 @@ type ColorLayer = {
 type Point = [number, number];
 
 /**
- * A declared size a renderer can draw: finite and at least one pixel. `Number("")`
- * is 0 and a number field sanitises non-finite input to `""` before the app sees
- * it, so an emptied and an out-of-range field both arrive as 0 and fall back to
- * the source dimension — the same size `preserveAspectRatio: false` already emits.
+ * A declared size a renderer can draw: finite and at least one pixel. A typed
+ * degenerate value (`-5`, `5e-10`) reaches this and falls back to the source
+ * dimension — the same size `preserveAspectRatio: false` already emits. An
+ * emptied field no longer reaches it as `Number("") === 0`: the shared number
+ * control commits nothing for an unparseable draft, so the state keeps the last
+ * real size.
  */
 export function usableSvgSize(value: number, fallback: number): number {
   return Number.isFinite(value) && value >= 1 ? value : fallback;

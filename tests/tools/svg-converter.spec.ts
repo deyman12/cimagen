@@ -87,8 +87,11 @@ const rangeFor = (page: import("@playwright/test").Page, label: string) =>
     .locator(`div:has(> label:text-matches("^${label}\\\\:")) > input[type="range"]`)
     .first();
 
-const numberField = (page: import("@playwright/test").Page, index: number) =>
-  page.locator('input[type="number"]').nth(index);
+// IN-01 batch 5 gave these two fields their labels, so the tests can name them
+// instead of counting `input[type="number"]` in DOM order — a field added above
+// these two would have silently repointed every index below it.
+const numberField = (page: import("@playwright/test").Page, name: string) =>
+  page.getByLabel(name, { exact: true });
 
 async function openTool(
   page: import("@playwright/test").Page,
@@ -159,7 +162,7 @@ test.describe("C1 svg-converter functional", () => {
       })
       .toEqual(["0 0 840 566", "840", "566"]);
 
-    await numberField(page, 1).fill("300");
+    await numberField(page, "Height").fill("300");
     await waitForFact(page, "height", "300", "Height field reaches the document");
     expect((await factsOf(page)).viewBox, "viewBox unchanged by the field").toBe(
       "0 0 840 566",
@@ -386,11 +389,31 @@ test.describe("C1 svg-converter functional", () => {
   // the document still shows the previous render, and if that render already
   // equals the expected value the assertion never observes a recomputation. This
   // exact vacuity let a guard-removal mutant pass in 2.8s (.scratch/p33-m1-*).
-  const DEGENERATE: Array<[string, string, string]> = [
-    ["", "0", 'emptied field — Number("") is 0'],
+  //
+  // IN-01 batch 5 splits the four refusals in two, because the migrated field and
+  // the converter's guard refuse different things (measured on the built app,
+  // `.scratch/svg-b5-measure.log`): a draft that does not parse never reaches the
+  // state, so the document keeps the size it already had; a number that *does*
+  // parse but describes no pixels still travels into the state and is refused by
+  // `usableSvgSize` there. Both arms refuse. Only the mechanism differs.
+  const UNPARSEABLE: Array<[typed: string, box: string, why: string]> = [
+    // The emptied field used to leave a `0` in the box, because `Number("")` went
+    // into the state and the controlled input rendered it back. A pasted
+    // non-finite is still blanked by the browser before the app can see it.
+    ["", "", 'emptied field — Number("") is 0 never reaches the state now'],
+    ["1e400", "", "pasted non-finite — the field sanitises it to empty"],
+  ];
+  const DEGENERATE: Array<[typed: string, box: string, why: string]> = [
     ["-5", "-5", "pasted negative (a typed one is eaten by input[type=number])"],
-    ["1e400", "0", "pasted non-finite — the field sanitises it to empty"],
     ["5e-10", "5e-10", "sub-pixel length: positive, finite, still unrenderable"],
+    // The route declares no lower bound, so a typed `0` is a value the *card*
+    // commits and only the renderer refuses. This is the one arm that separates
+    // "the fallback was deleted" from "a fallback was re-added under a different
+    // number": a `value || 800` guard at the call site answers 800 here, while
+    // both earlier rows still pass. The unit ledger cannot see that difference,
+    // because its pin is a substring test and `Number(v) || 800` is not the
+    // substring it looks for.
+    ["0", "0", "typed zero — committed by the field, refused by the renderer"],
   ];
   test("a degenerate Width/Height never reaches the document", async ({
     page,
@@ -405,23 +428,45 @@ test.describe("C1 svg-converter functional", () => {
       "128",
       "128",
     ]);
-    const widthField = numberField(page, 0);
-    const heightField = numberField(page, 1);
+    const widthField = numberField(page, "Width");
+    const heightField = numberField(page, "Height");
 
-    for (const [index, [typed, shown, why]] of DEGENERATE.entries()) {
+    // "Nothing moves" is not a poll target — polling an unchanged value returns
+    // on the first tick, so a recomputation that lands later is never seen. A
+    // fixed settle window is the honest shape: the conversion is debounced 250 ms
+    // plus two frames, and 3 s is well past that for this fixture (measured: the
+    // primes below all land inside it), so a draft that *did* commit would show.
+    // The battery checks the window rather than trusting it: the arm that puts
+    // `Number(v)` back must fail here.
+    for (const [index, [typed, box, why]] of UNPARSEABLE.entries()) {
       const marker = `${640 + index * 100}`;
       await widthField.fill(marker);
       await waitForFact(page, "width", marker, `${marker} reaches the document`);
       await widthField.fill(typed);
+      await page.waitForTimeout(3_000);
+      expect(
+        (await factsOf(page)).width,
+        `${why}: the document keeps the last committed size`,
+      ).toBe(marker);
+      expect(
+        await widthField.inputValue(),
+        `${why}: the box is not rewritten to a derived number`,
+      ).toBe(box);
+    }
+
+    for (const [index, [typed, box, why]] of DEGENERATE.entries()) {
+      const marker = `${840 + index * 100}`;
+      await widthField.fill(marker);
+      await waitForFact(page, "width", marker, `${marker} reaches the document`);
+      await widthField.fill(typed);
       await waitForFact(page, "width", "128", `${why} falls back to the source`);
-      // `shown` is what the box reports, measured on the committed build: the app
+      // `box` is what the field reports, measured on the committed build: the app
       // leaves the typing alone, and where it differs from `typed` the *browser*
-      // sanitised it (an out-of-range number field reads back as empty, which the
-      // controlled input then renders as the 0 it became).
+      // sanitised it before the app saw a change event.
       expect(
         await widthField.inputValue(),
         `${why}: the field is not rewritten by the guard`,
-      ).toBe(shown);
+      ).toBe(box);
     }
 
     // The other axis, independently: a guard that only covers width fails here, and

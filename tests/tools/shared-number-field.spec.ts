@@ -633,3 +633,222 @@ test.describe("numeric batch — advanced-cropper", () => {
     expect(realErrors(errors), "no page errors around the empty state").toEqual([]);
   });
 });
+
+// Batch 5 (`contexts/09` §10) is the end of the family: `svg-converter`'s
+// Width/Height pair, the last two inline `type="number"` inputs under src/features.
+// Two things separate it from the four batches before it, and the browser is the
+// only place either is observable.
+//
+// It declares no bounds. `usableSvgSize` (`svgConverter.ts:38`) accepts any finite
+// size of at least a pixel, so the honest assertion here is the *absence* of
+// clamping — inventing a `min`/`max` to make this pair look like the other ten
+// would advertise a policy the artifact does not implement.
+//
+// And its fold had no magic number to remove: `Number("")` reached the state as a
+// plain `0`, the converter refused `0` and fell back to the source dimension, so
+// clearing Width silently resized the *document* while the box showed a number
+// nobody typed. The exported SVG's declared `width`/`height` is therefore the
+// oracle, read off the preview's data-URI — which is the same `svgOutput` string
+// the Download button writes, pinned byte-for-byte by `svg-converter.spec.ts:144`.
+
+const svgRoot = async (
+  page: import("@playwright/test").Page,
+): Promise<string> => {
+  const src = await page
+    .getByRole("img", { name: "Generated SVG preview" })
+    .getAttribute("src");
+  expect(src, "preview is a data-URI <img> (SEC-005 shape)").toMatch(
+    /^data:image\/svg\+xml;charset=utf-8,/,
+  );
+  const text = decodeURIComponent(
+    src!.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""),
+  );
+  return /<svg[^>]*>/.exec(text)?.[0] ?? "";
+};
+
+/** The size the generated document declares, as `WIDTHxHEIGHT`. */
+const declaredSize = async (
+  page: import("@playwright/test").Page,
+): Promise<string> => {
+  const root = await svgRoot(page);
+  const attr = (name: string): string | null =>
+    new RegExp(`\\s${name}="([^"]*)"`).exec(root)?.[1] ?? null;
+  return `${attr("width")}x${attr("height")}`;
+};
+
+const downloadSvg = (page: import("@playwright/test").Page) =>
+  page.getByRole("button", { name: /Download SVG/ });
+
+/**
+ * `textImage` is 840x566, so the two axes seed to different numbers and a field
+ * that writes into its neighbour's state cannot hide behind a square fixture.
+ */
+async function openSvgTool(page: import("@playwright/test").Page): Promise<void> {
+  await page.goto(appUrl("/svg-converter"));
+  await uploadImage(page, FIXTURES.textImage);
+  await expect
+    .poll(() => declaredSize(page), {
+      message: "upload seeds both axes from the decoded image",
+      timeout: 90_000,
+    })
+    .toBe("840x566");
+  await expect(
+    downloadSvg(page),
+    "export unlocks once there is a document",
+  ).toBeEnabled({ timeout: 120_000 });
+}
+
+test.describe("numeric batch — svg-converter", () => {
+  test("the pair names itself and enforces no bounds the card never declared", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/svg-converter"));
+
+    const width = numberFieldByLabel(page, "Width");
+    const height = numberFieldByLabel(page, "Height");
+    await expect(
+      width,
+      "one spinbutton per field, each named by its own label",
+    ).toHaveCount(1);
+    await expect(height, "the sibling keeps its own name").toHaveCount(1);
+    await expect(width, "the card's pre-upload default").toHaveValue("800");
+    await expect(height, "and its own").toHaveValue("600");
+
+    // Blur must leave an extreme alone here, where every other batch pulled it
+    // back inside a declared range: the unit ledger pins these two as
+    // `min: undefined, max: undefined` and `clampToRange` passes through.
+    await width.fill("99999");
+    await width.blur();
+    await expect(width, "no ceiling advertised, so none invented").toHaveValue("99999");
+
+    await width.fill("-99999");
+    await width.blur();
+    await expect(width, "and no floor either").toHaveValue("-99999");
+
+    expect(realErrors(errors), "no page errors on the migrated card").toEqual([]);
+  });
+
+  test("the document declares the size just typed, with no blur in between", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackErrors(page);
+    await openSvgTool(page);
+
+    const width = numberFieldByLabel(page, "Width");
+    const height = numberFieldByLabel(page, "Height");
+
+    await width.fill("300");
+    await expect
+      .poll(() => declaredSize(page), {
+        message: "the typed width reaches the document before any blur",
+        timeout: 90_000,
+      })
+      .toBe("300x566");
+    await expect(width, "the field still shows what was typed").toHaveValue("300");
+    await expect(
+      metadataRow(page, "Output"),
+      "the readout promises the size the document has",
+    ).resolves.toBe("300×566");
+
+    await height.fill("700");
+    await expect
+      .poll(() => declaredSize(page), {
+        message: "the second axis is its own field, writing its own state",
+        timeout: 90_000,
+      })
+      .toBe("300x700");
+
+    // The unbounded contract, seen from the artifact side: 5000 is not a value the
+    // card warns about, so it must reach the file rather than be clamped to a
+    // ceiling nobody declared.
+    await width.fill("5000");
+    await expect
+      .poll(() => declaredSize(page), {
+        message: "a size no other batch would have allowed is kept verbatim",
+        timeout: 90_000,
+      })
+      .toBe("5000x700");
+
+    const download = await expectDownload(page, () => downloadSvg(page).click(), {
+      extension: "svg",
+    });
+    const filePath = await download.path();
+    expect(filePath, "download persisted").not.toBeNull();
+    const fileRoot =
+      /<svg[^>]*>/.exec(fs.readFileSync(filePath!, "utf8"))?.[0] ?? "";
+    expect(
+      fileRoot,
+      "the file the user keeps is the document the preview showed",
+    ).toBe(await svgRoot(page));
+    expect(fileRoot, "and it declares the typed pair, unclamped").toContain(
+      'width="5000" height="700"',
+    );
+
+    expect(realErrors(errors), "no page errors around the export").toEqual([]);
+  });
+
+  test("an emptied field reaches neither the box nor the document", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackErrors(page);
+    await openSvgTool(page);
+
+    const width = numberFieldByLabel(page, "Width");
+    await width.fill("300");
+    await expect
+      .poll(() => declaredSize(page), {
+        message: "the marker width reaches the document",
+        timeout: 90_000,
+      })
+      .toBe("300x566");
+
+    await width.click({ clickCount: 3 });
+    await width.press("Delete");
+    await expect(
+      width,
+      'clearing leaves an empty field, not the 0 Number("") used to hand the state',
+    ).toHaveValue("");
+    // Waiting for nothing to move cannot be polled — an unchanged value returns on
+    // the first tick — so this is a fixed settle past the 250 ms debounce and two
+    // frames. The battery checks the window: putting the fold back has to fail here.
+    await page.waitForTimeout(3_000);
+    expect(
+      await declaredSize(page),
+      "and the document keeps its size instead of falling back to the source 840",
+    ).toBe("300x566");
+
+    await width.fill("400");
+    await expect
+      .poll(() => declaredSize(page), {
+        message: "the field is still live after an uncommitted draft",
+        timeout: 90_000,
+      })
+      .toBe("400x566");
+
+    await width.click({ clickCount: 3 });
+    await width.press("Delete");
+    await width.blur();
+    await expect(
+      width,
+      "blur without a parseable draft restores the committed value",
+    ).toHaveValue("400");
+    expect(await declaredSize(page), "the document never moved for the blur").toBe(
+      "400x566",
+    );
+
+    const download = await expectDownload(page, () => downloadSvg(page).click(), {
+      extension: "svg",
+    });
+    const filePath = await download.path();
+    const fileRoot =
+      /<svg[^>]*>/.exec(fs.readFileSync(filePath!, "utf8"))?.[0] ?? "";
+    expect(fileRoot, "the file the user keeps says 400, not the source width").toContain(
+      'width="400" height="566"',
+    );
+
+    expect(realErrors(errors), "no page errors around the empty state").toEqual([]);
+  });
+});

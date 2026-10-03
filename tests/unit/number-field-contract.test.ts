@@ -228,7 +228,12 @@ describe("NumberField — inline batches", () => {
     slice: string;
     card: string;
     fields: Declared[];
-    /** Magic numbers the deleted `|| fallback` guards used, per site. */
+    /**
+     * The fold the deleted markup compiled each typed value with, counted per
+     * site. Every earlier batch used a magic-number guard (`Number(v) || 1200`);
+     * the svg-converter pair used no guard at all, so for it the pinned string is
+     * the call the site made and the magic-number reading does not apply.
+     */
     fallbacks: Array<[string, number]>;
     /** Label -> the state it must edit, as it appears in the card source. */
     wiring: Array<[label: string, handler: string]>;
@@ -354,6 +359,37 @@ describe("NumberField — inline batches", () => {
       fields: [{ label: "Output Width", min: 256, max: 3000, step: undefined }],
       fallbacks: [["Number(event.target.value) || 1200", 1]],
       wiring: [["Output Width", 'onUpdateSetting("outputWidth"']],
+    },
+    {
+      name: "svg-converter — SvgSettingsCard",
+      slice: join(
+        FIXTURES_DIR,
+        "svg-converter--SvgSettingsCard.width-height-block.jsx",
+      ),
+      card: join(
+        ROOT,
+        "src",
+        "features",
+        "svg-converter",
+        "components",
+        "SvgSettingsCard.tsx",
+      ),
+      // The only pair in the family that declares no bounds, because the
+      // converter accepts any finite size of at least a pixel and the card has
+      // never promised anything wider. Inventing a `min`/`max` here to match the
+      // other batches would be a policy the artifact does not implement.
+      fields: [
+        { label: "Width", min: undefined, max: undefined, step: undefined },
+        { label: "Height", min: undefined, max: undefined, step: undefined },
+      ],
+      fallbacks: [
+        ["onWidthChange(Number(e.target.value))", 1],
+        ["onHeightChange(Number(e.target.value))", 1],
+      ],
+      wiring: [
+        ["Width", "onWidthChange"],
+        ["Height", "onHeightChange"],
+      ],
     },
   ];
 
@@ -536,8 +572,11 @@ describe("NumberField — inline batches", () => {
   });
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
-    expect([...inlineInputsByFile()].sort()).toEqual([
-      ["src/features/svg-converter/components/SvgSettingsCard.tsx", 2],
-    ]);
+    // Empty from batch 5 onward: every `type="number"` under src/features is on
+    // the shared control, so this arm no longer tracks a to-do list — it refuses
+    // a new inline input, which is the same claim the next batch would have had
+    // to make. The one file it may still name is the control itself, and that
+    // lives under src/shared, outside the walk.
+    expect([...inlineInputsByFile()].sort()).toEqual([]);
   });
 });
