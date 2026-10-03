@@ -234,6 +234,8 @@ describe("NumberField — inline batches", () => {
     wiring: Array<[label: string, handler: string]>;
     /** Conditions the card renders each field behind; absent means always shown. */
     gates?: Array<string>;
+    /** Label -> the expression that disables it; every other field must be enabled. */
+    disabled?: Array<[label: string, expr: string]>;
   };
 
   const FIXTURES_DIR = join(
@@ -303,6 +305,37 @@ describe("NumberField — inline batches", () => {
       // Both fields sit behind the preset that asks for them, so dropping the
       // gate would put two new controls on every visitor's screen.
       gates: ['widthPreset === "custom"', 'heightPreset === "custom"'],
+    },
+    {
+      name: "image-to-emoji-mosaic — EmojiMatchControls",
+      slice: join(
+        FIXTURES_DIR,
+        "image-to-emoji-mosaic--EmojiMatchControls.grid-block.jsx",
+      ),
+      card: join(
+        ROOT,
+        "src",
+        "features",
+        "image-to-emoji-mosaic",
+        "components",
+        "EmojiMatchControls.tsx",
+      ),
+      fields: [
+        { label: "Columns", min: 8, max: 120, step: undefined },
+        { label: "Rows", min: 8, max: 120, step: undefined },
+      ],
+      fallbacks: [
+        ["Number(event.target.value) || 8", 2],
+      ],
+      wiring: [
+        ["Columns", 'onUpdateSetting("columns"'],
+        ["Rows", 'onUpdateSetting("rows"'],
+      ],
+      // The first route to reach the control's `disabled` limb: the aspect-ratio
+      // lock computes rows from the source image, so the field is inert while the
+      // lock is on. Dropping it would hand back a control that writes a value the
+      // renderer then ignores.
+      disabled: [["Rows", "disabled={settings.preserveAspectRatio}"]],
     },
   ];
 
@@ -457,16 +490,36 @@ describe("NumberField — inline batches", () => {
           `${batch.name}: the migrated card still gates on ${gate}`,
         ).toBe(1);
       });
+
+      // A disabled limb is the other thing a collapse can lose without changing
+      // a single visible attribute: the field still accepts a number, the
+      // renderer just stops using it. Pinned at both ends like the gates, and
+      // pinned *negatively* — a `disabled` that leaks onto an enabled sibling
+      // silently removes a control from the page.
+      (batch.disabled ?? []).forEach(([label, expr]) => {
+        const slice = readFileSync(batch.slice, "utf8");
+        expect(
+          slice.split(expr).length - 1,
+          `${batch.name}: the deleted markup disabled ${label} with ${expr}`,
+        ).toBe(1);
+        const block = blocks.find((source) => source.includes(`label="${label}"`));
+        expect(block, `${batch.name}: ${label} stays disabled`).toContain(expr);
+      });
+      batch.fields.forEach(({ label }) => {
+        if ((batch.disabled ?? []).some(([disabledLabel]) => disabledLabel === label)) {
+          return;
+        }
+        const block = blocks.find((source) => source.includes(`label="${label}"`));
+        expect(block, `${batch.name}: ${label} is not disabled`).not.toContain(
+          "disabled",
+        );
+      });
     });
   });
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
     expect([...inlineInputsByFile()].sort()).toEqual([
       ["src/features/advanced-cropper/components/CropSettingsCard.tsx", 1],
-      [
-        "src/features/image-to-emoji-mosaic/components/EmojiMatchControls.tsx",
-        2,
-      ],
       ["src/features/svg-converter/components/SvgSettingsCard.tsx", 2],
     ]);
   });

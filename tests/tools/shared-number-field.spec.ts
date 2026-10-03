@@ -385,3 +385,132 @@ test.describe("numeric batch — html-to-image", () => {
     ).toEqual([]);
   });
 });
+
+// Batch 3 of the numeric family (`reports/56` §12): `image-to-emoji-mosaic`'s
+// columns/rows pair. It is the first route to reach the control's `disabled`
+// limb — the aspect-ratio lock computes rows from the source image, so the
+// field is inert while the lock is on (`emojiConstants.ts:13` ships it on).
+// The observable surface is the settings card's `Grid` chip
+// (`EmojiMosaicSettingsCard.tsx:40`), which prints the live
+// "columns x rows-or-auto" summary (`useImageToEmojiMosaic.ts:127-129`).
+
+const gridChip = (page: import("@playwright/test").Page) =>
+  page.locator("span", { hasText: /^Grid / }).first();
+
+const aspectCheckbox = (page: import("@playwright/test").Page) =>
+  // The row's `<label>` wraps the input and its description, so the accessible
+  // name is the whole sentence.
+  page.getByRole("checkbox", { name: /Preserve aspect ratio/ });
+
+async function setAspectLock(
+  page: import("@playwright/test").Page,
+  on: boolean,
+): Promise<void> {
+  if ((await aspectCheckbox(page).isChecked()) === on) return;
+  // The input itself is `sr-only` and its label intercepts the pointer, exactly
+  // like `lowres.spec.ts:83`'s checkbox rows — so the click a person makes is on
+  // the label text, not on the input.
+  await page.getByText("Preserve aspect ratio", { exact: true }).click();
+  if (on) {
+    await expect(aspectCheckbox(page)).toBeChecked();
+    return;
+  }
+  await expect(aspectCheckbox(page)).not.toBeChecked();
+}
+
+test.describe("numeric batch — image-to-emoji-mosaic", () => {
+  test("the pair names itself, and the aspect-ratio lock keeps Rows inert", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-emoji-mosaic"));
+
+    const columns = numberFieldByLabel(page, "Columns");
+    const rows = numberFieldByLabel(page, "Rows");
+    await expect(columns, "one spinbutton per field, each named").toHaveCount(1);
+    await expect(rows, "the sibling keeps its own name").toHaveCount(1);
+    await expect(columns).toHaveValue("56");
+    await expect(rows).toHaveValue("36");
+
+    await expect(
+      rows,
+      "the lock is on by default, so Rows refuses input as it always did",
+    ).toBeDisabled();
+    expect(await gridChip(page).textContent(), "rows are computed, not typed").toContain(
+      "Grid 56 x auto",
+    );
+
+    await setAspectLock(page, false);
+    await expect(rows, "releasing the lock hands the field back").toBeEnabled();
+    expect(await gridChip(page).textContent(), "and the summary shows the number").toContain(
+      "Grid 56 x 36",
+    );
+
+    await setAspectLock(page, true);
+    await expect(rows, "the lock reclaims it").toBeDisabled();
+    expect(await gridChip(page).textContent(), "back to auto").toContain(
+      "Grid 56 x auto",
+    );
+
+    expect(realErrors(errors), "no page errors around the disabled limb").toEqual([]);
+  });
+
+  test("each field enforces the bounds the card declares", async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-emoji-mosaic"));
+
+    const columns = numberFieldByLabel(page, "Columns");
+    await columns.fill("500");
+    await columns.blur();
+    await expect(columns, "max 120, enforced on commit").toHaveValue("120");
+
+    await columns.fill("2");
+    await columns.blur();
+    await expect(columns, "min 8, enforced on commit").toHaveValue("8");
+
+    await setAspectLock(page, false);
+    const rows = numberFieldByLabel(page, "Rows");
+    await rows.fill("999");
+    await rows.blur();
+    await expect(rows, "the locked sibling declares the same pair of bounds").toHaveValue(
+      "120",
+    );
+
+    expect(realErrors(errors), "no page errors while clamping").toEqual([]);
+  });
+
+  test("the summary follows the typed columns, and an empty field commits nothing", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-emoji-mosaic"));
+
+    const columns = numberFieldByLabel(page, "Columns");
+    const summary = () => gridChip(page).textContent();
+
+    expect(await summary(), "the default pair").toContain("Grid 56 x auto");
+
+    await columns.fill("40");
+    await expect
+      .poll(summary, {
+        message: "the chip tracks the number while it is being typed",
+      })
+      .toContain("Grid 40 x auto");
+
+    await columns.click({ clickCount: 3 });
+    await page.keyboard.press("Delete");
+    await expect(columns, "the field can be emptied").toHaveValue("");
+    expect(await summary(), "emptying it invents no column count").toContain(
+      "Grid 40 x auto",
+    );
+
+    await columns.blur();
+    await expect(
+      columns,
+      "blur without a parseable draft brings the committed value back",
+    ).toHaveValue("40");
+    expect(await summary(), "and the summary never moved").toContain("Grid 40 x auto");
+
+    expect(realErrors(errors), "no page errors around the empty state").toEqual([]);
+  });
+});
