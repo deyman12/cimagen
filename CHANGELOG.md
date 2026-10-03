@@ -86,6 +86,14 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The emoji-mosaic tool's Columns and Rows boxes are the third inline numeric pair to move
+  onto the shared control. They name themselves, they enforce the `8`–`120` range the card
+  already advertised (a width of `500` used to reach the renderer), and clearing one no
+  longer rewrites it to a hidden `8` — the card's live `Grid` summary keeps reporting the
+  mosaic you have, not the number the field invented. While `Preserve aspect ratio` is on,
+  the Rows box is still locked and the summary still reads `auto`, exactly as before: that
+  limb is now checked in both directions, so the lock can neither fall off silently nor
+  leak onto the field that should stay live (`177957b`).
 - The HTML-to-image tool's Custom width and Custom height boxes — the pair that only
   appears once you choose a custom viewport — are now the third consumer of the shared
   numeric control. They are announced by their labels, they enforce the range they
@@ -111,8 +119,9 @@ release boundary, because no release has been cut.
   is announced by its own label, the declared range is enforced when you leave the field
   instead of only decorating the spinner arrows, and clearing the field no longer rewrites
   it — the previous value returns when you move away. A value you are still typing
-  (`-3` on the way to `-30`) is not rewritten mid-keystroke. Five inline numeric fields
-  still keep their old behaviour, one feature per batch (`b947424`, `88948e5`, `2df1499`).
+  (`-3` on the way to `-30`) is not rewritten mid-keystroke. Three inline numeric fields
+  still keep their old behaviour, one feature per batch (`b947424`, `88948e5`, `2df1499`,
+  `177957b`).
 - Every slider in the fourteen tools that render a labelled range row is now
   announced: the fourteen per-feature `*RangeField.tsx` clones collapsed into one
   shared control, and none of the clones ever associated their `<label>` with their
