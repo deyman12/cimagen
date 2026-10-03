@@ -1,5 +1,5 @@
 import type { PaletteSettingsCardProps } from "../hooks/useColorPaletteExtractor.js";
-import PaletteCheckbox from "./PaletteCheckbox.tsx";
+import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import PaletteSelect from "./PaletteSelect.tsx";
 
@@ -83,7 +83,7 @@ export default function PaletteSettingsCard({
           onChange={(value) => onUpdateSetting("sortMode", value)}
         />
 
-        <PaletteCheckbox
+        <CreatorCheckbox
           checked={settings.showPercentages}
           onChange={(value) => onUpdateSetting("showPercentages", value)}
           label="Show percentage labels"

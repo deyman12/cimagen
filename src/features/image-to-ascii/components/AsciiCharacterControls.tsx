@@ -1,5 +1,5 @@
 import type { AsciiSettingsCardProps } from "../hooks/useImageToAscii.js";
-import AsciiCheckbox from "./AsciiCheckbox.tsx";
+import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import AsciiSelect from "./AsciiSelect.tsx";
 
 type AsciiCharacterControlsProps = Pick<
@@ -56,25 +56,25 @@ export default function AsciiCharacterControls({
       </div>
 
       <div className="grid grid-cols-1 gap-3">
-        <AsciiCheckbox
+        <CreatorCheckbox
           checked={settings.fixScaling}
           onChange={(value) => onUpdateSetting("fixScaling", value)}
           label="Fix scaling"
           description="Mimic the Python tool behavior that doubles width to compensate for character aspect ratio."
         />
-        <AsciiCheckbox
+        <CreatorCheckbox
           checked={settings.invert}
           onChange={(value) => onUpdateSetting("invert", value)}
           label="Invert output"
           description="Flip dark and light areas before character mapping."
         />
-        <AsciiCheckbox
+        <CreatorCheckbox
           checked={settings.sortChars}
           onChange={(value) => onUpdateSetting("sortChars", value)}
           label="Sort charset"
           description="Sort the provided characters by measured glyph brightness before rendering."
         />
-        <AsciiCheckbox
+        <CreatorCheckbox
           checked={settings.colorful}
           onChange={(value) => onUpdateSetting("colorful", value)}
           label="Color preview"

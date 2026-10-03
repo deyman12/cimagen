@@ -1,4 +1,4 @@
-import EmojiCheckbox from "./EmojiCheckbox.tsx";
+import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import EmojiSelect from "./EmojiSelect.tsx";
 import type {
@@ -49,19 +49,19 @@ export default function EmojiBackgroundControls({
       )}
 
       <div className="grid grid-cols-1 gap-3">
-        <EmojiCheckbox
+        <CreatorCheckbox
           checked={settings.preserveAspectRatio}
           onChange={(value) => onUpdateSetting("preserveAspectRatio", value)}
           label="Preserve aspect ratio"
           description="Automatically keep rows aligned to the source image aspect ratio."
         />
-        <EmojiCheckbox
+        <CreatorCheckbox
           checked={settings.invertBrightness}
           onChange={(value) => onUpdateSetting("invertBrightness", value)}
           label="Invert brightness"
           description="Flip luminance mapping for more unconventional emoji selection."
         />
-        <EmojiCheckbox
+        <CreatorCheckbox
           checked={settings.trimEmptyBorders}
           onChange={(value) => onUpdateSetting("trimEmptyBorders", value)}
           label="Trim empty borders"

@@ -1,4 +1,4 @@
-import LineArtCheckbox from "./LineArtCheckbox.tsx";
+import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import LineArtSelect from "./LineArtSelect.tsx";
 import type { LineArtSettingUpdater } from "../hooks/useImageToLineArt.js";
@@ -101,13 +101,13 @@ export default function LineArtStyleControls({
       )}
 
       <div className="grid grid-cols-1 gap-3">
-        <LineArtCheckbox
+        <CreatorCheckbox
           checked={settings.invert}
           onChange={(value) => onUpdateSetting("invert", value)}
           label="Invert mode"
           description="Swap foreground and background line values for negative-style output."
         />
-        <LineArtCheckbox
+        <CreatorCheckbox
           checked={settings.autoContrast}
           onChange={(value) => onUpdateSetting("autoContrast", value)}
           label="Auto contrast"

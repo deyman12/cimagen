@@ -2,7 +2,7 @@ import type {
   LowResEffectKey,
   LowResSettingsCardProps,
 } from "../hooks/useLowResGenerator.js";
-import LowResCheckbox from "./LowResCheckbox.tsx";
+import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 
 const EFFECT_OPTIONS: ReadonlyArray<{
@@ -82,7 +82,7 @@ export default function LowResSettingsCard({
 
         <div className="space-y-3">
           {EFFECT_OPTIONS.map((option) => (
-            <LowResCheckbox
+            <CreatorCheckbox
               key={option.key}
               checked={settings[option.key]}
               description={option.description}

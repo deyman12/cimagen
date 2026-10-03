@@ -1,5 +1,5 @@
 import type { PixelSettingsCardProps } from "../hooks/useImageToPixel.js";
-import PixelCheckbox from "./PixelCheckbox.tsx";
+import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import PixelQuickControls from "./PixelQuickControls.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import PixelSelect from "./PixelSelect.tsx";
@@ -168,7 +168,7 @@ export default function PixelSettingsCard({
           onChange={(value) => onUpdateSetting("contrast", value)}
         />
 
-        <PixelCheckbox
+        <CreatorCheckbox
           checked={settings.showGrid}
           onChange={(value) => onUpdateSetting("showGrid", value)}
           label="Show Grid"
