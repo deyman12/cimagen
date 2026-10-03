@@ -78,6 +78,10 @@ type Declared = {
 type FrozenField = Declared & {
   welded?: string;
   localClass?: string;
+  /** The fallback a call site had to gain because the deleted markup passed a
+   *  possibly-undefined expression where the shared control requires a number.
+   *  Recorded as a difference, not smoothed into the slice. */
+  addedGuard?: string;
 };
 
 type Batch = {
@@ -112,6 +116,22 @@ function comparable(field: FrozenField): Declared {
     max: field.max,
     step: field.step,
     value: field.value,
+  };
+}
+
+/** The declared field as the frozen markup wrote it, guard excluded: the guard
+ *  describes what the card had to gain, not what the deleted bytes declared. The
+ *  fold arm owns the guard itself. */
+function asFrozen(field: FrozenField): FrozenField & { addedGuard?: undefined } {
+  return {
+    label: field.label,
+    min: field.min,
+    max: field.max,
+    step: field.step,
+    value: field.value,
+    welded: field.welded,
+    localClass: field.localClass,
+    addedGuard: undefined,
   };
 }
 
@@ -223,6 +243,95 @@ const BATCHES: Batch[] = [
       ["Rotation", "rotation: value"],
     ],
   },
+  {
+    name: "watermark-tool — WatermarkTextLayerSettings",
+    slices: [
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkTextLayerSettings.size-opacity-block.jsx",
+      ),
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkTextLayerSettings.rotation-spacing-block.jsx",
+      ),
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkTextLayerSettings.stamp-block.jsx",
+      ),
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkTextLayerSettings.pattern-block.jsx",
+      ),
+    ],
+    card: join(
+      ROOT,
+      "src",
+      "features",
+      "watermark-tool",
+      "components",
+      "WatermarkTextLayerSettings.tsx",
+    ),
+    // This drawer carries BOTH label shapes, so C1's finding does not cover it.
+    // Measured per input before editing (probe
+    // `.scratch/probe-watermark-text-ranges.mjs`, four shapes: text / Stamp /
+    // Social Media / Pattern): Font Size and Opacity are the label-ABOVE shape —
+    // `input.labels.length === 0` and `getByRole("slider", {name, exact}) === 0`
+    // — i.e. genuinely nameless sliders, the same defect batches A and B fixed.
+    // The other six nest their input inside the label and each returned exactly
+    // 1 bound label and 1 name match, so for those six the claim is only the
+    // readout, which none of the eight had (`aria-valuetext` null and no value
+    // span everywhere). Saying "these were already named" about Font Size would
+    // have been a fabricated finding, and saying "these were nameless" about
+    // Tile Spacing would have been the same error mirrored.
+    // Every step is declared and each increment was measured against it: Tile
+    // Spacing moves 48 → 50 (step 2) and Distress Level 0 → 0.02, neither of
+    // which the control's own default of 1 would reproduce, so all eight carry
+    // `step` explicitly.
+    // The size-opacity pair is also the only one here with no local spacing
+    // class (it declared `w-full` alone, so `localClass` is undefined and the
+    // drop arm has nothing to assert). Its two values are the one genuine
+    // contract mismatch in the phase: the deleted markup passed
+    // `layer.fontSize` / `layer.opacity`, which `WatermarkLayer` types as
+    // optional, straight into `value` — where the shared control requires a
+    // number. `|| 42` and `?? 1` are not invented here. They are the renderer's
+    // own fallbacks, quoted from the code that decides the artifact
+    // (`textWatermark.ts:69` `layer.fontSize || 42`, `:82` `layer.opacity ?? 1`)
+    // and the same operators the layer factory uses, so a layer that ever did
+    // arrive without these fields shows what gets painted instead of an
+    // uncontrolled input. Both halves of that difference are pinned: the fold
+    // compares the guarded expression, and the guard is asserted absent from the
+    // frozen bytes so nobody can read it as a carry-over.
+    fields: [
+      { label: "Font Size", min: "16", max: "96", step: "1", value: "layer.fontSize", addedGuard: "layer.fontSize || 42" },
+      { label: "Opacity", min: "0.05", max: "1", step: "0.01", value: "layer.opacity", addedGuard: "layer.opacity ?? 1" },
+      { label: "Rotation", min: "-45", max: "45", step: "1", value: "layer.rotation || 0", localClass: "mt-2" },
+      { label: "Tile Spacing", min: "48", max: "180", step: "2", value: "layer.spacing || 110", localClass: "mt-2" },
+      { label: "Border Thickness", min: "1", max: "12", step: "1", value: "layer.borderWidth || 4", localClass: "mt-2" },
+      { label: "Distress Level", min: "0", max: "0.6", step: "0.02", value: "layer.distressLevel || 0", localClass: "mt-2" },
+      { label: "Density", min: "0.5", max: "2", step: "0.1", value: "layer.density || 1", localClass: "mt-2" },
+      { label: "Icon Size", min: "0.4", max: "2", step: "0.05", value: "layer.iconScale || 1", localClass: "mt-2" },
+    ],
+    // Same shape as C1: one `onChange` prop patching eight different keys, so
+    // the claim is the patched key.
+    wiring: [
+      ["Font Size", "fontSize: value"],
+      ["Opacity", "opacity: value"],
+      ["Rotation", "rotation: value"],
+      ["Tile Spacing", "spacing: value"],
+      ["Border Thickness", "borderWidth: value"],
+      ["Distress Level", "distressLevel: value"],
+      ["Density", "density: value"],
+      ["Icon Size", "iconScale: value"],
+    ],
+    // Four of the eight render only inside a `templateCategory` branch. This is
+    // the arm's first real exercise: a collapse that dropped the gate would keep
+    // every attribute of the six always-visible sliders intact and simply show
+    // Stamp controls to visitors with no stamp layer.
+    gates: [
+      '{layer.templateCategory === "Stamp" && (',
+      '{(layer.templateCategory === "Social Media" || layer.templateCategory === "Pattern") && (',
+    ],
+  },
 ];
 
 /** Label text and input attributes, in document order, from frozen JSX. */
@@ -317,20 +426,24 @@ describe("RangeField — inline batches", () => {
       expect(
         declaredBySlice(slice),
         `${batch.name} declares these fields`,
-      ).toEqual(batch.fields);
+      ).toEqual(batch.fields.map(asFrozen));
 
       inputs.forEach((block) => {
-        // One defect is common to every batch: the input carried no `id`, so the
-        // only association that existed was a wrapping label. That is why the
-        // claim below is per-shape rather than one blanket sentence —
+        // One defect is common to every batch: the input carried no `id`, so
+        // association could only ever have come from a wrapping label. That is
+        // why the claim below is per-shape rather than one blanket sentence —
         // `AppIconSettingsCard` and `SvgSettingsCard` put the label beside the
         // input with nothing joining them, and those sliders had no name at all
         // (measured live: `getByRole("slider", { name: "Colors" })` matched 0,
-        // and `^Colors:` matched 0 too). The watermark drawers nest the input
-        // inside the label, so implicit labelling already named them
-        // (`.scratch/probe-watermark-image-ranges.mjs`: `labels.length === 1`
-        // for Scale, Opacity and Rotation). Both shapes are pinned here on the
-        // bytes that have no `id` to attach to.
+        // and `^Colors:` matched 0 too). The watermark image drawer nests the
+        // input inside the label, so implicit labelling already named those three
+        // (`.scratch/probe-watermark-image-ranges.mjs`: `labels.length === 1`).
+        // The text drawer is the batch that proves the sentence cannot be about
+        // "the watermark drawers" at all: six of its eight nest and were named,
+        // and its Font Size / Opacity pair is the sibling shape and measured
+        // `labels.length === 0` with a name query of 0
+        // (`.scratch/probe-watermark-text-ranges.mjs`). Both shapes are pinned
+        // here on the bytes that have no `id` to attach to.
         expect(block, `${batch.name} emitted no id`).not.toContain("id=");
         // The fold the deleted markup compiled by hand, which the control owns
         // after the migration instead.
@@ -365,10 +478,35 @@ describe("RangeField — inline batches", () => {
 
       // What the weld was is a display defect, not a declared input property,
       // so the fold compares the noun and the four input attributes.
+      const expected = declaredBySlice(sliceText(batch)).map(
+        (frozenField, index) => {
+          const declared = comparable(frozenField);
+          const guard = batch.fields[index]?.addedGuard;
+          // Where the migration had to resolve an optional number, the card
+          // compares against the guarded expression — and the two arms below
+          // pin that this is an addition to the call site, not a value the
+          // deleted markup already had.
+          return guard === undefined
+            ? declared
+            : { ...declared, value: guard };
+        },
+      );
       expect(
         declaredByCard(card),
         `${batch.name}: same labels, bounds and state`,
-      ).toEqual(declaredBySlice(sliceText(batch)).map(comparable));
+      ).toEqual(expected);
+
+      batch.fields.forEach((field) => {
+        if (field.addedGuard === undefined) return;
+        expect(
+          card,
+          `${batch.name}: ${field.label} really resolves its value`,
+        ).toContain(`value={${field.addedGuard}}`);
+        expect(
+          sliceText(batch),
+          `${batch.name}: ${field.label} is an addition, not a carry-over`,
+        ).not.toContain(field.addedGuard);
+      });
 
       expect(
         sitesIn(card),
@@ -553,9 +691,9 @@ describe("RangeField — inline batches", () => {
   });
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
-    // 11 inputs in 3 files, after range batch C1 closed the image-layer
-    // drawer's three. Every file left here is a later batch of this same phase;
-    // the last one empties the list and from then on this arm refuses a new
+    // 3 inputs in 2 files, after range batch C2 closed the text/template
+    // drawer's eight. Every file left here is the last batch of this same phase;
+    // it empties the list and from then on this arm refuses a new
     // hand-written slider. The shared control keeps its own `type="range"` under
     // src/shared, outside this walk.
     expect(inlineRangesByFile()).toEqual([
@@ -563,10 +701,6 @@ describe("RangeField — inline batches", () => {
       [
         "src/features/watermark-tool/components/WatermarkBatchExportPanel.tsx",
         1,
-      ],
-      [
-        "src/features/watermark-tool/components/WatermarkTextLayerSettings.tsx",
-        8,
       ],
     ]);
   });

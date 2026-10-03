@@ -1,5 +1,6 @@
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import { getColorInputValue } from "../lib/index.js";
 import type { WatermarkLayer } from "../lib/index.js";
 
@@ -111,40 +112,22 @@ export default function WatermarkTextLayerSettings({
         </>
       )}
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Font Size
-          </label>
-          <input
-            type="range"
-            min="16"
-            max="96"
-            step="1"
-            value={layer.fontSize}
-            onChange={(event) => onChange({ fontSize: Number(event.target.value) })}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Opacity
-          </label>
-          <input
-            type="range"
-            min="0.05"
-            max="1"
-            step="0.01"
-            value={layer.opacity}
-            onChange={(event) => onChange({ opacity: Number(event.target.value) })}
-            className="w-full"
-          />
-        </div>
+        <RangeField
+          label="Font Size"
+          min={16}
+          max={96}
+          step={1}
+          value={layer.fontSize || 42}
+          onChange={(value) => onChange({ fontSize: value })}
+        />
+        <RangeField
+          label="Opacity"
+          min={0.05}
+          max={1}
+          step={0.01}
+          value={layer.opacity ?? 1}
+          onChange={(value) => onChange({ opacity: value })}
+        />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -254,73 +237,41 @@ export default function WatermarkTextLayerSettings({
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <label
-          className="block text-sm font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Rotation
-          <input
-            type="range"
-            min="-45"
-            max="45"
-            step="1"
-            value={layer.rotation || 0}
-            onChange={(event) => onChange({ rotation: Number(event.target.value) })}
-            className="w-full mt-2"
-          />
-        </label>
-        <label
-          className="block text-sm font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Tile Spacing
-          <input
-            type="range"
-            min="48"
-            max="180"
-            step="2"
-            value={layer.spacing || 110}
-            onChange={(event) => onChange({ spacing: Number(event.target.value) })}
-            className="w-full mt-2"
-          />
-        </label>
+        <RangeField
+          label="Rotation"
+          min={-45}
+          max={45}
+          step={1}
+          value={layer.rotation || 0}
+          onChange={(value) => onChange({ rotation: value })}
+        />
+        <RangeField
+          label="Tile Spacing"
+          min={48}
+          max={180}
+          step={2}
+          value={layer.spacing || 110}
+          onChange={(value) => onChange({ spacing: value })}
+        />
       </div>
       {layer.templateCategory === "Stamp" && (
         <div className="grid grid-cols-2 gap-4">
-          <label
-            className="block text-sm font-medium"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Border Thickness
-            <input
-              type="range"
-              min="1"
-              max="12"
-              step="1"
-              value={layer.borderWidth || 4}
-              onChange={(event) =>
-                onChange({ borderWidth: Number(event.target.value) })
-              }
-              className="w-full mt-2"
-            />
-          </label>
-          <label
-            className="block text-sm font-medium"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Distress Level
-            <input
-              type="range"
-              min="0"
-              max="0.6"
-              step="0.02"
-              value={layer.distressLevel || 0}
-              onChange={(event) =>
-                onChange({ distressLevel: Number(event.target.value) })
-              }
-              className="w-full mt-2"
-            />
-          </label>
+          <RangeField
+            label="Border Thickness"
+            min={1}
+            max={12}
+            step={1}
+            value={layer.borderWidth || 4}
+            onChange={(value) => onChange({ borderWidth: value })}
+          />
+          <RangeField
+            label="Distress Level"
+            min={0}
+            max={0.6}
+            step={0.02}
+            value={layer.distressLevel || 0}
+            onChange={(value) => onChange({ distressLevel: value })}
+          />
           <CreatorCheckbox
             checked={layer.doubleBorder || false}
             compact
@@ -338,38 +289,22 @@ export default function WatermarkTextLayerSettings({
       {(layer.templateCategory === "Social Media" ||
         layer.templateCategory === "Pattern") && (
         <div className="grid grid-cols-2 gap-4">
-          <label
-            className="block text-sm font-medium"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Density
-            <input
-              type="range"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value={layer.density || 1}
-              onChange={(event) => onChange({ density: Number(event.target.value) })}
-              className="w-full mt-2"
-            />
-          </label>
-          <label
-            className="block text-sm font-medium"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Icon Size
-            <input
-              type="range"
-              min="0.4"
-              max="2"
-              step="0.05"
-              value={layer.iconScale || 1}
-              onChange={(event) =>
-                onChange({ iconScale: Number(event.target.value) })
-              }
-              className="w-full mt-2"
-            />
-          </label>
+          <RangeField
+            label="Density"
+            min={0.5}
+            max={2}
+            step={0.1}
+            value={layer.density || 1}
+            onChange={(value) => onChange({ density: value })}
+          />
+          <RangeField
+            label="Icon Size"
+            min={0.4}
+            max={2}
+            step={0.05}
+            value={layer.iconScale || 1}
+            onChange={(value) => onChange({ iconScale: value })}
+          />
         </div>
       )}
     </div>

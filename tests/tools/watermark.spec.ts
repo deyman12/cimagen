@@ -83,7 +83,9 @@ function labeledInput(page: Page, label: string, type: "range" | "text" | "color
 // an `id` and adds a value readout. These read the migrated shape by accessible
 // name — `labeledInput` above walks DOM structure and is exactly the locator a
 // migration can satisfy while pointing at the wrong control, because a wrapping
-// label makes its grid siblings reachable from the parent.
+// label makes its grid siblings reachable from the parent. Batch C2 converted
+// three of those structural slider sites (Tile Spacing, Border Thickness, Font
+// Size); the one left, Position X, belongs to batch C3.
 function sliderFor(page: Page, name: string): Locator {
   return page.getByRole("slider", { name, exact: true });
 }
@@ -378,7 +380,7 @@ test.describe("watermark tool", () => {
 
     await templateButton(page, "Text Layer").click();
     await page.getByText("Tiled watermark").click();
-    await labeledInput(page, "Tile Spacing", "range").fill("48");
+    await sliderFor(page, "Tile Spacing").fill("48");
     await waitForPreviewRendered(page);
     const marked = await downloadExportPng(page);
 
@@ -498,6 +500,146 @@ test.describe("watermark tool", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
+  test("text layer sliders: the nameless pair gains a name, all eight gain a readout, and the gated blocks stay gated", async ({
+    page,
+  }) => {
+    // Range batch C2 (`reports/66`). This drawer is the batch that had to be
+    // measured per input rather than inherited from C1: the probe
+    // (`.scratch/probe-watermark-text-ranges.mjs`) found Font Size and Opacity
+    // rendering as the label-ABOVE shape with `input.labels.length === 0` and a
+    // `getByRole("slider", { name })` count of 0 — sliders assistive tech could
+    // not name at all — while the other six nested their input in the label and
+    // already answered to their name. None of the eight displayed its value.
+    // So the name assertions below are the defect fix for two of them and the
+    // regression guard for the other six, and the readout is the gain shared by
+    // all eight. Four sliders live behind `layer.templateCategory` gates, so the
+    // phases also prove a gate still opens for its category and still stays shut
+    // for the others.
+    // The artifact leg only covers Font Size and Tile Spacing, because the
+    // renderers read only those two of the eight — see the phase-2 note for the
+    // five state keys this drawer writes and nothing reads.
+    test.setTimeout(420_000);
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+
+    // Phase 1 — plain text layer: the always-visible four.
+    await deleteAllLayers(page);
+    await templateButton(page, "Text Layer").click();
+    await waitForPreviewRendered(page);
+
+    for (const name of ["Font Size", "Opacity", "Rotation", "Tile Spacing"]) {
+      await expect(
+        sliderFor(page, name),
+        `${name} answers to its label after the migration`,
+      ).toHaveCount(1);
+    }
+    await expect(sliderFor(page, "Font Size")).toHaveValue("42");
+    await expect(readoutOf(page, "Font Size")).toHaveText("42");
+    await sliderFor(page, "Font Size").fill("60");
+    await expect(readoutOf(page, "Font Size")).toHaveText("60");
+
+    // The gate closed: a text layer is neither Stamp nor Social/Pattern.
+    for (const name of [
+      "Border Thickness",
+      "Distress Level",
+      "Density",
+      "Icon Size",
+    ]) {
+      await expect(
+        sliderFor(page, name),
+        `${name} must not render for a plain text layer`,
+      ).toHaveCount(0);
+    }
+
+    // Tile Spacing declared step 2; the control's own default of 1 would have
+    // quietly doubled its resolution, so the increment is pinned here.
+    const spacing = sliderFor(page, "Tile Spacing");
+    await spacing.press("Home");
+    await expect(spacing).toHaveValue("48");
+    await spacing.press("ArrowRight");
+    await expect(spacing, "the declared step of 2 survives").toHaveValue("50");
+    await spacing.press("End");
+    await expect(spacing).toHaveValue("180");
+
+    // Font Size reaches the exported glyph.
+    await sliderFor(page, "Font Size").fill("16");
+    await waitForPreviewRendered(page);
+    const smallGlyph = await downloadExportPng(page);
+    await sliderFor(page, "Font Size").fill("96");
+    await waitForPreviewRendered(page);
+    const largeGlyph = await downloadExportPng(page);
+    expect(
+      await diffPixels(page, smallGlyph, largeGlyph),
+      "Font Size 16 → 96 must change the artifact",
+    ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
+
+    // Tile Spacing is the other always-visible slider with a demonstrated
+    // artifact path — `tileWatermark.ts:10` reads `layer.spacing || 120` — and
+    // only shows its effect once tiling is on.
+    await page.getByText("Tiled watermark").click();
+    await sliderFor(page, "Tile Spacing").fill("48");
+    await waitForPreviewRendered(page);
+    const tightTiles = await downloadExportPng(page);
+    await sliderFor(page, "Tile Spacing").fill("180");
+    await waitForPreviewRendered(page);
+    const looseTiles = await downloadExportPng(page);
+    expect(
+      await diffPixels(page, tightTiles, looseTiles),
+      "Tile Spacing 48 → 180 must change the artifact",
+    ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
+
+    // Phase 2 — Stamp category opens Border Thickness / Distress Level.
+    // Neither of them reaches the artifact, and the batch says so rather than
+    // quietly omitting it: the stamp renderer reads `stampColor`, `distressed`,
+    // `fontSize`, `scale`, `rotation` and the three text fields, and nothing in
+    // `src/features/watermark-tool/lib` reads `borderWidth`, `distressLevel`,
+    // `doubleBorder`, `density` or `iconScale` at all. Those five state keys are
+    // written by this drawer and read by no renderer — pre-existing, outside a
+    // styling batch's scope, recorded as a follow-up (`reports/66`). What the
+    // two sliders demonstrably still do is name themselves, hold their declared
+    // bounds and display the number the visitor chose.
+    await deleteAllLayers(page);
+    await templateButton(page, "Clean").click();
+    await waitForPreviewRendered(page);
+    await expect(sliderFor(page, "Border Thickness")).toHaveCount(1);
+    await expect(sliderFor(page, "Distress Level")).toHaveCount(1);
+    await expect(
+      sliderFor(page, "Density"),
+      "the Social/Pattern gate stays shut for a stamp",
+    ).toHaveCount(0);
+    await expect(readoutOf(page, "Border Thickness")).toHaveText("6");
+    await sliderFor(page, "Border Thickness").fill("12");
+    await expect(readoutOf(page, "Border Thickness")).toHaveText("12");
+
+    const distress = sliderFor(page, "Distress Level");
+    await distress.press("Home");
+    await expect(distress).toHaveValue("0");
+    await distress.press("ArrowRight");
+    await expect(distress, "the declared step of 0.02 survives").toHaveValue(
+      "0.02",
+    );
+
+    // Phase 3 — Social Media opens Density / Icon Size, and the stamp block
+    // goes away now that the selected layer is not a stamp. Same caveat about
+    // the artifact as in phase 2.
+    await deleteAllLayers(page);
+    await templateButton(page, "Instagram Watermark").click();
+    await waitForPreviewRendered(page);
+    await expect(sliderFor(page, "Density")).toHaveCount(1);
+    await expect(sliderFor(page, "Icon Size")).toHaveCount(1);
+    await expect(
+      sliderFor(page, "Border Thickness"),
+      "the Stamp gate stays shut for a social layer",
+    ).toHaveCount(0);
+    await expect(readoutOf(page, "Density")).toHaveText("1");
+    await sliderFor(page, "Density").fill("2");
+    await expect(readoutOf(page, "Density")).toHaveText("2");
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test("stamp template: red ink lands in the artifact, category controls appear", async ({
     page,
   }) => {
@@ -512,7 +654,7 @@ test.describe("watermark tool", () => {
 
     await templateButton(page, "Clean").click();
     await expect(layerRow(page, "Clean")).toBeVisible();
-    await expect(labeledInput(page, "Border Thickness", "range")).toBeAttached();
+    await expect(sliderFor(page, "Border Thickness")).toHaveCount(1);
     await expect(page.getByText("Double border")).toBeVisible();
     await waitForPreviewRendered(page);
     const marked = await downloadExportPng(page);
@@ -639,7 +781,7 @@ test.describe("watermark tool", () => {
     await waitForPreviewRendered(page);
     const small = await downloadExportPng(page);
 
-    await labeledInput(page, "Font Size", "range").fill("96");
+    await sliderFor(page, "Font Size").fill("96");
     await waitForPreviewRendered(page);
     const large = await downloadExportPng(page);
 
