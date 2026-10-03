@@ -86,6 +86,20 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The HTML-to-image tool's Custom width and Custom height boxes — the pair that only
+  appears once you choose a custom viewport — are now the third consumer of the shared
+  numeric control. They are announced by their labels, they enforce the range they
+  declare when you leave the field (a width of `3000` used to reach the renderer), and
+  clearing one no longer rewrites it to a hidden `1280` or `900`. Each dimension keeps
+  its own ceiling, and the capture still follows the number as you type it — the export
+  card's `Viewport` row reports the size the capture actually rendered at, which is now
+  pinned by a test rather than assumed (`2df1499`).
+- A busy machine could make that same tool export a picture of its own frame with
+  nothing in it. The document was handed to the renderer while it was still being
+  parsed, after a fixed 80 ms wait that was a guess rather than a barrier, so the raster
+  came back the correct size and empty. It now waits for the document to finish parsing,
+  resolves immediately when the document is already there, and still cannot stall a
+  capture if a frame never reports (`5ebaed1`).
 - The ASCII art tool's Size Width, Size Height, Scale X and Scale Y boxes are the first
   inline numeric fields to move onto the shared control. Their labels now name them, the
   `min`/`max` each box already declares is enforced when you leave the field (typing a
@@ -97,8 +111,8 @@ release boundary, because no release has been cut.
   is announced by its own label, the declared range is enforced when you leave the field
   instead of only decorating the spinner arrows, and clearing the field no longer rewrites
   it — the previous value returns when you move away. A value you are still typing
-  (`-3` on the way to `-30`) is not rewritten mid-keystroke. Seven inline numeric fields
-  still keep their old behaviour, one feature per batch (`b947424`, `88948e5`).
+  (`-3` on the way to `-30`) is not rewritten mid-keystroke. Five inline numeric fields
+  still keep their old behaviour, one feature per batch (`b947424`, `88948e5`, `2df1499`).
 - Every slider in the fourteen tools that render a labelled range row is now
   announced: the fourteen per-feature `*RangeField.tsx` clones collapsed into one
   shared control, and none of the clones ever associated their `<label>` with their
