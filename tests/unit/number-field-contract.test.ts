@@ -337,6 +337,24 @@ describe("NumberField — inline batches", () => {
       // renderer then ignores.
       disabled: [["Rows", "disabled={settings.preserveAspectRatio}"]],
     },
+    {
+      name: "advanced-cropper — CropSettingsCard",
+      slice: join(
+        FIXTURES_DIR,
+        "advanced-cropper--CropSettingsCard.output-width-block.jsx",
+      ),
+      card: join(
+        ROOT,
+        "src",
+        "features",
+        "advanced-cropper",
+        "components",
+        "CropSettingsCard.tsx",
+      ),
+      fields: [{ label: "Output Width", min: 256, max: 3000, step: undefined }],
+      fallbacks: [["Number(event.target.value) || 1200", 1]],
+      wiring: [["Output Width", 'onUpdateSetting("outputWidth"']],
+    },
   ];
 
   type Declared = {
@@ -519,7 +537,6 @@ describe("NumberField — inline batches", () => {
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
     expect([...inlineInputsByFile()].sort()).toEqual([
-      ["src/features/advanced-cropper/components/CropSettingsCard.tsx", 1],
       ["src/features/svg-converter/components/SvgSettingsCard.tsx", 2],
     ]);
   });

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
+import { expectDownload } from "../helpers/downloads";
 
 // IN-01 item 2 (Stage 1): the numeric field is one shared control.
 // `tests/unit/number-field-contract.test.ts` folds the parse/clamp logic and the
@@ -510,6 +512,123 @@ test.describe("numeric batch — image-to-emoji-mosaic", () => {
       "blur without a parseable draft brings the committed value back",
     ).toHaveValue("40");
     expect(await summary(), "and the summary never moved").toContain("Grid 40 x auto");
+
+    expect(realErrors(errors), "no page errors around the empty state").toEqual([]);
+  });
+});
+
+// Batch 4 (`contexts/09` §10): `advanced-cropper`'s Output Width. It is the first
+// route in this family whose number has no on-screen readout — the preview canvas
+// is sized by `getPreviewDimensions` (`cropRenderer.ts:132`), never from the field
+// — so the honest oracle is the artifact: `exportCroppedImage` makes the canvas
+// `round(outputWidth * scaleMultiplier)` wide (`cropRenderer.ts:149-153`) and the
+// PNG header carries that number back out. That is also where the removed
+// `|| 1200` guard used to do its damage: emptying the field rewrote the *export*,
+// not just the box. The default scale multiplier is 1 and the default aspect
+// preset is Square (`cropConstants.ts:66-81`), so a typed width is the exported
+// width in pixels, with no arithmetic between.
+
+const pngWidth = async (
+  download: import("@playwright/test").Download,
+): Promise<number> => fs.readFileSync((await download.path())!).readUInt32BE(16);
+
+const exportPng = (page: import("@playwright/test").Page) =>
+  page.getByRole("button", { name: "PNG", exact: true });
+
+/** Export once and read the raster's own width back out of its header. */
+async function exportedWidth(
+  page: import("@playwright/test").Page,
+): Promise<number> {
+  const button = exportPng(page);
+  // The button is disabled while an export is in flight (`ExportCard.tsx:33`), so
+  // this is the barrier that keeps two consecutive crops from collapsing into one.
+  await expect(button, "the previous export finished").toBeEnabled();
+  const download = await expectDownload(page, () => button.click(), {
+    extension: "png",
+  });
+  return pngWidth(download);
+}
+
+test.describe("numeric batch — advanced-cropper", () => {
+  test("the field names itself and enforces the bounds the card declares", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/advanced-cropper"));
+
+    const width = numberFieldByLabel(page, "Output Width");
+    await expect(width, "one spinbutton, named by its own label").toHaveCount(1);
+    await expect(width, "the card's default").toHaveValue("1200");
+
+    await width.fill("3500");
+    await width.blur();
+    await expect(width, "max 3000, enforced on commit").toHaveValue("3000");
+
+    await width.fill("100");
+    await width.blur();
+    await expect(width, "min 256, enforced on commit").toHaveValue("256");
+
+    expect(realErrors(errors), "no page errors while clamping").toEqual([]);
+  });
+
+  test("the export comes back at the width just typed, with no blur in between", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/advanced-cropper"));
+    await uploadImage(page, FIXTURES.smallImage);
+
+    const width = numberFieldByLabel(page, "Output Width");
+    await expect(
+      exportPng(page),
+      "export unlocks once there is an image",
+    ).toBeEnabled({ timeout: 90_000 });
+
+    expect(
+      await exportedWidth(page),
+      "the default 1200 is the raster the card shipped",
+    ).toBe(1200);
+
+    await width.fill("384");
+    await expect(width, "the field still shows what was typed").toHaveValue("384");
+    expect(
+      await exportedWidth(page),
+      "the draft commits on change, so the file is cut at the typed width",
+    ).toBe(384);
+
+    expect(realErrors(errors), "no page errors around the export").toEqual([]);
+  });
+
+  test("an empty field reaches neither the box nor the file", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/advanced-cropper"));
+    await uploadImage(page, FIXTURES.smallImage);
+
+    const width = numberFieldByLabel(page, "Output Width");
+    await expect(exportPng(page)).toBeEnabled({ timeout: 90_000 });
+
+    await width.fill("384");
+    expect(await exportedWidth(page), "committed by the draft").toBe(384);
+
+    await width.click({ clickCount: 3 });
+    await width.press("Delete");
+    await expect(
+      width,
+      "clearing leaves an empty field, not the old magic 1200",
+    ).toHaveValue("");
+    expect(
+      await exportedWidth(page),
+      "and the export keeps the last real width instead of inventing one",
+    ).toBe(384);
+
+    await width.blur();
+    await expect(
+      width,
+      "blur without a parseable draft restores the committed value",
+    ).toHaveValue("384");
+    expect(await exportedWidth(page), "still the same raster").toBe(384);
 
     expect(realErrors(errors), "no page errors around the empty state").toEqual([]);
   });

@@ -2,6 +2,7 @@ import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import CropToolbar from "./CropToolbar.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
+import NumberField from "../../../shared/ui/NumberField.tsx";
 import type { CropSettingsCardProps } from "../hooks/useAdvancedCropper.js";
 
 const BOOLEAN_SETTINGS = [
@@ -57,29 +58,13 @@ export default function CropSettingsCard({
           onChange={(value) => onUpdateSetting("shape", value)}
         />
 
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Output Width
-          </label>
-          <input
-            type="number"
-            min="256"
-            max="3000"
-            value={settings.outputWidth}
-            onChange={(event) =>
-              onUpdateSetting("outputWidth", Number(event.target.value) || 1200)
-            }
-            className="w-full px-3 py-2 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-              color: "var(--text-primary)",
-            }}
-          />
-        </div>
+        <NumberField
+          label="Output Width"
+          min={256}
+          max={3000}
+          value={settings.outputWidth}
+          onChange={(value) => onUpdateSetting("outputWidth", value)}
+        />
       </div>
 
       <RangeField
