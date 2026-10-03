@@ -30,7 +30,7 @@ export default function useSvgConverter() {
   const [detail, setDetail] = useState(10);
   const [width, setWidth] = useState(800);
   const [height, setHeight] = useState(600);
-  const [preserveAspectRatio, setPreserveAspectRatio] = useState(true);
+  const [fitToWidthHeight, setFitToWidthHeight] = useState(true);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bump-to-supersede token: `convertToSvg` is synchronous, so the run has to
   // yield a frame to show its loading state, and that gap is where a newer
@@ -61,7 +61,7 @@ export default function useSvgConverter() {
             detail,
             width,
             height,
-            preserveAspectRatio,
+            fitToWidthHeight,
           }),
         );
         setError(null);
@@ -86,7 +86,7 @@ export default function useSvgConverter() {
     detail,
     width,
     height,
-    preserveAspectRatio,
+    fitToWidthHeight,
   ]);
   const fileInput = useImageFileInput({
     onError: setError,
@@ -180,16 +180,16 @@ export default function useSvgConverter() {
     settingsCard: {
       colors,
       detail,
+      fitToWidthHeight,
       height,
       mode,
-      preserveAspectRatio,
       smoothing,
       width,
       onColorsChange: setColors,
       onDetailChange: setDetail,
+      onFitToWidthHeightChange: setFitToWidthHeight,
       onHeightChange: setHeight,
       onModeChange: setMode,
-      onPreserveAspectRatioChange: setPreserveAspectRatio,
       onSmoothingChange: setSmoothing,
       onWidthChange: setWidth,
     },

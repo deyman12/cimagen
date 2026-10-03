@@ -148,7 +148,7 @@ test.describe("C1 svg-converter functional", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
-  test("preserve-aspect-ratio moves width/height, never the viewBox", async ({
+  test("the size switch moves width/height, never the viewBox", async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -168,16 +168,29 @@ test.describe("C1 svg-converter functional", () => {
       "0 0 840 566",
     );
 
-    // With the checkbox off the emitted size is the canvas, whatever the field
+    // EV-138, leg one: the fitted state declares the typed box and carries no
+    // root preserveAspectRatio, so the drawing is scaled uniformly *into* that
+    // box — 840x566 art declared 5000x700 paints 1040x700 centred, never a
+    // stretched 5000x700 (measured: .scratch/ev138-render.log).
+    const on = await factsOf(page);
+    expect(on.root, "fitted state emits no root preserveAspectRatio").not.toMatch(
+      /preserveAspectRatio/i,
+    );
+
+    // With the switch off the emitted size is the canvas, whatever the field
     // says — the field value survives in the UI but must not leak into the file.
-    await page.getByLabel(/Preserve aspect ratio/).uncheck();
+    await page.getByLabel(/Fit to Width\/Height/).uncheck();
     await waitForFact(
       page,
       "height",
       "566",
-      "preserveAspectRatio=false falls back to the canvas height",
+      "fitToWidthHeight=false falls back to the canvas height",
     );
     const off = await factsOf(page);
+    expect(
+      off.root,
+      "and neither does the source-size state — the switch never touches aspect ratio",
+    ).not.toMatch(/preserveAspectRatio/i);
     expect(off.viewBox).toBe("0 0 840 566");
     expect(off.width).toBe("840");
     expect(off.pathCount, "geometry is untouched by the output-size switch").toBeGreaterThan(
@@ -381,7 +394,7 @@ test.describe("C1 svg-converter functional", () => {
   // — well-formed files that render nothing (measured preview raster 0x600), with
   // the Download button enabled. The contract now: no emitted document declares a
   // degenerate size; a refused axis falls back to the source dimension (128 for
-  // this fixture), which is what `preserveAspectRatio: false` already emits, and
+  // this fixture), which is what an off `fitToWidthHeight` already emits, and
   // the "Output" readout reports the size the file really has.
   //
   // Each case primes the field to a *distinct legal* size first. Without that, a

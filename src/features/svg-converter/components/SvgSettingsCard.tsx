@@ -7,16 +7,16 @@ const MODES: SvgConvertMode[] = ["logo", "photo"];
 export default function SvgSettingsCard({
   colors,
   detail,
+  fitToWidthHeight,
   height,
   mode,
-  preserveAspectRatio,
   smoothing,
   width,
   onColorsChange,
   onDetailChange,
+  onFitToWidthHeightChange,
   onHeightChange,
   onModeChange,
-  onPreserveAspectRatioChange,
   onSmoothingChange,
   onWidthChange,
 }: SvgSettingsCardProps) {
@@ -119,11 +119,11 @@ export default function SvgSettingsCard({
         <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input
             type="checkbox"
-            checked={preserveAspectRatio}
-            onChange={(e) => onPreserveAspectRatioChange(e.target.checked)}
+            checked={fitToWidthHeight}
+            onChange={(e) => onFitToWidthHeightChange(e.target.checked)}
           />
           <span style={{ color: "var(--text-secondary)" }}>
-            Preserve aspect ratio
+            Fit to Width/Height
           </span>
         </label>
         <div className="grid grid-cols-2 gap-3">

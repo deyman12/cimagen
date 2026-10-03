@@ -17,7 +17,20 @@ export type SvgConvertOptions = {
   detail?: number;
   width?: number;
   height?: number;
-  preserveAspectRatio?: boolean;
+  /**
+   * Which box the document declares. On: the `width`/`height` fields, each
+   * axis its own (an axis `usableSvgSize` refuses falls back to the source).
+   * Off: the source's own pixel size, and both fields are ignored.
+   *
+   * This is not an aspect-ratio control, which is what its pre-EV-138 name
+   * said it was. The emitted root carries no `preserveAspectRatio` attribute
+   * in either state, so the renderer applies its default uniform fit —
+   * measured in `.scratch/ev138-render.log`: a `viewBox="0 0 840 566"`
+   * declared as `5000x700` paints 1040x700 centred in that box, never a
+   * stretched 5000x700. Emitting `preserveAspectRatio="none"` is what
+   * produces a stretch, and nothing in the product emits it.
+   */
+  fitToWidthHeight?: boolean;
 };
 
 type ColorLayer = {
@@ -32,7 +45,7 @@ type Point = [number, number];
 /**
  * A declared size a renderer can draw: finite and at least one pixel. A typed
  * degenerate value (`-5`, `5e-10`) reaches this and falls back to the source
- * dimension — the same size `preserveAspectRatio: false` already emits. An
+ * dimension — the same size an off `fitToWidthHeight` already emits. An
  * emptied field no longer reaches it as `Number("") === 0`: the shared number
  * control commits nothing for an unparseable draft, so the state keeps the last
  * real size.
@@ -68,7 +81,7 @@ export function convertToSvg(
     detail = 10,
     width = canvas.width,
     height = canvas.height,
-    preserveAspectRatio = true,
+    fitToWidthHeight = true,
   } = options;
 
   const ctx = canvas.getContext("2d");
@@ -90,10 +103,10 @@ export function convertToSvg(
   });
 
   // Build SVG
-  const svgWidth = preserveAspectRatio
+  const svgWidth = fitToWidthHeight
     ? usableSvgSize(width, canvas.width)
     : canvas.width;
-  const svgHeight = preserveAspectRatio
+  const svgHeight = fitToWidthHeight
     ? usableSvgSize(height, canvas.height)
     : canvas.height;
 

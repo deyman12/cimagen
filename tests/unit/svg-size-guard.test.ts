@@ -50,8 +50,8 @@ describe("usableSvgSize", () => {
 
   it("falls back to the axis it guards", () => {
     // Width and height are guarded independently, so a cleared Width restores
-    // 128 while a typed Height keeps 600 — matching what `preserveAspectRatio:
-    // false` already emits per axis.
+    // 128 while a typed Height keeps 600 — matching what an off
+    // `fitToWidthHeight` already emits per axis.
     expect(usableSvgSize(0, 128)).toBe(128);
     expect(usableSvgSize(600, 128)).toBe(600);
   });
