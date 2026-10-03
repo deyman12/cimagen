@@ -222,20 +222,89 @@ describe("NumberField — inline batches", () => {
   // slice declared still reaches the input after the migration — label text,
   // min, max, step — while the defects it carries do not survive.
 
-  const SLICE_PATH = join(
+  type Batch = {
+    /** `<route> — <file>` label used in assertion messages. */
+    name: string;
+    slice: string;
+    card: string;
+    fields: Declared[];
+    /** Magic numbers the deleted `|| fallback` guards used, per site. */
+    fallbacks: Array<[string, number]>;
+    /** Label -> the state it must edit, as it appears in the card source. */
+    wiring: Array<[label: string, handler: string]>;
+    /** Conditions the card renders each field behind; absent means always shown. */
+    gates?: Array<string>;
+  };
+
+  const FIXTURES_DIR = join(
     __dirname,
     "fixtures",
     "number-field-inline-pre-merge",
-    "image-to-ascii--AsciiRenderControls.numeric-blocks.jsx",
   );
-  const ASCII_CARD = join(
-    ROOT,
-    "src",
-    "features",
-    "image-to-ascii",
-    "components",
-    "AsciiRenderControls.tsx",
-  );
+
+  const BATCHES: Batch[] = [
+    {
+      name: "image-to-ascii — AsciiRenderControls",
+      slice: join(
+        FIXTURES_DIR,
+        "image-to-ascii--AsciiRenderControls.numeric-blocks.jsx",
+      ),
+      card: join(
+        ROOT,
+        "src",
+        "features",
+        "image-to-ascii",
+        "components",
+        "AsciiRenderControls.tsx",
+      ),
+      fields: [
+        { label: "Size Width", min: 8, max: 240, step: undefined },
+        { label: "Size Height", min: 8, max: 240, step: undefined },
+        { label: "Scale X", min: 0.1, max: 3, step: 0.1 },
+        { label: "Scale Y", min: 0.1, max: 3, step: 0.1 },
+      ],
+      fallbacks: [
+        ["Number(event.target.value) || 8", 2],
+        ["Number(event.target.value) || 1", 2],
+      ],
+      wiring: [
+        ["Size Width", 'onUpdateSetting("width"'],
+        ["Size Height", 'onUpdateSetting("height"'],
+        ["Scale X", 'onUpdateSetting("scaleX"'],
+        ["Scale Y", 'onUpdateSetting("scaleY"'],
+      ],
+    },
+    {
+      name: "html-to-image — HtmlViewportControls",
+      slice: join(
+        FIXTURES_DIR,
+        "html-to-image--HtmlViewportControls.custom-size-blocks.jsx",
+      ),
+      card: join(
+        ROOT,
+        "src",
+        "features",
+        "html-to-image",
+        "components",
+        "HtmlViewportControls.tsx",
+      ),
+      fields: [
+        { label: "Custom width", min: 320, max: 2200, step: undefined },
+        { label: "Custom height", min: 320, max: 2400, step: undefined },
+      ],
+      fallbacks: [
+        ["Number(event.target.value) || 1280", 1],
+        ["Number(event.target.value) || 900", 1],
+      ],
+      wiring: [
+        ["Custom width", "onCustomWidthChange"],
+        ["Custom height", "onCustomHeightChange"],
+      ],
+      // Both fields sit behind the preset that asks for them, so dropping the
+      // gate would put two new controls on every visitor's screen.
+      gates: ['widthPreset === "custom"', 'heightPreset === "custom"'],
+    },
+  ];
 
   type Declared = {
     label: string;
@@ -291,52 +360,109 @@ describe("NumberField — inline batches", () => {
     return found;
   }
 
-  it("freezes the deleted ascii markup with its defects on its own bytes", () => {
-    const slice = readFileSync(SLICE_PATH, "utf8");
+  it("freezes each deleted inline block with its defects on its own bytes", () => {
+    BATCHES.forEach((batch) => {
+      const slice = readFileSync(batch.slice, "utf8");
 
-    expect(declaredBySlice(slice)).toEqual([
-      { label: "Size Width", min: 8, max: 240, step: undefined },
-      { label: "Size Height", min: 8, max: 240, step: undefined },
-      { label: "Scale X", min: 0.1, max: 3, step: 0.1 },
-      { label: "Scale Y", min: 0.1, max: 3, step: 0.1 },
-    ]);
+      expect(declaredBySlice(slice), `${batch.name} declares these fields`).toEqual(
+        batch.fields,
+      );
 
-    // The nameless-label defect, pinned on the original bytes.
-    expect(slice).not.toContain("htmlFor");
-    expect(slice).not.toContain("id=");
-    // The fallback that made a field unclearable: two width/height sites and
-    // two scale sites, each with its own magic number.
-    expect(slice.match(/Number\(event\.target\.value\) \|\| 8/g)).toHaveLength(2);
-    expect(slice.match(/Number\(event\.target\.value\) \|\| 1/g)).toHaveLength(2);
-    // The third defect (bounds never enforced) is behavioural and is pinned in
-    // the browser spec, where a person can actually reach it.
+      // The nameless-label defect, pinned on the original bytes.
+      expect(slice, `${batch.name} linked no label`).not.toContain("htmlFor");
+      expect(slice, `${batch.name} emitted no id`).not.toContain("id=");
+      // The fallback that made each field unclearable, counted per magic number.
+      batch.fallbacks.forEach(([guard, times]) => {
+        const pattern = new RegExp(
+          guard.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+          "g",
+        );
+        expect(slice.match(pattern), `${batch.name}: ${guard}`).toHaveLength(times);
+      });
+      // The third defect (bounds never enforced) is behavioural and is pinned in
+      // the browser spec, where a person can actually reach it.
+    });
   });
 
   it("keeps every attribute the deleted markup declared and drops the fallbacks", () => {
-    const card = readFileSync(ASCII_CARD, "utf8");
-    const slice = readFileSync(SLICE_PATH, "utf8");
+    BATCHES.forEach((batch) => {
+      const card = readFileSync(batch.card, "utf8");
+      const slice = readFileSync(batch.slice, "utf8");
 
-    expect(declaredByCard(card), "four fields, same labels and bounds").toEqual(
-      declaredBySlice(slice),
-    );
+      expect(
+        declaredByCard(card),
+        `${batch.name}: same labels and bounds`,
+      ).toEqual(declaredBySlice(slice));
 
-    expect(card.match(/<NumberField\b/g)).toHaveLength(4);
-    expect(card, "the card owns no input markup any more").not.toContain(
-      'type="number"',
-    );
-    // The fallbacks are gone, so an empty field is no longer rewritten to a
-    // magic number. Asserted per magic number, not as one combined pattern.
-    expect(card).not.toMatch(/\|\| 8/);
-    expect(card).not.toMatch(/\|\| 1/);
-    expect(card, "the card imports the shared control").toContain(
-      'from "../../../shared/ui/NumberField.tsx"',
-    );
+      const sites = batch.fields.length;
+      expect(card.match(/<NumberField\b/g), `${batch.name}: ${sites} sites`).toHaveLength(
+        sites,
+      );
+      expect(card, `${batch.name} owns no input markup any more`).not.toContain(
+        'type="number"',
+      );
+      // The fallbacks are gone, so an empty field is no longer rewritten to a
+      // magic number. Asserted per magic number, not as one combined pattern.
+      batch.fallbacks.forEach(([guard]) => {
+        expect(card, `${batch.name}: ${guard} removed`).not.toContain(guard);
+      });
+      expect(card, `${batch.name} imports the shared control`).toContain(
+        'from "../../../shared/ui/NumberField.tsx"',
+      );
+    });
+  });
+
+  // A collapsed clone has one more way to break than its attributes: a field can
+  // keep its label and its bounds and still write into the neighbouring
+  // dimension's state. Nothing in the rendered markup or the attribute ledger
+  // would show that, so the pairing is pinned here as well as in the browser.
+  it("routes each label to the state its own card wired it to", () => {
+    BATCHES.forEach((batch) => {
+      const card = readFileSync(batch.card, "utf8");
+      const blocks = [...card.matchAll(/<NumberField\b[\s\S]*?\/>/g)].map(
+        (match) => match[0],
+      );
+      expect(
+        blocks,
+        `${batch.name}: one call site per field`,
+      ).toHaveLength(batch.fields.length);
+
+      batch.wiring.forEach(([label, handler]) => {
+        const block =
+          blocks.find((source) => source.includes(`label="${label}"`)) ?? "";
+        expect(block, `${batch.name}: ${label} is a NumberField`).not.toBe("");
+        expect(block, `${batch.name}: ${label} -> ${handler}`).toContain(
+          handler,
+        );
+      });
+
+      const handlers = batch.wiring.map(([, handler]) => handler);
+      expect(
+        new Set(handlers).size,
+        `${batch.name}: no two fields share one setter`,
+      ).toBe(handlers.length);
+
+      // `html-to-image` renders its pair behind the preset that asks for it.
+      // Nothing in the attribute ledger would notice a dropped gate, and the
+      // fields are otherwise identical, so the condition is pinned at both ends
+      // of the equivalence: the frozen slice declared it, the card still has it.
+      (batch.gates ?? []).forEach((gate) => {
+        const slice = readFileSync(batch.slice, "utf8");
+        expect(
+          slice.split(gate).length - 1,
+          `${batch.name}: the deleted markup gated on ${gate}`,
+        ).toBe(1);
+        expect(
+          readFileSync(batch.card, "utf8").split(gate).length - 1,
+          `${batch.name}: the migrated card still gates on ${gate}`,
+        ).toBe(1);
+      });
+    });
   });
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
     expect([...inlineInputsByFile()].sort()).toEqual([
       ["src/features/advanced-cropper/components/CropSettingsCard.tsx", 1],
-      ["src/features/html-to-image/components/HtmlViewportControls.tsx", 2],
       [
         "src/features/image-to-emoji-mosaic/components/EmojiMatchControls.tsx",
         2,

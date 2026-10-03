@@ -233,3 +233,155 @@ test.describe("numeric batch — image-to-ascii", () => {
     ).toEqual([]);
   });
 });
+
+// Batch 2 (`contexts/09` §10): the two inline inputs `html-to-image` only shows
+// once a person picks the custom viewport preset. Two things make this route
+// worth its own batch rather than a third assertion on the same control: the
+// fields are conditional, so an attribute swap that lost the preset gate would
+// hide them entirely, and their bounds differ from each other (width caps at
+// 2200, height at 2400), so a shared constant would pass one field and fail the
+// other. The measurable surface is the export card's "Viewport" row, which
+// reports the viewport the capture actually rendered at
+// (`useHtmlToImage.ts:136`).
+
+/** `CreatorSelect` is a button + always-mounted listbox, not a native select. */
+async function selectOption(
+  page: import("@playwright/test").Page,
+  labelText: string,
+  optionLabel: string,
+): Promise<void> {
+  await page
+    .locator(`div.relative:has(> label:text-is("${labelText}")) > button`)
+    .first()
+    .click();
+  await page
+    .getByRole("listbox")
+    .getByRole("button", { name: new RegExp(`^${optionLabel}`) })
+    .click();
+}
+
+/** The export card's metadata row for `label`, read without waiting. */
+function metadataRow(
+  page: import("@playwright/test").Page,
+  label: string,
+): Promise<string | null> {
+  return page.evaluate((wanted) => {
+    for (const node of [...document.querySelectorAll("p")]) {
+      if ((node.textContent || "").trim() === wanted) {
+        return node.nextElementSibling?.textContent?.trim() ?? null;
+      }
+    }
+    return null;
+  }, label);
+}
+
+test.describe("numeric batch — html-to-image", () => {
+  test("the custom size pair stays behind its preset and names itself", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/html-to-image"));
+
+    await expect(
+      numberFieldByLabel(page, "Custom width"),
+      "the default preset hides the width field, as before",
+    ).toHaveCount(0);
+    await expect(
+      numberFieldByLabel(page, "Custom height"),
+      "and the height field",
+    ).toHaveCount(0);
+
+    await selectOption(page, "Viewport preset", "Custom width");
+    await selectOption(page, "Viewport height", "Custom height");
+
+    await expect(
+      numberFieldByLabel(page, "Custom width"),
+      "one field per dimension, each named by its own label",
+    ).toHaveCount(1);
+    await expect(
+      numberFieldByLabel(page, "Custom height"),
+      "the second keeps its own name",
+    ).toHaveCount(1);
+    await expect(numberFieldByLabel(page, "Custom width")).toHaveValue("1280");
+    await expect(numberFieldByLabel(page, "Custom height")).toHaveValue("900");
+
+    expect(realErrors(errors), "no page errors on the migrated card").toEqual([]);
+  });
+
+  test("each dimension enforces the bounds it declares, not a shared pair", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/html-to-image"));
+    await selectOption(page, "Viewport preset", "Custom width");
+    await selectOption(page, "Viewport height", "Custom height");
+
+    const width = numberFieldByLabel(page, "Custom width");
+    await width.fill("3000");
+    await width.blur();
+    await expect(width, "width caps at 2200").toHaveValue("2200");
+
+    await width.fill("10");
+    await width.blur();
+    await expect(width, "and floors at 320").toHaveValue("320");
+
+    const height = numberFieldByLabel(page, "Custom height");
+    await height.fill("3000");
+    await height.blur();
+    await expect(
+      height,
+      "height keeps its own 2400 cap, so one constant cannot serve both",
+    ).toHaveValue("2400");
+
+    expect(realErrors(errors), "no page errors while clamping").toEqual([]);
+  });
+
+  test("the capture follows the typed viewport, and an empty field commits nothing", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/html-to-image"));
+    await selectOption(page, "Viewport preset", "Custom width");
+    await selectOption(page, "Viewport height", "Custom height");
+
+    const width = numberFieldByLabel(page, "Custom width");
+    const readout = () => metadataRow(page, "Viewport");
+
+    await expect
+      .poll(readout, {
+        message: "the custom preset renders at the committed 1280 x 900",
+        timeout: 120_000,
+      })
+      .toBe("1280 x 900");
+
+    // No blur between typing and the check: the draft commits on change, so the
+    // render tracks the field while the person is still typing.
+    await width.fill("400");
+    await expect
+      .poll(readout, {
+        message: "the capture re-renders at the typed width before any blur",
+        timeout: 120_000,
+      })
+      .toBe("400 x 900");
+    await expect(width, "the field still shows what was typed").toHaveValue("400");
+
+    await width.click({ clickCount: 3 });
+    await width.press("Delete");
+    await expect(width, "clearing does not invent the old 1280").toHaveValue("");
+    expect(await readout(), "and no render is triggered by an empty draft").toBe(
+      "400 x 900",
+    );
+
+    await width.blur();
+    await expect(width, "blur restores the last committed value").toHaveValue(
+      "400",
+    );
+    expect(await readout(), "with the capture unchanged").toBe("400 x 900");
+
+    expect(
+      realErrors(errors),
+      "no page errors while the capture follows typing",
+    ).toEqual([]);
+  });
+});
