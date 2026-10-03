@@ -1,4 +1,4 @@
-import BlueArchiveLogoNumberField from "./BlueArchiveLogoNumberField.tsx";
+import NumberField from "../../../shared/ui/NumberField.tsx";
 
 export type BlueArchiveLogoPositionControlsProps = {
   label: string;
@@ -31,14 +31,14 @@ export default function BlueArchiveLogoPositionControls({
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <BlueArchiveLogoNumberField
+        <NumberField
           label="X Offset"
           value={x}
           min={-120}
           max={120}
           onChange={onXChange}
         />
-        <BlueArchiveLogoNumberField
+        <NumberField
           label="Y Offset"
           value={y}
           min={-120}
