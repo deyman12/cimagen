@@ -1,14 +1,10 @@
-import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import {
   CROP_ASPECT_PRESETS,
   CROP_SHAPE_OPTIONS,
@@ -55,7 +51,6 @@ export default function useAdvancedCropper() {
   );
   const [previewWidth, setPreviewWidth] = useState<number>(PREVIEW_MAX_WIDTH);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewFrameRef = useRef<HTMLDivElement | null>(null);
 
@@ -222,50 +217,22 @@ export default function useAdvancedCropper() {
     updateOffsets,
   });
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file (PNG, JPG, or WEBP).");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setError(null);
-    setImageFilename(file.name);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      // NOTE: readAsDataURL yields a string (or null on empty); original used
-      // `event.target?.result || null`, which for a real data URL is identical.
-      setImageSrc(typeof result === "string" ? result || null : null);
-    };
-    reader.onerror = () => {
-      setError("Failed to read the file. Please try again.");
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleFileInputChange = (
-    event: ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleFileSelect(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
+  // The cropper's picker was a hand-written copy of `useImageFileInput`'s
+  // sequence — same two messages, same 20 MB, same `value = ""` reset. `|| null`
+  // stays on the src because an empty data URL must mean "no image" here, not
+  // "an image with no bytes"; `src === null` would let `""` through.
+  const fileInput = useImageFileInput({
+    onError: setError,
+    onFileAccepted: (file) => setImageFilename(file.name),
+    onImage: (_file, src) => setImageSrc(src || null),
+  });
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setPreviewInfo(null);
     setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const centerImage = (): void => {
@@ -329,7 +296,7 @@ export default function useAdvancedCropper() {
   };
 
   const openImagePicker = (): void => {
-    openFilePicker(fileInputRef.current);
+    fileInput.open();
   };
 
   const previewCard: {
@@ -346,15 +313,15 @@ export default function useAdvancedCropper() {
     onRemoveImage: () => void;
     interactionHandlers: CropInteractionHandlers;
   } = {
-    fileInputRef,
+    fileInputRef: fileInput.inputRef,
     imageFilename,
     imageSrc,
     inputAccept: getImageAcceptAttribute(),
     isProcessing,
     previewCanvasRef,
     previewFrameRef,
-    onFileInputChange: handleFileInputChange,
-    onFileSelect: handleFileSelect,
+    onFileInputChange: fileInput.onInputChange,
+    onFileSelect: fileInput.selectFile,
     onOpenImagePicker: openImagePicker,
     onRemoveImage: removeImage,
     interactionHandlers,

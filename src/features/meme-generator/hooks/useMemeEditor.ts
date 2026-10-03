@@ -1,13 +1,9 @@
-import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-  isValidSize,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import type {
   WatermarkBackgroundPointerEvent,
   WatermarkTransformEvent,
@@ -55,8 +51,6 @@ export default function useMemeEditor() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewFrameRef = useRef<HTMLDivElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const templateImageInputRef = useRef<HTMLInputElement | null>(null);
-  const layerImageInputRef = useRef<HTMLInputElement | null>(null);
 
   const selectedLayer = useMemo(
     () => layers.find((layer) => layer.id === selectedLayerId) || null,
@@ -217,91 +211,51 @@ export default function useMemeEditor() {
     setSelectionVisible(true);
   };
 
-  const handleTemplateUpload = (file: File | null): void => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file for the template.");
-      return;
-    }
-
-    if (!isValidSize(file, 20)) {
-      setError("Template image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      // NOTE (FileReader narrowing): readAsDataURL yields a string; empty
-      // results fall back to `null` exactly as the original `|| null` did.
-      const result = event.target?.result;
-      const src = typeof result === "string" && result ? result : null;
+  // The template picker was a hand-written copy of the shared sequence. Two
+  // strings stop existing here: the too-large message loses its "Template image"
+  // prefix (five of seven sites in the product already use the canonical text,
+  // and this file was the only one that prefixed the noun), and a real reader
+  // failure now reports the shared message instead of naming the file. The
+  // falsy `!src` test below is what keeps an empty read reporting as a failure:
+  // the shared reader hands on "" rather than null, and `src === null` would
+  // quietly stop catching it.
+  const templateInput = useImageFileInput({
+    onError: setError,
+    invalidMessage: "Please select a valid image file for the template.",
+    onImage: (file, src) => {
       if (!src) {
         setError(`Failed to read ${file.name}.`);
         return;
       }
 
-      setError(null);
       setCustomTemplate(createCustomTemplate(file, src));
       setTemplateSrc(src);
-    };
-    reader.onerror = () => {
-      setError(`Failed to read ${file.name}.`);
-    };
-    reader.readAsDataURL(file);
-  };
+    },
+  });
 
-  const handleLayerImage = (file: File | null): void => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file for the layer.");
-      return;
-    }
-
-    if (!isValidSize(file, 15)) {
-      setError("Layer image is too large. Please use an image under 15MB.");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      const src = typeof result === "string" ? result : null;
+  // Same fold, and this one is the first `maxSizeMB` override in the product:
+  // the 15 MB limit here is deliberate, not an oversight, because every other
+  // site runs on the 20 MB default. `src` passes through verbatim rather than
+  // going through a falsy test — unlike the template above, this site never
+  // collapsed an empty data URL, and `createImageLayer` takes null by design.
+  const layerInput = useImageFileInput({
+    onError: setError,
+    invalidMessage: "Please select a valid image file for the layer.",
+    maxSizeMB: 15,
+    onImage: (file, src) => {
       const layer = createImageLayer(src, file.name);
-      setError(null);
       setLayers((current) => [...current, layer]);
       setSelectedLayerId(layer.id);
       setSelectionVisible(true);
-    };
-    reader.onerror = () => {
-      setError(`Failed to read ${file.name}.`);
-    };
-    reader.readAsDataURL(file);
-  };
+    },
+  });
 
   const openTemplateImagePicker = (): void => {
-    openFilePicker(templateImageInputRef.current);
+    templateInput.open();
   };
 
   const openLayerImagePicker = (): void => {
-    openFilePicker(layerImageInputRef.current);
-  };
-
-  const handleTemplateInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    const file = event.target.files?.[0] || null;
-    handleTemplateUpload(file);
-    event.target.value = "";
-  };
-
-  const handleLayerInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    const file = event.target.files?.[0] || null;
-    handleLayerImage(file);
-    event.target.value = "";
+    layerInput.open();
   };
 
   const removeLayer = (layerId: string): void => {
@@ -420,19 +374,19 @@ export default function useMemeEditor() {
       customTemplate,
       selectedTemplateSrc: templateSrc,
       inputAccept,
-      templateImageInputRef,
-      onTemplateInputChange: handleTemplateInputChange,
+      templateImageInputRef: templateInput.inputRef,
+      onTemplateInputChange: templateInput.onInputChange,
       onOpenTemplateImagePicker: openTemplateImagePicker,
       onSelectTemplate: selectTemplate,
     },
     toolbar: {
       inputAccept,
-      layerImageInputRef,
+      layerImageInputRef: layerInput.inputRef,
       isExporting,
       onAddTextLayer: addTextLayer,
       onAddStickerLayer: addStickerLayer,
       onExport: handleExport,
-      onLayerInputChange: handleLayerInputChange,
+      onLayerInputChange: layerInput.onInputChange,
       onOpenLayerImagePicker: openLayerImagePicker,
     },
     layersPanel: {

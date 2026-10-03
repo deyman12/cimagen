@@ -1,5 +1,5 @@
-import { openFilePicker } from "../../../shared/lib/filePicker.js";
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useMemo, useRef, useState, type DragEvent } from "react";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import {
   METADATA_METHOD_OPTIONS,
   METADATA_IMAGE_ACCEPT_ATTRIBUTE,
@@ -36,7 +36,6 @@ export default function useMetadataViewer() {
   const [method, setMethod] = useState<MetadataMethodName>(
     METADATA_METHOD_OPTIONS[0]!.value,
   );
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cleanInFlightRef = useRef(false);
 
   const extraction = useMetadataExtraction({ file: imageFile, method });
@@ -66,39 +65,24 @@ export default function useMetadataViewer() {
     [extraction.methodOption, extraction.result],
   );
 
-  const handleFileSelect = (file: File | null): void => {
-    if (!file) {
-      return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-      setFileError("Please select a valid image file.");
-      return;
-    }
-
-    if (file.size > 20 * 1024 * 1024) {
-      setFileError("Image is too large. Please use an image under 20MB.");
-      return;
-    }
-
-    setActionError(null);
-    setFileError(null);
-    setImageFile(file);
-    setImageFilename(file.name);
-    setImageSrc(null);
-    setIsDragging(false);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      // readAsDataURL yields a string; `|| null` keeps the original coercion.
-      const result =
-        typeof event.target?.result === "string" ? event.target.result : null;
-      setImageSrc(result || null);
-    };
-    reader.onerror = () =>
-      setFileError("Failed to read the file. Please try again.");
-    reader.readAsDataURL(file);
-  };
+  // Folded onto the shared picker, but this tool keeps its own two decisions and
+  // says so through props rather than a hand-written copy: the predicate is the
+  // MIME prefix, not `isValidImage`, because EXIF has to reach TIFF/HEIC/AVIF that
+  // the allow-list rejects, and `|| null` stays because an empty data URL must
+  // clear the preview rather than paint an empty one.
+  const fileInput = useImageFileInput({
+    onError: setFileError,
+    validate: (file) => file.type.startsWith("image/"),
+    invalidMessage: "Please select a valid image file.",
+    onFileAccepted: (file) => {
+      setActionError(null);
+      setImageFile(file);
+      setImageFilename(file.name);
+      setImageSrc(null);
+      setIsDragging(false);
+    },
+    onImage: (_file, src) => setImageSrc(src || null),
+  });
 
   const handleMethodChange = (nextMethod: MetadataMethodName): void => {
     setActionError(null);
@@ -113,9 +97,7 @@ export default function useMetadataViewer() {
     setImageFilename("");
     setImageSrc(null);
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    fileInput.clearInput();
   };
 
   const handleCopyJson = (): Promise<boolean> => {
@@ -223,7 +205,7 @@ export default function useMetadataViewer() {
     previewCard: {
       badges: previewBadges,
       basicDetails,
-      fileInputRef,
+      fileInputRef: fileInput.inputRef,
       hasImage,
       imageFilename,
       imageSrc,
@@ -242,14 +224,11 @@ export default function useMetadataViewer() {
       onDrop: (event: DragEvent) => {
         event.preventDefault();
         setIsDragging(false);
-        handleFileSelect(event.dataTransfer.files?.[0] || null);
+        fileInput.selectFile(event.dataTransfer.files?.[0] || null);
       },
-      onFileSelect: handleFileSelect,
-      onImageInputChange: (event: ChangeEvent<HTMLInputElement>) => {
-        handleFileSelect(event.target.files?.[0] || null);
-        event.target.value = "";
-      },
-      onOpenImagePicker: () => openFilePicker(fileInputRef.current),
+      onFileSelect: fileInput.selectFile,
+      onImageInputChange: fileInput.onInputChange,
+      onOpenImagePicker: fileInput.open,
       onRemoveImage: handleRemoveImage,
     },
     resultCard: {
