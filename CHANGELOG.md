@@ -86,6 +86,14 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The advanced cropper's Output Width box is the fourth inline numeric field to move onto the
+  shared control. It is now announced by its label and it enforces the `256`–`3000` range it
+  always advertised (a typed `3500` used to reach the exporter). The change a user can actually
+  see is in the file: clearing the box used to write a hidden `1200` into the crop, so the
+  download came back at a width nobody had typed. It now keeps the last width you chose, and
+  the tests read that back out of the exported PNG's own header rather than trusting the box.
+  Nothing about the control's appearance moved — the migrated field and the deleted markup were
+  compared property by property in the running app and came out identical (`b16e738`).
 - The emoji-mosaic tool's Columns and Rows boxes are the third inline numeric pair to move
   onto the shared control. They name themselves, they enforce the `8`–`120` range the card
   already advertised (a width of `500` used to reach the renderer), and clearing one no
