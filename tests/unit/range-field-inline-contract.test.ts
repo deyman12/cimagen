@@ -72,27 +72,58 @@ type Declared = {
   value: string;
 };
 
+/** A declared field as the frozen markup wrote it: it may also have welded the
+ *  live value into the label text, which the migration unpins by design, and it
+ *  may have carried a spacing class of its own, which the migration drops. */
+type FrozenField = Declared & {
+  welded?: string;
+  localClass?: string;
+};
+
 type Batch = {
   /** `<feature> — <file>` label used in assertion messages. */
   name: string;
-  slice: string;
   card: string;
-  fields: Declared[];
+  /** The frozen `git show HEAD:` blocks, in the card's document order. */
+  slices: string[];
+  fields: FrozenField[];
   /** Label -> the call the deleted markup used to write state; the card must keep it. */
   wiring: Array<[label: string, writes: string]>;
   /** Conditions the card renders each field behind; absent means always shown. */
   gates?: Array<string>;
-  /** Labels whose deleted markup welded the number into the label text. */
-  valueInLabel?: Array<string>;
 };
+
+/** The slice text of a batch, blocks concatenated in document order. */
+function sliceText(batch: Batch): string {
+  return batch.slices.map(read).join("\n");
+}
+
+/** Whitespace runs collapsed, so a JSX expression split over source lines is
+ *  counted as the same gate on both ends. */
+function flattened(source: string): string {
+  return source.replace(/\s+/g, " ");
+}
+
+/** The comparable half of a frozen field — what the card must still declare. */
+function comparable(field: FrozenField): Declared {
+  return {
+    label: field.label,
+    min: field.min,
+    max: field.max,
+    step: field.step,
+    value: field.value,
+  };
+}
 
 const BATCHES: Batch[] = [
   {
     name: "app-icon-generator — AppIconSettingsCard",
-    slice: join(
-      FIXTURES_DIR,
-      "app-icon-generator--AppIconSettingsCard.image-scale-block.jsx",
-    ),
+    slices: [
+      join(
+        FIXTURES_DIR,
+        "app-icon-generator--AppIconSettingsCard.image-scale-block.jsx",
+      ),
+    ],
     card: join(
       ROOT,
       "src",
@@ -110,25 +141,87 @@ const BATCHES: Batch[] = [
         value: "zoom",
       },
     ],
-    // The one slider in this phase whose value reaches the exported artifact:
-    // `zoom` is the scale the icon set is drawn with.
+    // The slider whose value reaches the icon geometry itself, measured as
+    // 192² − (192·zoom)² of untouched background in
+    // `tests/tools/shared-range-field.spec.ts`.
     wiring: [["Image Scale", "onZoomChange"]],
+  },
+  {
+    name: "svg-converter — SvgSettingsCard",
+    slices: [
+      join(
+        FIXTURES_DIR,
+        "svg-converter--SvgSettingsCard.trace-sliders-block.jsx",
+      ),
+    ],
+    card: join(
+      ROOT,
+      "src",
+      "features",
+      "svg-converter",
+      "components",
+      "SvgSettingsCard.tsx",
+    ),
+    // All three welded their live value into the label text and declared no
+    // `step`. The second is measured, not assumed: with no step attribute the
+    // browser moved this slider by exactly 1 per arrow key (probe
+    // `.scratch/probe-svg-ranges.mjs`: 8 → 9 → 10), which is the shared
+    // control's own default — so omitting `step` here preserves behaviour
+    // rather than silently changing it.
+    fields: [
+      { label: "Colors", min: "2", max: "32", step: undefined, value: "colors", welded: "colors" },
+      { label: "Smoothing", min: "0", max: "10", step: undefined, value: "smoothing", welded: "smoothing" },
+      { label: "Detail", min: "1", max: "10", step: undefined, value: "detail", welded: "detail" },
+    ],
+    // Each of the three reaches the exported document, and the route's own
+    // functional tests observe it there: Colors is the emitted layer count,
+    // Smoothing the vertex total, Detail the contour-retention floor
+    // (`svg-converter.spec.ts:201`, `:262`, `:298`).
+    wiring: [
+      ["Colors", "onColorsChange"],
+      ["Smoothing", "onSmoothingChange"],
+      ["Detail", "onDetailChange"],
+    ],
   },
 ];
 
 /** Label text and input attributes, in document order, from frozen JSX. */
-function declaredBySlice(source: string): Declared[] {
+/** Splits a label body into the noun and, when the markup welded it in, the
+ *  live value expression (`Colors: {colors}`). */
+function splitLabel(body: string): { label: string; welded?: string } {
+  const welded = /^([^:{}]+):\s*\{([^}]+)\}$/.exec(body.replace(/\s+/g, " ").trim());
+  return welded
+    ? { label: (welded[1] ?? "").trim(), welded: (welded[2] ?? "").trim() }
+    : { label: body };
+}
+
+function declaredBySlice(source: string): FrozenField[] {
+  // The watermark drawers wrap their input inside the label, so a label's own
+  // text is only readable once the nested elements are gone. Stripping tags with
+  // a regex cannot do it — `onChange={(event) => …}` carries a literal `>`, which
+  // is where any `<[^>]*>` scan would stop.
+  const withoutInputs = source.replace(/<input\b[\s\S]*?\/>/g, "");
   const labels = [
-    ...source.matchAll(/>\s*([A-Za-z][A-Za-z0-9 /&().-]*?)\s*<\/label>/g),
-  ].map((match) => (match[1] ?? "").trim());
+    ...withoutInputs.matchAll(/<label\b[\s\S]*?>([\s\S]*?)<\/label>/g),
+  ].map((match) => splitLabel((match[1] ?? "").replace(/\s+/g, " ").trim()));
 
   return inputBlocks(source).map((block, index) => ({
-    label: labels[index] ?? "",
+    label: labels[index]?.label ?? "",
+    welded: labels[index]?.welded,
+    localClass: localClassOf(block),
     min: /min="([^"]+)"/.exec(block)?.[1] ?? "",
     max: /max="([^"]+)"/.exec(block)?.[1] ?? "",
     step: /step="([^"]+)"/.exec(block)?.[1],
     value: (/value=\{([^}]+)\}/.exec(block)?.[1] ?? "").trim(),
   }));
+}
+
+/** The width class every one of these inputs declared, minus the shared `w-full`.
+ *  Anything left is a local deviation the migration drops on purpose. */
+function localClassOf(block: string): string | undefined {
+  const declared = /className="([^"]*)"/.exec(block)?.[1] ?? "";
+  const local = declared.replace(/\bw-full\b/, "").replace(/\s+/g, " ").trim();
+  return local === "" ? undefined : local;
 }
 
 /** The same shape read off the `<RangeField …>` props of a live consumer. */
@@ -175,7 +268,7 @@ function inlineRangesByFile(): Array<[string, number]> {
 describe("RangeField — inline batches", () => {
   it("freezes each deleted block with its defects on its own bytes", () => {
     BATCHES.forEach((batch) => {
-      const slice = read(batch.slice);
+      const slice = sliceText(batch);
       const inputs = inputBlocks(slice);
       expect(inputs, `${batch.name} one frozen input per field`).toHaveLength(
         batch.fields.length,
@@ -188,7 +281,10 @@ describe("RangeField — inline batches", () => {
 
       inputs.forEach((block) => {
         // Defect one, pinned on the original bytes: the label never targeted
-        // the input, so the slider had no accessible name.
+        // the input, so the slider had no accessible name. Measured at the
+        // live surface before batch B, where even the welded text was not a
+        // name: getByRole("slider", { name: "Colors" }) matched 0 elements,
+        // and `^Colors:` matched 0 as well.
         expect(block, `${batch.name} emitted no id`).not.toContain("id=");
         // The fold the deleted markup compiled by hand, which the control owns
         // after the migration instead.
@@ -199,20 +295,20 @@ describe("RangeField — inline batches", () => {
       });
       expect(slice, `${batch.name} linked no label`).not.toContain("htmlFor");
 
-      // Defect two: nothing in the block displayed the value, except where the
-      // number was welded into the label text instead.
-      const welded = batch.valueInLabel ?? [];
+      // Defect two: nothing in the block displayed the value in its own right,
+      // except where the number was welded into the label text instead.
+      const welded = batch.fields.filter((field) => field.welded !== undefined);
       if (welded.length === 0) {
         expect(
           slice,
           `${batch.name} rendered no value readout`,
         ).not.toMatch(/<span\b/);
       }
-      welded.forEach((label) => {
+      welded.forEach((field) => {
         expect(
           slice,
-          `${batch.name}: ${label} showed its value inside the label`,
-        ).toContain(label);
+          `${batch.name}: ${field.label} showed its value inside the label`,
+        ).toContain(`${field.label}: {${field.welded}}`);
       });
     });
   });
@@ -220,12 +316,13 @@ describe("RangeField — inline batches", () => {
   it("keeps every attribute the deleted markup declared", () => {
     BATCHES.forEach((batch) => {
       const card = read(batch.card);
-      const slice = read(batch.slice);
 
+      // What the weld was is a display defect, not a declared input property,
+      // so the fold compares the noun and the four input attributes.
       expect(
         declaredByCard(card),
         `${batch.name}: same labels, bounds and state`,
-      ).toEqual(declaredBySlice(slice));
+      ).toEqual(declaredBySlice(sliceText(batch)).map(comparable));
 
       expect(
         sitesIn(card),
@@ -262,13 +359,15 @@ describe("RangeField — inline batches", () => {
       // A gate is the thing a collapse can lose without changing one visible
       // attribute: the control renders and moves, and the row it was hidden
       // behind appears for every visitor. Pinned at both ends.
+      const gatedSlice = flattened(sliceText(batch));
+      const gatedCard = flattened(read(batch.card));
       (batch.gates ?? []).forEach((gate) => {
         expect(
-          read(batch.slice).split(gate).length - 1,
+          gatedSlice.split(gate).length - 1,
           `${batch.name}: the deleted markup gated on ${gate}`,
         ).toBe(1);
         expect(
-          card.split(gate).length - 1,
+          gatedCard.split(gate).length - 1,
           `${batch.name}: the migrated card still gates on ${gate}`,
         ).toBe(1);
       });
@@ -291,7 +390,7 @@ describe("RangeField — inline batches", () => {
     const shared = await loadShared();
 
     for (const batch of BATCHES) {
-      const raws = inputBlocks(read(batch.slice));
+      const raws = inputBlocks(sliceText(batch));
 
       for (const [index, field] of batch.fields.entries()) {
         const original = raws[index] ?? "";
@@ -304,8 +403,11 @@ describe("RangeField — inline batches", () => {
           onChange: () => undefined,
         });
         const input = /<input\b[^>]*>/.exec(rendered)?.[0] ?? "";
-        // An omitted `step` is the family default of 1, which the control also
-        // defaults — the same behaviour, not a new decision.
+        // An omitted `step` renders the family default of 1, which is what the
+        // browser already did to those inputs: measured on the pre-migration
+        // svg-converter surface, no step attribute and one ArrowRight moving
+        // Colors 8 → 9 → 10. Same behaviour, one more attribute — and the
+        // batch's browser leg re-pins the increment rather than trusting it.
         const expectedStep = field.step ?? "1";
 
         expect(input, `${batch.name}: ${field.label} keeps type`).toContain(
@@ -321,10 +423,24 @@ describe("RangeField — inline batches", () => {
           input,
           `${batch.name}: ${field.label} keeps step ${expectedStep}`,
         ).toContain(`step="${expectedStep}"`);
+        // The control ships exactly `w-full`. Where the deleted markup declared
+        // anything more, that extra is a local spacing deviation, and the
+        // migration drops it rather than buying it a prop — so the drop is
+        // asserted, not quietly folded into a byte comparison that would fail.
         expect(
           /class="([^"]*)"/.exec(input)?.[1],
-          `${batch.name}: ${field.label} keeps its width class`,
-        ).toBe(/className="([^"]*)"/.exec(original)?.[1] ?? "");
+          `${batch.name}: ${field.label} renders the shared width class`,
+        ).toBe("w-full");
+        if (field.localClass !== undefined) {
+          expect(
+            input,
+            `${batch.name}: ${field.label} drops its local ${field.localClass}`,
+          ).not.toContain(field.localClass);
+          expect(
+            original,
+            `${batch.name}: ${field.label} really did declare ${field.localClass}`,
+          ).toContain(field.localClass);
+        }
 
         // The defect that cannot be folded away: the original input had no id,
         // so no label could name it. The rendered one does, and is named.
@@ -341,32 +457,61 @@ describe("RangeField — inline batches", () => {
   });
 
   it("shows the value the control moved to", async () => {
-    // Fifteen of the eighteen sliders displayed nothing. The readout is a
-    // deliberate addition, so it is claimed on its own rather than folded into
-    // the byte comparison above.
+    // Fifteen of the eighteen sliders displayed no value at all; the other
+    // three displayed it welded into the label text. The readout is a
+    // deliberate addition either way, so it is claimed on its own rather than
+    // folded into the byte comparison above — and claimed per field, because a
+    // welded label is exactly the shape that would pass a one-field test.
     const shared = await loadShared();
-    const rendered = markup(shared, {
-      label: "Image Scale",
-      min: 0.5,
-      max: 1.5,
-      step: 0.01,
-      value: 1.25,
-      onChange: () => undefined,
-    });
 
-    expect(rendered, "the label stands alone").toContain(">Image Scale</label>");
-    expect(rendered, "the number is visible beside it").toMatch(
-      /<span[^>]*>1\.25<\/span>/,
-    );
+    for (const batch of BATCHES) {
+      for (const field of batch.fields) {
+        const shown = field.step === undefined ? 7 : 1.25;
+        const rendered = markup(shared, {
+          label: field.label,
+          min: Number(field.min),
+          max: Number(field.max),
+          step: field.step === undefined ? undefined : Number(field.step),
+          value: shown,
+          onChange: () => undefined,
+        });
+
+        expect(
+          rendered,
+          `${batch.name}: ${field.label} is the label alone`,
+        ).toContain(`>${field.label}</label>`);
+        expect(
+          rendered,
+          `${batch.name}: ${field.label} reads out ${shown}`,
+        ).toMatch(new RegExp(`<span[^>]*>${String(shown).replace(/\./g, "\\.")}</span>`));
+      }
+    }
+
+    // The un-welding is a user-visible change, so it is pinned as one: the card
+    // no longer writes the number inside the label, and says the noun instead.
+    BATCHES.forEach((batch) => {
+      const card = read(batch.card);
+      batch.fields
+        .filter((field) => field.welded !== undefined)
+        .forEach((field) => {
+          expect(
+            card,
+            `${batch.name}: ${field.label} no longer welds the value into its label`,
+          ).not.toContain(`${field.label}: {`);
+          expect(
+            card,
+            `${batch.name}: ${field.label} keeps its state`,
+          ).toContain(`value={${field.welded}}`);
+        });
+    });
   });
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
-    // Batch A of four. Every file left here is a later batch of this same phase;
+    // Batch C of four. Every file left here is a later batch of this same phase;
     // the last one empties the list and from then on this arm refuses a new
     // hand-written slider. The shared control keeps its own `type="range"` under
     // src/shared, outside this walk.
     expect(inlineRangesByFile()).toEqual([
-      ["src/features/svg-converter/components/SvgSettingsCard.tsx", 3],
       ["src/features/watermark-tool/WatermarkToolPage.tsx", 2],
       [
         "src/features/watermark-tool/components/WatermarkBatchExportPanel.tsx",

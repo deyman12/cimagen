@@ -82,10 +82,18 @@ async function waitForFact<K extends keyof SvgFacts>(
     .toEqual(want);
 }
 
-const rangeFor = (page: import("@playwright/test").Page, label: string) =>
-  page
-    .locator(`div:has(> label:text-matches("^${label}\\\\:")) > input[type="range"]`)
-    .first();
+// IN-01 range batch B put these three sliders on shared/ui/RangeField, which
+// associates each label with its input. Naming them is now both possible and
+// stronger than the structural walk it replaces: that walk matched
+// `div:has(> label:text-matches("^Colors\:"))` and would have kept passing on an
+// unlabelled input, whereas a name-based query cannot resolve unless the
+// association exists — measured before the migration, where it matched 0.
+const rangeFor = (page: import("@playwright/test").Page, name: string) =>
+  page.getByRole("slider", { name, exact: true });
+
+/** The control's own readout — the span in the label row preceding the input. */
+const readoutOf = (page: import("@playwright/test").Page, name: string) =>
+  rangeFor(page, name).locator("xpath=preceding-sibling::div/span");
 
 // IN-01 batch 5 gave these two fields their labels, so the tests can name them
 // instead of counting `input[type="number"]` in DOM order — a field added above
@@ -302,9 +310,9 @@ test.describe("C1 svg-converter functional", () => {
     await rangeFor(page, "Detail").press("Home"); // 1 = floor 1024 points
     await waitForFact(page, "pathCount", 2, "Detail 1 prunes the small contours");
     await expect(
-      page.getByText("Detail: 1", { exact: true }),
+      readoutOf(page, "Detail"),
       "the field shows the value the artifact moved to",
-    ).toBeVisible();
+    ).toHaveText("1");
     const coarseText = await exportedText(page);
     const coarse = svgFacts(coarseText);
     expect(coarse.vertices, "pruning removes real geometry, not one speck").toBeLessThan(

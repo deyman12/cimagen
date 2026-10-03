@@ -185,3 +185,68 @@ test.describe("shared range control — inline batches", () => {
     expect(realErrors(errors), "no page errors while scaling").toEqual([]);
   });
 });
+
+// Batch B: the three svg-converter sliders. They are the awkward limb of the
+// family — label written above the input with nothing linking them, the live
+// value welded into the label text (`Colors: 8`), and no `step` attribute at
+// all. Measured on the pre-migration surface (`.scratch/probe-svg-ranges.mjs`):
+// `getByRole("slider", { name: "Colors" })` matched **0**, the welded text was
+// not a name either, `labels.length` was 0, and one ArrowRight moved the value
+// by exactly **1**. So the control's `step = 1` default reproduces the old
+// behaviour rather than changing it, and this leg re-pins that increment
+// instead of trusting the arithmetic in the unit ledger.
+//
+// The three values reach the exported document, and `svg-converter.spec.ts`
+// already observes them there (Colors → emitted layers, Smoothing → vertex
+// total, Detail → contour floor), so this leg covers the control contract and
+// leaves the artifact claims to the route's own tests.
+test.describe("shared range control — svg-converter batch", () => {
+  const slider = (page: import("@playwright/test").Page, name: string) =>
+    page.getByRole("slider", { name, exact: true });
+
+  /** The control's readout: the span in the label row that precedes the input. */
+  const readout = (page: import("@playwright/test").Page, name: string) =>
+    slider(page, name).locator("xpath=preceding-sibling::div/span");
+
+  test("the traced sliders name themselves, and the step the markup never wrote is still one", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/svg-converter"));
+    await uploadImage(page, FIXTURES.smallImage);
+    await expect(page.getByRole("button", { name: /Download SVG/ })).toBeEnabled({
+      timeout: 240_000,
+    });
+
+    for (const name of ["Colors", "Smoothing", "Detail"]) {
+      await expect(slider(page, name), `${name} resolves by name`).toHaveCount(1);
+    }
+    // The weld is gone: the number is no longer a substring of the label.
+    await expect(
+      page.getByText("Colors: 8", { exact: true }),
+      "the value left the label text",
+    ).toHaveCount(0);
+
+    const colors = slider(page, "Colors");
+    await expect(colors).toHaveValue("8");
+    await expect(readout(page, "Colors"), "and shows beside it").toHaveText("8");
+
+    await colors.press("ArrowRight");
+    await expect(
+      colors,
+      "an attribute-less step moved this slider by 1 before the migration",
+    ).toHaveValue("9");
+    await expect(readout(page, "Colors")).toHaveText("9");
+
+    await colors.press("Home");
+    await expect(colors, "the declared min survives").toHaveValue("2");
+    await colors.press("End");
+    await expect(colors, "and so does the declared max").toHaveValue("32");
+    await expect(readout(page, "Colors")).toHaveText("32");
+
+    expect(realErrors(errors), "no page errors while tracing settings moved").toEqual(
+      [],
+    );
+  });
+});
