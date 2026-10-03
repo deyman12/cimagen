@@ -59,7 +59,7 @@ release boundary, because no release has been cut.
   replaced: the shared shell's equivalence claim is checked against those exact
   sources, not against a description of them.
 - A census ledger over every file input in `src`
-  (`tests/unit/file-input-single-source.test.ts`) that names which files may
+  (`tests/unit/file-input-single-source.test.ts`, `ff774cd`) that names which files may
   still read a `File` by hand, pins each picker's deliberate local decision, and
   refuses a fresh clone — plus a browser spec (`tests/tools/file-input-fold.spec.ts`)
   for the two things text cannot see: that the shared hook really empties the
@@ -281,7 +281,7 @@ release boundary, because no release has been cut.
   three pages whose shell genuinely differs (advanced cropper, meme generator,
   watermark editor) deliberately kept their own.
 - The four places that hand-wrote the single-file image picker now call the
-  shared one (`src/shared/hooks/useImageFileInput.ts`): validation, the size
+  shared one (`src/shared/hooks/useImageFileInput.ts`, `ff774cd`): validation, the size
   check, the data-URL read and the input reset existed as four copies across the
   advanced cropper, meme generator and metadata viewer, for 98 lines out. What
   each site decides on purpose stayed with the site, as props — the metadata
