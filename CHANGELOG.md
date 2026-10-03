@@ -163,24 +163,35 @@ release boundary, because no release has been cut.
   (`3 mm`, `42%`) instead of the raw number, and links each hint as the control's
   accessible description. Pixels, output size and every other visible behaviour are
   unchanged (`24e9d92`).
-- Nine sliders that were still hand-written inside settings cards now use that same
+- Seventeen sliders that were still hand-written inside settings cards now use that same
   shared control: the app icon generator's Image Scale, the SVG converter's Colors,
   Smoothing and Detail, and the watermark tool's image-layer Scale, Opacity and
-  Rotation. Before, their `<label>` sat over the input with nothing linking
+  Rotation plus all eight of its text/template drawer — Font Size, Opacity, Rotation,
+  Tile Spacing, Border Thickness, Distress Level, Density and Icon Size. Before, their
+  `<label>` sat over the input with nothing linking
   them, so assistive tech reported a nameless slider — measured directly, a search for a
   slider named "Colors" found nothing at all, not even through the text the card wrote as
   `Colors: 8`. And the number you were setting was never shown as a value of its own: it
   was either absent or welded into the label sentence. Each of these now announces itself
   and reads its value beside the label; where the card used to write `Colors: 8`, the
-  label says `Colors` and `8` reads in its own place. The watermark drawer was a different
-  shape and is described as one: it wrapped the input inside the label, so its three
-  sliders already had names and already moved correctly — what they never had was the
-  number on screen, and now Scale reads `1`, Opacity reads `1` and Rotation reads `0`
-  beside their labels, following every drag. Ranges, steps, defaults and every exported
-  artifact are unchanged — the SVG the converter emits still has the layer count Colors
+  label says `Colors` and `8` reads in its own place. The watermark drawers were a mixed
+  shape and are described as one: the image layer wrapped the input inside its label, so
+  its three sliders already had names and already moved correctly — what they never had
+  was the number on screen, and now Scale reads `1`, Opacity reads `1` and Rotation reads
+  `0` beside their labels, following every drag. The text drawer carried both shapes in
+  one file, and measuring it rather than assuming from the drawer next door is what
+  found the two real defects: Font Size and Opacity sat beside their labels with nothing
+  joining them, so a search for a slider named "Font Size" returned nothing, while
+  Rotation and Tile Spacing beside them were already named. All eight lacked the number.
+  Ranges, steps, defaults and every exported artifact are unchanged — the SVG the
+  converter emits still has the layer count Colors
   sets, the vertex total Smoothing controls and the contour floor Detail chooses, the icon
-  still scales by the exact pixel geometry the slider names, and each of the three image
-  layers values was re-measured against the exported PNG it moves. Eleven hand-written
+  still scales by the exact pixel geometry the slider names, and the image layer's values
+  were re-measured against the exported PNG it moves. In the text drawer the same check
+  moved the glyph for Font Size and the tile grid for Tile Spacing; for Border Thickness,
+  Distress Level, Density and Icon Size it moved nothing, because the stamp and social
+  renderers never read those four values — that gap predates this change and is recorded
+  as a follow-up rather than quietly claimed as a fix. Three hand-written
   sliders remain in the watermark tool, one tool per batch.
 - The tool list no longer re-rolls on every visit: shuffle is a seeded,
   deterministic replay persisted locally, so keyboard and screen-reader order is
