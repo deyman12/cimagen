@@ -86,6 +86,14 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- Every slider in the fourteen tools that render a labelled range row is now
+  announced: the fourteen per-feature `*RangeField.tsx` clones collapsed into one
+  shared control, and none of the clones ever associated their `<label>` with their
+  `<input>`, so assistive tech reported a nameless slider — the label was a visual
+  sibling only. The shared control pairs them by id, reads out the formatted value
+  (`3 mm`, `42%`) instead of the raw number, and links each hint as the control's
+  accessible description. Pixels, output size and every other visible behaviour are
+  unchanged (`24e9d92`).
 - The tool list no longer re-rolls on every visit: shuffle is a seeded,
   deterministic replay persisted locally, so keyboard and screen-reader order is
   stable and the opt-out survives a remount (`a957d55`).
