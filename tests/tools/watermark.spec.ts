@@ -51,6 +51,29 @@ async function downloadExportPng(page: Page): Promise<Buffer> {
   return fs.readFileSync((await download.path())!);
 }
 
+// Batch C3 needs the same round trip in a format that *honours* the Quality
+// slider — `canvas.toDataURL` ignores the quality argument for PNG, so a
+// quality claim cannot be made at the PNG surface.
+async function downloadExportJpg(page: Page): Promise<Buffer> {
+  const download = await expectDownload(
+    page,
+    () =>
+      page.getByRole("button", { name: "Export", exact: true }).click(),
+    { extension: "jpg" },
+  );
+  return fs.readFileSync((await download.path())!);
+}
+
+/** Open the Format select by the label it currently shows, pick another. */
+async function chooseFormat(
+  page: Page,
+  current: "PNG" | "JPG" | "WEBP",
+  target: "PNG" | "JPG" | "WEBP",
+): Promise<void> {
+  await page.getByRole("button", { name: current, exact: true }).first().click();
+  await page.getByRole("button", { name: target, exact: true }).click();
+}
+
 async function deleteAllLayers(page: Page): Promise<void> {
   const list = page
     .locator("div.space-y-2.max-h-52")
@@ -85,7 +108,8 @@ function labeledInput(page: Page, label: string, type: "range" | "text" | "color
 // migration can satisfy while pointing at the wrong control, because a wrapping
 // label makes its grid siblings reachable from the parent. Batch C2 converted
 // three of those structural slider sites (Tile Spacing, Border Thickness, Font
-// Size); the one left, Position X, belongs to batch C3.
+// Size) and C3 converted the last (`Position X`, in the image-layer test below),
+// so no slider in this spec is addressed by DOM shape any more.
 function sliderFor(page: Page, name: string): Locator {
   return page.getByRole("slider", { name, exact: true });
 }
@@ -420,7 +444,7 @@ test.describe("watermark tool", () => {
       "image watermark must change pixels",
     ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
 
-    await labeledInput(page, "Position X", "range").fill("0.2");
+    await sliderFor(page, "Position X").fill("0.2");
     await waitForPreviewRendered(page);
     const moved = await downloadExportPng(page);
     expect(
@@ -636,6 +660,143 @@ test.describe("watermark tool", () => {
     await expect(readoutOf(page, "Density")).toHaveText("1");
     await sliderFor(page, "Density").fill("2");
     await expect(readoutOf(page, "Density")).toHaveText("2");
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("the last three sliders: Quality gains the name it never had, the position pair gains readouts, and the lock still holds them", async ({
+    page,
+  }) => {
+    // Range batch C3 (`reports/67`), the batch that ends the eighteen. Pre-state
+    // measured in `.scratch/probe-watermark-page-ranges.mjs` against the built
+    // app, and it split the same way C2's drawer did:
+    //   Position X / Position Y — `input.labels.length === 1`, name query 1.
+    //     Already named by a wrapping label; what they never had was the number.
+    //   Quality — `labels.length === 0`, name query **0**. The last genuinely
+    //     nameless slider of the family, so the accessible-name claim below is
+    //     about Quality alone, and a test that claimed it for the pair would be
+    //     claiming a fix that was never needed.
+    // A fourth thing this batch has and no earlier range batch met: the pair sits
+    // inside `<fieldset disabled={selectedLayer.lock}>`. Their disabled state is
+    // inherited, not a prop, so a collapse that moved the row out of the fieldset
+    // would keep every visible attribute and quietly make a locked layer editable.
+    // That is what the lock phase pins — and it is the browser's own
+    // `toBeDisabled`, not a source needle.
+    test.setTimeout(420_000);
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+    await deleteAllLayers(page);
+    await page.getByRole("button", { name: "Text Layer" }).first().click();
+    // The default text layer is named by its own text, which is what the row
+    // shows and what the lock button belongs to.
+    await expect(layerRow(page, "CONFIDENTIAL")).toBeVisible();
+    await waitForPreviewRendered(page);
+
+    // Phase 1 — the readout the pair never showed, and the name Quality never had.
+    for (const name of ["Position X", "Position Y"]) {
+      await expect(
+        sliderFor(page, name),
+        `${name} keeps its accessible name through the swap to htmlFor`,
+      ).toHaveCount(1);
+      await expect(
+        readoutOf(page, name),
+        `${name} now displays the value it never displayed`,
+      ).toHaveText("0.5");
+    }
+    const posX = sliderFor(page, "Position X");
+    await posX.fill("0.35");
+    await expect(readoutOf(page, "Position X")).toHaveText("0.35");
+    await posX.fill("0.5");
+
+    await expect(
+      page.getByRole("slider", { name: "Quality", exact: true }),
+      "the export panel's Quality slider had no accessible name before this batch",
+    ).toHaveCount(1);
+    await expect(readoutOf(page, "Quality")).toHaveText("0.92");
+
+    // The keyboard increment is the declared step, measured at 0.01 for all three
+    // (`.scratch/probe-watermark-page-ranges.mjs`: 0.5 → 0.51 each).
+    await posX.press("ArrowRight");
+    await expect(posX, "Position X keeps its declared step of 0.01").toHaveValue(
+      "0.51",
+    );
+    await posX.fill("0.5");
+
+    // Phase 2 — the inherited disabled state. The lock is the first icon button
+    // in the layer row (delete is the last, which is what `deleteAllLayers` uses).
+    const lock = layerRow(page, "CONFIDENTIAL")
+      .locator("div > button")
+      .first();
+    await lock.click();
+    await expect(
+      posX,
+      "the lock fieldset still disables the position pair",
+    ).toBeDisabled();
+    await expect(
+      sliderFor(page, "Position Y"),
+      "and the pair is disabled together, by the ancestor",
+    ).toBeDisabled();
+    await expect(
+      sliderFor(page, "Quality"),
+      "Quality lives outside that fieldset and stays enabled",
+    ).toBeEnabled();
+    // Nothing more is claimed here about the locked slider *refusing to move*.
+    // Playwright will not dispatch into a disabled control at all, so a keyboard
+    // leg would be measuring the harness, not the app — the same wall EV-140 hit
+    // from the other side. `toBeDisabled` is the observable fact: the inherited
+    // fieldset state survived the collapse onto the shared control.
+    await lock.click();
+    await expect(
+      posX,
+      "unlocking hands the slider back",
+    ).toBeEnabled();
+
+    // Phase 3 — Quality reaches the encoder. Its only artifact surface is the
+    // second argument of the canvas encode, which PNG ignores, so the export is
+    // taken as JPG: the same pixels at two qualities must not be the same file.
+    await chooseFormat(page, "PNG", "JPG");
+
+    const quality = sliderFor(page, "Quality");
+    await quality.fill("0.5");
+    await expect(readoutOf(page, "Quality")).toHaveText("0.5");
+    const lowQuality = await downloadExportJpg(page);
+    await quality.fill("1");
+    await expect(readoutOf(page, "Quality")).toHaveText("1");
+    const highQuality = await downloadExportJpg(page);
+
+    expect(lowQuality.length, "a 0.5 JPEG is a real file").toBeGreaterThan(100);
+    expect(highQuality.length, "a 1.0 JPEG is a real file").toBeGreaterThan(100);
+    expect(
+      highQuality.length,
+      `the quality slider must reach the encoder (low ${lowQuality.length} B, high ${highQuality.length} B)`,
+    ).toBeGreaterThan(lowQuality.length);
+
+    // Phase 4 — what the migration did NOT change, pinned rather than smoothed.
+    // The deleted markup wrote `value={selectedLayer.x || 0.5}` and the shared
+    // control carries the same expression, so the legal minimum is unreachable on
+    // screen: Home writes 0 into the state, `0 || 0.5` renders 0.5, and the
+    // renderer — which reads `layer.x * canvasWidth` with no fallback
+    // (`textWatermark.ts:67`) — paints the edge. Measured pre-migration in the
+    // probe (Home reported `0.5`), recorded as EV-142, and asserted here so the
+    // next person meets it as evidence instead of rediscovering it as a surprise.
+    await quality.fill("0.92");
+    await chooseFormat(page, "JPG", "PNG");
+    await posX.fill("0.5");
+    await waitForPreviewRendered(page);
+    const centred = await downloadExportPng(page);
+    await posX.press("Home");
+    await expect(
+      posX,
+      "EV-142: the thumb sits at the centre after Home",
+    ).toHaveValue("0.5");
+    await waitForPreviewRendered(page);
+    const edge = await downloadExportPng(page);
+    expect(
+      await diffPixels(page, centred, edge),
+      "EV-142: yet the artifact moved to the edge, so state and display disagree",
+    ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
 
     expect(realErrors(errors)).toEqual([]);
   });

@@ -17,6 +17,7 @@ import WatermarkLayerList from "./components/WatermarkLayerList.tsx";
 import WatermarkPreviewArea from "./components/WatermarkPreviewArea.tsx";
 import WatermarkTemplateGallery from "./components/WatermarkTemplateGallery.tsx";
 import WatermarkTextLayerSettings from "./components/WatermarkTextLayerSettings.tsx";
+import RangeField from "../../shared/ui/RangeField.tsx";
 import { createTextLayer } from "./lib/index.js";
 
 export default function WatermarkTool() {
@@ -319,44 +320,26 @@ export default function WatermarkTool() {
                         />
                       )}
                       <div className="grid grid-cols-2 gap-4">
-                        <label
-                          className="block text-sm font-medium"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          Position X
-                          <input
-                            type="range"
-                            min="0"
-                            max="1"
-                            step="0.01"
-                            value={selectedLayer.x || 0.5}
-                            onChange={(event) =>
-                              updateLayer(selectedLayer.id, {
-                                x: Number(event.target.value),
-                              })
-                            }
-                            className="w-full mt-2"
-                          />
-                        </label>
-                        <label
-                          className="block text-sm font-medium"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          Position Y
-                          <input
-                            type="range"
-                            min="0"
-                            max="1"
-                            step="0.01"
-                            value={selectedLayer.y || 0.5}
-                            onChange={(event) =>
-                              updateLayer(selectedLayer.id, {
-                                y: Number(event.target.value),
-                              })
-                            }
-                            className="w-full mt-2"
-                          />
-                        </label>
+                        <RangeField
+                          label="Position X"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={selectedLayer.x || 0.5}
+                          onChange={(value) =>
+                            updateLayer(selectedLayer.id, { x: value })
+                          }
+                        />
+                        <RangeField
+                          label="Position Y"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={selectedLayer.y || 0.5}
+                          onChange={(value) =>
+                            updateLayer(selectedLayer.id, { y: value })
+                          }
+                        />
                       </div>
                     </fieldset>
                   )}

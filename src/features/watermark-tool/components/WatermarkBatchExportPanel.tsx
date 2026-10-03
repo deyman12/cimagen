@@ -1,5 +1,6 @@
 import { Copy, Download, Loader2, Plus } from "lucide-react";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 export type WatermarkBatchExportPanelProps = {
@@ -112,23 +113,14 @@ export default function WatermarkBatchExportPanel({
         </div>
       </div>
 
-      <div>
-        <label
-          className="block text-sm font-medium mb-2"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Quality
-        </label>
-        <input
-          type="range"
-          min="0.5"
-          max="1"
-          step="0.01"
-          value={quality}
-          onChange={(event) => onQualityChange(Number(event.target.value))}
-          className="w-full"
-        />
-      </div>
+      <RangeField
+        label="Quality"
+        min={0.5}
+        max={1}
+        step={0.01}
+        value={quality}
+        onChange={onQualityChange}
+      />
 
       <div>
         <label

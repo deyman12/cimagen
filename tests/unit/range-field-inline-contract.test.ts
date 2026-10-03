@@ -332,6 +332,71 @@ const BATCHES: Batch[] = [
       '{(layer.templateCategory === "Social Media" || layer.templateCategory === "Pattern") && (',
     ],
   },
+  {
+    name: "watermark-tool — WatermarkToolPage (position pair)",
+    slices: [
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkToolPage.position-block.jsx",
+      ),
+    ],
+    card: join(ROOT, "src", "features", "watermark-tool", "WatermarkToolPage.tsx"),
+    // Range batch C3. These two were the family's only pair whose `|| default`
+    // guard sits on a range that *contains* its fallback: min is 0, the guard is
+    // `|| 0.5`, so the legal minimum re-renders as the centre. Measured live in
+    // `.scratch/probe-watermark-page-ranges.mjs` — Home on Position X reports
+    // `0.5`, then ArrowRight reports `0.51` — and the renderer reads the state
+    // the guard did not swallow (`textWatermark.ts:67` `layer.x * canvasWidth`),
+    // so the artifact and the thumb disagree. That is EV-142, it predates this
+    // batch, and the migration carries the guard verbatim rather than silently
+    // exchanging a display defect for a behaviour change (§18). `value` is
+    // therefore compared exactly as the frozen bytes wrote it — unlike the C2
+    // pair, nothing is added here, and `addedGuard` stays undefined so the fold
+    // would fail if someone "fixed" it inside this batch.
+    // Both declared `w-full mt-2`; the control ships `w-full`, so the 8 px drop
+    // is the same closed decision C1 and C2 recorded.
+    fields: [
+      { label: "Position X", min: "0", max: "1", step: "0.01", value: "selectedLayer.x || 0.5", localClass: "mt-2" },
+      { label: "Position Y", min: "0", max: "1", step: "0.01", value: "selectedLayer.y || 0.5", localClass: "mt-2" },
+    ],
+    // `updateLayer(selectedLayer.id, {...})` is one handler for the whole editor,
+    // so the claim is the patched key again — `onChange` here would pass for any
+    // two controls in the file.
+    wiring: [
+      ["Position X", "x: value"],
+      ["Position Y", "y: value"],
+    ],
+  },
+  {
+    name: "watermark-tool — WatermarkBatchExportPanel (quality)",
+    slices: [
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkBatchExportPanel.quality-block.jsx",
+      ),
+    ],
+    card: join(
+      ROOT,
+      "src",
+      "features",
+      "watermark-tool",
+      "components",
+      "WatermarkBatchExportPanel.tsx",
+    ),
+    // The last genuinely nameless slider of the eighteen: the probe measured
+    // `input.labels.length === 0` with a name query of 0 for Quality, while
+    // Position X/Y in the file next door measured 1 and 1 because their markup
+    // wrapped the input inside the label. So this batch's user-visible claim is
+    // the name here and the readout there — one sentence cannot cover both.
+    // Its `value={quality}` is a plain required number (`quality: number` in the
+    // panel's props, `useState(0.92)` in the hook), so this is the contract with
+    // no guard and no local class: `w-full` alone, exactly what ships.
+    fields: [
+      { label: "Quality", min: "0.5", max: "1", step: "0.01", value: "quality" },
+    ],
+    // A real setter of its own, unlike the two pairs above.
+    wiring: [["Quality", "onQualityChange"]],
+  },
 ];
 
 /** Label text and input attributes, in document order, from frozen JSX. */
@@ -394,6 +459,12 @@ function sitesIn(source: string): string[] {
 }
 
 /** Every hand-written `type="range"` under src/features, counted per file. */
+/**
+ * The shared control legitimately owns the product's only range input, so it is
+ * the one file the census skips. Everything else that renders one is residue.
+ */
+const SHARED_CONTROL = "src/shared/ui/RangeField.tsx";
+
 function inlineRangesByFile(): Array<[string, number]> {
   const found: Array<[string, number]> = [];
   const walk = (directory: string): void => {
@@ -404,14 +475,33 @@ function inlineRangesByFile(): Array<[string, number]> {
         return;
       }
       if (!entry.name.endsWith(".tsx")) return;
+      const rel = relative(ROOT, full).split(sep).join("/");
+      if (rel === SHARED_CONTROL) return;
       const hits = readFileSync(full, "utf8").match(/type="range"/g);
       if (hits) {
-        found.push([relative(ROOT, full).split(sep).join("/"), hits.length]);
+        found.push([rel, hits.length]);
       }
     });
   };
-  walk(join(ROOT, "src", "features"));
+  walk(join(ROOT, "src"));
   return found.sort((a, b) => (a[0]! < b[0]! ? -1 : 1));
+}
+
+/** How many `.tsx` files the census walk above actually reads. */
+function countScannedTsx(): number {
+  let seen = 0;
+  const walk = (directory: string): void => {
+    readdirSync(directory, { withFileTypes: true }).forEach((entry) => {
+      const full = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        return;
+      }
+      if (entry.name.endsWith(".tsx")) seen += 1;
+    });
+  };
+  walk(join(ROOT, "src"));
+  return seen;
 }
 
 describe("RangeField — inline batches", () => {
@@ -690,18 +780,35 @@ describe("RangeField — inline batches", () => {
     });
   });
 
-  it("pins the residual inline census so a batch shrinks it deliberately", () => {
-    // 3 inputs in 2 files, after range batch C2 closed the text/template
-    // drawer's eight. Every file left here is the last batch of this same phase;
-    // it empties the list and from then on this arm refuses a new
-    // hand-written slider. The shared control keeps its own `type="range"` under
-    // src/shared, outside this walk.
-    expect(inlineRangesByFile()).toEqual([
-      ["src/features/watermark-tool/WatermarkToolPage.tsx", 2],
-      [
-        "src/features/watermark-tool/components/WatermarkBatchExportPanel.tsx",
-        1,
-      ],
-    ]);
+  it("refuses any hand-written range input left in the product", () => {
+    // Range batch C3 emptied this list, so the arm changes shape rather than
+    // shrinking: it used to name the files still to migrate, and from here it can
+    // only ever be satisfied by none. That is the terminal form the numeric
+    // family reached for the same reason (`toEqual([])`, `reports/59`) — a list
+    // arm at zero would pass equally well if the walk broke and found nothing,
+    // which is the exact failure mode this phase has to guard against. The walk
+    // below is therefore pinned non-vacuous as well as empty: it must still see
+    // the `.tsx` files it is supposed to be reading, and the shared control must
+    // still hold the one `type="range"` in the tree.
+    //
+    // The walk covers all of `src`, not just `src/features`. C3 was the batch that
+    // made the difference worth closing: with the residue list empty, a guard that
+    // only reads the feature tree would silently allow a hand-written slider in
+    // `src/app` or in a new shared component, and the CHANGELOG's claim that every
+    // slider is on the shared control needs to be true of the product, not of a
+    // subdirectory.
+    expect(inlineRangesByFile()).toEqual([]);
+
+    const scanned = countScannedTsx();
+    expect(
+      scanned,
+      "the census walk still sees the source tree it is guarding",
+    ).toBeGreaterThan(200);
+    expect(
+      readFileSync(join(ROOT, "src", "shared", "ui", "RangeField.tsx"), "utf8").match(
+        /type="range"/g,
+      )?.length,
+      "the shared control is the only range input in the product",
+    ).toBe(1);
   });
 });
