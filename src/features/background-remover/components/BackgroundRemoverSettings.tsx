@@ -1,4 +1,4 @@
-import BackgroundRemoverRangeField from "./BackgroundRemoverRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import BackgroundRemoverModelSelector from "./BackgroundRemoverModelSelector.tsx";
 import BackgroundRemoverOutputPanel from "./BackgroundRemoverOutputPanel.tsx";
 import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackgroundRemover.js";
@@ -49,7 +49,7 @@ export default function BackgroundRemoverSettings({
         className="space-y-4 pt-1 border-t"
         style={{ borderColor: "var(--border-color)" }}
       >
-        <BackgroundRemoverRangeField
+        <RangeField
           label="Threshold"
           value={settings.threshold}
           min={10}
@@ -57,7 +57,7 @@ export default function BackgroundRemoverSettings({
           step={1}
           onChange={(value) => onUpdateSetting("threshold", value)}
         />
-        <BackgroundRemoverRangeField
+        <RangeField
           label="Edge Tolerance"
           value={settings.edgeTolerance}
           min={10}
@@ -65,7 +65,7 @@ export default function BackgroundRemoverSettings({
           step={1}
           onChange={(value) => onUpdateSetting("edgeTolerance", value)}
         />
-        <BackgroundRemoverRangeField
+        <RangeField
           label="Mask Feather"
           value={settings.feather}
           min={0}
@@ -74,7 +74,7 @@ export default function BackgroundRemoverSettings({
           onChange={(value) => onUpdateSetting("feather", value)}
         />
         {settings.backgroundMode === "blur" && (
-          <BackgroundRemoverRangeField
+          <RangeField
             label="Background Blur"
             value={settings.backgroundBlur}
             min={4}

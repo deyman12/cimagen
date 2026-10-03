@@ -1,6 +1,6 @@
 import type { PaletteSettingsCardProps } from "../hooks/useColorPaletteExtractor.js";
 import PaletteCheckbox from "./PaletteCheckbox.tsx";
-import PaletteRangeField from "./PaletteRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import PaletteSelect from "./PaletteSelect.tsx";
 
 export default function PaletteSettingsCard({
@@ -59,7 +59,7 @@ export default function PaletteSettingsCard({
         className="pt-1 border-t space-y-5"
         style={{ borderColor: "var(--border-color)" }}
       >
-        <PaletteRangeField
+        <RangeField
           label="Dominant Colors"
           min={3}
           max={12}
@@ -67,7 +67,7 @@ export default function PaletteSettingsCard({
           value={settings.colorCount}
           onChange={(value) => onUpdateSetting("colorCount", value)}
         />
-        <PaletteRangeField
+        <RangeField
           label="Sample Size"
           min={2000}
           max={20000}

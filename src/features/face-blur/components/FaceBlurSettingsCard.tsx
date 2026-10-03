@@ -2,7 +2,7 @@ import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import type { FaceBlurSettingsCardProps } from "../hooks/useFaceBlur.js";
 import FaceBlurModelSelector from "./FaceBlurModelSelector.tsx";
-import FaceBlurRangeField from "./FaceBlurRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 
 export default function FaceBlurSettingsCard({
   activeFaceCount,
@@ -108,7 +108,7 @@ export default function FaceBlurSettingsCard({
         />
       </div>
 
-      <FaceBlurRangeField
+      <RangeField
         label="Blur Strength"
         value={settings.strength}
         min={4}
@@ -116,7 +116,7 @@ export default function FaceBlurSettingsCard({
         step={1}
         onChange={(value) => onUpdateSetting("strength", value)}
       />
-      <FaceBlurRangeField
+      <RangeField
         label="Face Padding"
         value={settings.padding}
         min={0}
@@ -124,7 +124,7 @@ export default function FaceBlurSettingsCard({
         step={0.05}
         onChange={(value) => onUpdateSetting("padding", value)}
       />
-      <FaceBlurRangeField
+      <RangeField
         label="Feather Edge"
         value={settings.feather}
         min={0}
@@ -132,7 +132,7 @@ export default function FaceBlurSettingsCard({
         step={1}
         onChange={(value) => onUpdateSetting("feather", value)}
       />
-      <FaceBlurRangeField
+      <RangeField
         label="Detection Sensitivity"
         value={settings.detectionSensitivity}
         min={0.2}

@@ -1,4 +1,4 @@
-import HtmlRangeField from "./HtmlRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import HtmlSelect from "./HtmlSelect.tsx";
 import type {
   HtmlHeightPreset,
@@ -112,7 +112,7 @@ export default function HtmlViewportControls({
         </div>
       )}
 
-      <HtmlRangeField
+      <RangeField
         label="Scale factor"
         value={scaleFactor}
         min={1}
@@ -120,7 +120,7 @@ export default function HtmlViewportControls({
         step={0.25}
         onChange={onScaleFactorChange}
       />
-      <HtmlRangeField
+      <RangeField
         label="Delay render"
         value={delay}
         min={0}
@@ -128,7 +128,7 @@ export default function HtmlViewportControls({
         step={50}
         onChange={onDelayChange}
       />
-      <HtmlRangeField
+      <RangeField
         label="Presentation padding"
         value={padding}
         min={0}

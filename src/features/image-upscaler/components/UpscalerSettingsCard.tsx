@@ -1,6 +1,6 @@
 import type { UpscalerSettingsCardProps } from "../hooks/useImageUpscaler.js";
 import UpscalerModelSelector from "./UpscalerModelSelector.tsx";
-import UpscalerRangeField from "./UpscalerRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import UpscalerToggle from "./UpscalerToggle.tsx";
 
 export default function UpscalerSettingsCard({
@@ -81,7 +81,7 @@ export default function UpscalerSettingsCard({
           </div>
         </div>
 
-        <UpscalerRangeField
+        <RangeField
           label="Detail Strength"
           value={settings.detailStrength}
           min={0}
@@ -89,7 +89,7 @@ export default function UpscalerSettingsCard({
           step={0.05}
           onChange={(value) => onUpdateSetting("detailStrength", value)}
         />
-        <UpscalerRangeField
+        <RangeField
           label="Sharpen Strength"
           value={settings.sharpenStrength}
           min={0}
@@ -97,7 +97,7 @@ export default function UpscalerSettingsCard({
           step={0.05}
           onChange={(value) => onUpdateSetting("sharpenStrength", value)}
         />
-        <UpscalerRangeField
+        <RangeField
           label="Noise Cleanup"
           value={settings.noiseReduction}
           min={0}

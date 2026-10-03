@@ -1,7 +1,7 @@
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import CropToolbar from "./CropToolbar.tsx";
-import RangeField from "./RangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import type { CropSettingsCardProps } from "../hooks/useAdvancedCropper.js";
 
 const BOOLEAN_SETTINGS = [

@@ -1,4 +1,4 @@
-import LineArtRangeField from "./LineArtRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import LineArtSelect from "./LineArtSelect.tsx";
 import type { LineArtSettingUpdater } from "../hooks/useImageToLineArt.js";
 import type {
@@ -36,7 +36,7 @@ export default function LineArtDetectionControls({
         />
       </div>
 
-      <LineArtRangeField
+      <RangeField
         label="Threshold"
         value={settings.threshold}
         min={0}
@@ -44,7 +44,7 @@ export default function LineArtDetectionControls({
         step={1}
         onChange={(value) => onUpdateSetting("threshold", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Low Threshold"
         value={settings.lowThreshold}
         min={0}
@@ -52,7 +52,7 @@ export default function LineArtDetectionControls({
         step={1}
         onChange={(value) => onUpdateSetting("lowThreshold", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="High Threshold"
         value={settings.highThreshold}
         min={0}
@@ -60,7 +60,7 @@ export default function LineArtDetectionControls({
         step={1}
         onChange={(value) => onUpdateSetting("highThreshold", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Edge Strength"
         value={settings.edgeStrength}
         min={0.5}
@@ -68,7 +68,7 @@ export default function LineArtDetectionControls({
         step={0.05}
         onChange={(value) => onUpdateSetting("edgeStrength", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Cleanup Level"
         value={settings.cleanupLevel}
         min={0}

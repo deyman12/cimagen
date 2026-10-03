@@ -1,5 +1,5 @@
 import EmojiCheckbox from "./EmojiCheckbox.tsx";
-import EmojiRangeField from "./EmojiRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import EmojiSelect from "./EmojiSelect.tsx";
 import type {
   EmojiSelectOption,
@@ -69,7 +69,7 @@ export default function EmojiBackgroundControls({
         />
       </div>
 
-      <EmojiRangeField
+      <RangeField
         label="Luminance Weight"
         value={settings.luminanceWeight}
         min={0}
@@ -77,7 +77,7 @@ export default function EmojiBackgroundControls({
         step={0.05}
         onChange={(value) => onUpdateSetting("luminanceWeight", value)}
       />
-      <EmojiRangeField
+      <RangeField
         label="Brightness Weight"
         value={settings.brightnessWeight}
         min={0}
@@ -85,7 +85,7 @@ export default function EmojiBackgroundControls({
         step={0.05}
         onChange={(value) => onUpdateSetting("brightnessWeight", value)}
       />
-      <EmojiRangeField
+      <RangeField
         label="Saturation Weight"
         value={settings.saturationWeight}
         min={0}

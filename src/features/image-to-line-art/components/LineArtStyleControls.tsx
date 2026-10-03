@@ -1,5 +1,5 @@
 import LineArtCheckbox from "./LineArtCheckbox.tsx";
-import LineArtRangeField from "./LineArtRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import LineArtSelect from "./LineArtSelect.tsx";
 import type { LineArtSettingUpdater } from "../hooks/useImageToLineArt.js";
 import type {
@@ -21,7 +21,7 @@ export default function LineArtStyleControls({
 }) {
   return (
     <div className="space-y-4">
-      <LineArtRangeField
+      <RangeField
         label="Brightness"
         value={settings.brightness}
         min={0.3}
@@ -29,7 +29,7 @@ export default function LineArtStyleControls({
         step={0.05}
         onChange={(value) => onUpdateSetting("brightness", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Contrast"
         value={settings.contrast}
         min={0.5}
@@ -37,7 +37,7 @@ export default function LineArtStyleControls({
         step={0.05}
         onChange={(value) => onUpdateSetting("contrast", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Blur"
         value={settings.blur}
         min={0}
@@ -45,7 +45,7 @@ export default function LineArtStyleControls({
         step={1}
         onChange={(value) => onUpdateSetting("blur", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Sharpen"
         value={settings.sharpen}
         min={0}
@@ -53,7 +53,7 @@ export default function LineArtStyleControls({
         step={0.1}
         onChange={(value) => onUpdateSetting("sharpen", value)}
       />
-      <LineArtRangeField
+      <RangeField
         label="Noise Reduction"
         value={settings.noiseReduction}
         min={0}

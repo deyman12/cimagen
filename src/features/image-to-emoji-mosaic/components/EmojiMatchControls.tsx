@@ -1,4 +1,4 @@
-import EmojiRangeField from "./EmojiRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import EmojiSelect from "./EmojiSelect.tsx";
 import type {
   EmojiSelectOption,
@@ -108,7 +108,7 @@ export default function EmojiMatchControls({
         </div>
       </div>
 
-      <EmojiRangeField
+      <RangeField
         label="Tile Size"
         value={settings.tileSize}
         min={10}
@@ -116,7 +116,7 @@ export default function EmojiMatchControls({
         step={1}
         onChange={(value) => onUpdateSetting("tileSize", value)}
       />
-      <EmojiRangeField
+      <RangeField
         label="Sampling Density"
         value={settings.samplingDensity}
         min={1}
@@ -124,7 +124,7 @@ export default function EmojiMatchControls({
         step={1}
         onChange={(value) => onUpdateSetting("samplingDensity", value)}
       />
-      <EmojiRangeField
+      <RangeField
         label="Line Height"
         value={settings.lineHeight}
         min={0.8}

@@ -1,5 +1,5 @@
 import type { AsciiSettingsCardProps } from "../hooks/useImageToAscii.js";
-import AsciiRangeField from "./AsciiRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 
 type AsciiRenderControlsProps = Pick<
   AsciiSettingsCardProps,
@@ -112,7 +112,7 @@ export default function AsciiRenderControls({
         </div>
       </div>
 
-      <AsciiRangeField
+      <RangeField
         label="Brightness"
         min={0.25}
         max={2}
@@ -120,7 +120,7 @@ export default function AsciiRenderControls({
         value={settings.brightness}
         onChange={(value) => onUpdateSetting("brightness", value)}
       />
-      <AsciiRangeField
+      <RangeField
         label="Contrast"
         min={0.25}
         max={2}
@@ -128,7 +128,7 @@ export default function AsciiRenderControls({
         value={settings.contrast}
         onChange={(value) => onUpdateSetting("contrast", value)}
       />
-      <AsciiRangeField
+      <RangeField
         label="Sharpness"
         min={0}
         max={3}
@@ -136,7 +136,7 @@ export default function AsciiRenderControls({
         value={settings.sharpness}
         onChange={(value) => onUpdateSetting("sharpness", value)}
       />
-      <AsciiRangeField
+      <RangeField
         label="Preview Font Size"
         min={8}
         max={16}
@@ -144,7 +144,7 @@ export default function AsciiRenderControls({
         value={settings.fontSize}
         onChange={(value) => onUpdateSetting("fontSize", value)}
       />
-      <AsciiRangeField
+      <RangeField
         label="Line Height"
         min={1}
         max={1.4}

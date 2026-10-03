@@ -1,6 +1,6 @@
 import { Layers3 } from "lucide-react";
 import MemeImageControls from "./MemeImageControls.tsx";
-import MemeRangeField from "./MemeRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import MemeStickerControls from "./MemeStickerControls.tsx";
 import MemeTextControls from "./MemeTextControls.tsx";
 import type {
@@ -51,12 +51,16 @@ export default function MemeLayerControls({
       {layer.type === "image" && <MemeImageControls layer={layer} />}
 
       {rangeFields.map((field) => (
-        <MemeRangeField
+        <RangeField
           key={field.key}
-          field={field}
+          label={field.label}
+          min={field.min}
+          max={field.max}
+          step={field.step}
+          format={field.format}
           // NOTE: range keys are always numeric on the layer bag; the cast
           // narrows the permissive index signature back to `number`.
-          value={layer[field.key] as number}
+          value={(layer[field.key] as number | undefined) ?? 0}
           onChange={(value) =>
             onUpdateLayer(
               layer.id,

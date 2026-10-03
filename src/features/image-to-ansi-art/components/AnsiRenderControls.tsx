@@ -2,7 +2,7 @@ import {
   ANSI_COLUMN_PRESETS,
   getBlockCharacterOptions,
 } from "../lib/index.js";
-import AnsiRangeField from "./AnsiRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import AnsiSelect from "./AnsiSelect.tsx";
 import type { AnsiSettingsCardProps } from "../hooks/useImageToAnsiArt.js";
 import type { AnsiSettings } from "../lib/ansiConstants.js";
@@ -59,7 +59,7 @@ export default function AnsiRenderControls({
         </div>
       </div>
 
-      <AnsiRangeField
+      <RangeField
         label="Columns"
         value={settings.columns}
         min={20}
@@ -67,7 +67,7 @@ export default function AnsiRenderControls({
         step={1}
         onChange={(value) => onUpdateSetting("columns", value)}
       />
-      <AnsiRangeField
+      <RangeField
         label="Aspect Compensation"
         value={settings.aspectCompensation}
         min={0.4}
@@ -75,7 +75,7 @@ export default function AnsiRenderControls({
         step={0.05}
         onChange={(value) => onUpdateSetting("aspectCompensation", value)}
       />
-      <AnsiRangeField
+      <RangeField
         label="Preview Font Size"
         value={settings.fontSize}
         min={10}
@@ -83,7 +83,7 @@ export default function AnsiRenderControls({
         step={1}
         onChange={(value) => onUpdateSetting("fontSize", value)}
       />
-      <AnsiRangeField
+      <RangeField
         label="Line Height"
         value={settings.lineHeight}
         min={1}

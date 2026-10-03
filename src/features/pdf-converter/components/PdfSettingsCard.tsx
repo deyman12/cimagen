@@ -1,5 +1,5 @@
 import type { PdfSettingsCardProps } from "../hooks/usePdfConverter.js";
-import PdfRangeField from "./PdfRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import PdfSegmentControl from "./PdfSegmentControl.tsx";
 import PdfSelect from "./PdfSelect.tsx";
 
@@ -59,12 +59,12 @@ export default function PdfSettingsCard({
           onChange={(value) => onUpdateSetting("layout", value)}
         />
 
-        <PdfRangeField
+        <RangeField
           label="Margin"
           value={margin}
           min={0}
           max={50}
-          suffix=" mm"
+          format={(value) => `${value} mm`}
           onChange={(value) => onUpdateSetting("margin", value)}
         />
 

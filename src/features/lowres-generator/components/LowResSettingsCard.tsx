@@ -3,7 +3,7 @@ import type {
   LowResSettingsCardProps,
 } from "../hooks/useLowResGenerator.js";
 import LowResCheckbox from "./LowResCheckbox.tsx";
-import LowResRangeField from "./LowResRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 
 const EFFECT_OPTIONS: ReadonlyArray<{
   key: LowResEffectKey;
@@ -70,7 +70,7 @@ export default function LowResSettingsCard({
         className="pt-1 border-t space-y-5"
         style={{ borderColor: "var(--border-color)" }}
       >
-        <LowResRangeField
+        <RangeField
           label="Degradation level"
           value={settings.level}
           min={1}

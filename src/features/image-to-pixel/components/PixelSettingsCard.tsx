@@ -1,7 +1,7 @@
 import type { PixelSettingsCardProps } from "../hooks/useImageToPixel.js";
 import PixelCheckbox from "./PixelCheckbox.tsx";
 import PixelQuickControls from "./PixelQuickControls.tsx";
-import PixelRangeField from "./PixelRangeField.tsx";
+import RangeField from "../../../shared/ui/RangeField.tsx";
 import PixelSelect from "./PixelSelect.tsx";
 
 export default function PixelSettingsCard({
@@ -143,7 +143,7 @@ export default function PixelSettingsCard({
           </div>
         )}
 
-        <PixelRangeField
+        <RangeField
           label="Sharpen"
           min={0}
           max={2}
@@ -151,7 +151,7 @@ export default function PixelSettingsCard({
           value={settings.sharpen}
           onChange={(value) => onUpdateSetting("sharpen", value)}
         />
-        <PixelRangeField
+        <RangeField
           label="Blur"
           min={0}
           max={2}
@@ -159,7 +159,7 @@ export default function PixelSettingsCard({
           value={settings.blur}
           onChange={(value) => onUpdateSetting("blur", value)}
         />
-        <PixelRangeField
+        <RangeField
           label="Contrast"
           min={0.5}
           max={2}
