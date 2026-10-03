@@ -68,6 +68,14 @@ release boundary, because no release has been cut.
   deleted failed the DOM-state assertion but left the pick/remove/re-pick cycle
   green, because a headless file assignment fires `change` regardless, so that
   test is now credited with what it proves rather than with the reset.
+- Two reusable browser-test primitives for the watermark editor
+  (`tests/tools/watermark.spec.ts`, `457040b`): one that clicks a labelled upload
+  button and asserts *which* hidden input opened before it answers the picker —
+  the wiring a direct `setInputFiles` call cannot see — and one that reads which
+  image-strip cards the editor marks as active, so a selection bug is observable
+  even where the preview's own fallback hides it.
+
+### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a
   `prefers-reduced-motion` floor that neutralises animation and smooth
   scrolling, and one app-shell live region announcing export and processing state
@@ -292,6 +300,18 @@ release boundary, because no release has been cut.
   large" variants now read the wording the rest of the product already used. Two
   further hand-written pickers were left alone deliberately, because folding
   either would start rejecting a file the app accepts today.
+- The watermark tool's **Add images** button now adds to the batch instead of
+  replacing it (`useWatermarkEditor.ts`, `457040b`). It carried a Plus icon above
+  a line counting `N uploaded images`, and its handler discarded every upload
+  before it — so a second pick shrank the queue, and the ZIP with it, to the last
+  selection. Append is decided by which file input the user opened rather than by
+  a flag that outlives a cancelled dialog, and the preview's own picker still
+  replaces on purpose: this tool has no per-image remove control, so setting the
+  batch again is the only way back to a smaller one. Both of those pickers now
+  clear their input element afterwards, which the preview one never did —
+  harmless while every pick replaced, and a button that stops responding the
+  moment appends exist, because re-choosing the same set of files fires no change
+  event at all.
 
 ### Performance
 
