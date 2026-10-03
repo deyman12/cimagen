@@ -163,11 +163,12 @@ release boundary, because no release has been cut.
   (`3 mm`, `42%`) instead of the raw number, and links each hint as the control's
   accessible description. Pixels, output size and every other visible behaviour are
   unchanged (`24e9d92`).
-- Fifteen sliders that were still hand-written inside settings cards now use that same
+- Eighteen sliders that were still hand-written inside settings cards now use that same
   shared control: the app icon generator's Image Scale, the SVG converter's Colors,
   Smoothing and Detail, and the watermark tool's image-layer Scale, Opacity and
   Rotation plus all eight of its text/template drawer — Font Size, Opacity, Rotation,
-  Tile Spacing, Border Thickness, Distress Level, Density and Icon Size. Before, their
+  Tile Spacing, Border Thickness, Distress Level, Density and Icon Size — and the last
+  three: the editor's Position X and Position Y and the export panel's Quality. Before, their
   `<label>` sat over the input with nothing linking
   them, so assistive tech reported a nameless slider — measured directly, a search for a
   slider named "Colors" found nothing at all, not even through the text the card wrote as
@@ -191,8 +192,22 @@ release boundary, because no release has been cut.
   moved the glyph for Font Size and the tile grid for Tile Spacing; for Border Thickness,
   Distress Level, Density and Icon Size it moved nothing, because the stamp and social
   renderers never read those four values — that gap predates this change and is recorded
-  as a follow-up rather than quietly claimed as a fix. Three hand-written
-  sliders remain in the watermark tool, one tool per batch.
+  as a follow-up rather than quietly claimed as a fix. The last three sat outside both
+  drawers, and they were not the same defect: the export panel's Quality was the final
+  slider of the eighteen that nothing could name — its label was a visual neighbour of
+  the input with nothing joining them — and it is now announced and reads `0.92` beside
+  its label, while the editor's Position X and Position Y already answered to their names
+  and never showed a number at all. All three now display their value and follow every
+  drag, and the position pair still refuses to move while the layer is locked, because
+  what disables them is the fieldset around them rather than anything on the control.
+  Quality's number is not decoration: the same pixels exported as JPG at `0.5` and at `1`
+  are two files of different sizes — the only surface where this value is observable at
+  all, since PNG ignores it. One pre-existing wrongness is left wrong on purpose: on
+  Position X and Y, keyboarding to the range's minimum (`Home`) leaves the displayed number
+  at `0.5` while the watermark itself moves to the edge, because the control's fallback
+  swallows a legal zero. It predates this change, is recorded as a follow-up, and is now
+  pinned by a test instead of being quietly corrected inside a refactor. Every slider in
+  the product is on the shared control.
 - The tool list no longer re-rolls on every visit: shuffle is a seeded,
   deterministic replay persisted locally, so keyboard and screen-reader order is
   stable and the opt-out survives a remount (`a957d55`).
