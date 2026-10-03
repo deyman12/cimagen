@@ -183,6 +183,46 @@ const BATCHES: Batch[] = [
       ["Detail", "onDetailChange"],
     ],
   },
+  {
+    name: "watermark-tool — WatermarkImageLayerSettings",
+    slices: [
+      join(
+        FIXTURES_DIR,
+        "watermark-tool--WatermarkImageLayerSettings.transform-block.jsx",
+      ),
+    ],
+    card: join(
+      ROOT,
+      "src",
+      "features",
+      "watermark-tool",
+      "components",
+      "WatermarkImageLayerSettings.tsx",
+    ),
+    // The drawer whose label WRAPS its input, so this batch is the first
+    // consumer of the nested-`<input>` stripping in `declaredBySlice` and the
+    // first real test of `localClass`. All three declared `w-full mt-2`; the
+    // control ships `w-full`, so `mt-2` is dropped as the accidental local
+    // deviation it is. Unlike batches A and B these three were already named —
+    // measured, not assumed, see the per-shape note in the first arm — so the
+    // claim this batch makes is the readout, which none of them had.
+    // All three declare a step, and the probe measured each browser increment
+    // against it (Scale 1 → 1.05, Rotation 0 → 1), so each is carried over
+    // explicitly rather than left to the control's default.
+    fields: [
+      { label: "Scale", min: "0.2", max: "3", step: "0.05", value: "layer.scale || 1", localClass: "mt-2" },
+      { label: "Opacity", min: "0.05", max: "1", step: "0.01", value: "layer.opacity || 1", localClass: "mt-2" },
+      { label: "Rotation", min: "-45", max: "45", step: "1", value: "layer.rotation || 0", localClass: "mt-2" },
+    ],
+    // One `onChange` prop patches three different keys, so the wiring claim is
+    // the key, not the handler name — "onChange" for all three would pass even
+    // if every slider wrote into the same state.
+    wiring: [
+      ["Scale", "scale: value"],
+      ["Opacity", "opacity: value"],
+      ["Rotation", "rotation: value"],
+    ],
+  },
 ];
 
 /** Label text and input attributes, in document order, from frozen JSX. */
@@ -280,11 +320,17 @@ describe("RangeField — inline batches", () => {
       ).toEqual(batch.fields);
 
       inputs.forEach((block) => {
-        // Defect one, pinned on the original bytes: the label never targeted
-        // the input, so the slider had no accessible name. Measured at the
-        // live surface before batch B, where even the welded text was not a
-        // name: getByRole("slider", { name: "Colors" }) matched 0 elements,
-        // and `^Colors:` matched 0 as well.
+        // One defect is common to every batch: the input carried no `id`, so the
+        // only association that existed was a wrapping label. That is why the
+        // claim below is per-shape rather than one blanket sentence —
+        // `AppIconSettingsCard` and `SvgSettingsCard` put the label beside the
+        // input with nothing joining them, and those sliders had no name at all
+        // (measured live: `getByRole("slider", { name: "Colors" })` matched 0,
+        // and `^Colors:` matched 0 too). The watermark drawers nest the input
+        // inside the label, so implicit labelling already named them
+        // (`.scratch/probe-watermark-image-ranges.mjs`: `labels.length === 1`
+        // for Scale, Opacity and Rotation). Both shapes are pinned here on the
+        // bytes that have no `id` to attach to.
         expect(block, `${batch.name} emitted no id`).not.toContain("id=");
         // The fold the deleted markup compiled by hand, which the control owns
         // after the migration instead.
@@ -507,7 +553,8 @@ describe("RangeField — inline batches", () => {
   });
 
   it("pins the residual inline census so a batch shrinks it deliberately", () => {
-    // Batch C of four. Every file left here is a later batch of this same phase;
+    // 11 inputs in 3 files, after range batch C1 closed the image-layer
+    // drawer's three. Every file left here is a later batch of this same phase;
     // the last one empties the list and from then on this arm refuses a new
     // hand-written slider. The shared control keeps its own `type="range"` under
     // src/shared, outside this walk.
@@ -516,10 +563,6 @@ describe("RangeField — inline batches", () => {
       [
         "src/features/watermark-tool/components/WatermarkBatchExportPanel.tsx",
         1,
-      ],
-      [
-        "src/features/watermark-tool/components/WatermarkImageLayerSettings.tsx",
-        3,
       ],
       [
         "src/features/watermark-tool/components/WatermarkTextLayerSettings.tsx",

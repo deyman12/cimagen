@@ -78,6 +78,20 @@ function labeledInput(page: Page, label: string, type: "range" | "text" | "color
     .last();
 }
 
+// Range batch C1 moved the image-layer drawer's three sliders onto the shared
+// control, which replaces the nesting (input inside label) with `htmlFor` plus
+// an `id` and adds a value readout. These read the migrated shape by accessible
+// name — `labeledInput` above walks DOM structure and is exactly the locator a
+// migration can satisfy while pointing at the wrong control, because a wrapping
+// label makes its grid siblings reachable from the parent.
+function sliderFor(page: Page, name: string): Locator {
+  return page.getByRole("slider", { name, exact: true });
+}
+
+function readoutOf(page: Page, name: string): Locator {
+  return sliderFor(page, name).locator("xpath=preceding-sibling::div/span");
+}
+
 /**
  * Decode both PNGs in the page and count pixels that differ materially.
  * A blank watermark layer against the identical base renders byte-identical
@@ -411,6 +425,75 @@ test.describe("watermark tool", () => {
       await diffPixels(page, marked, moved),
       "position change must change pixels",
     ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("image layer sliders: named, showing their value, and each one reaches the export", async ({
+    page,
+  }) => {
+    // Range batch C1 (`reports/65`). These three were already named before the
+    // migration, because the input sat inside its `<label>` and implicit
+    // labelling worked — measured, `.scratch/probe-watermark-image-ranges.mjs`
+    // reported `labels.length === 1` for all three. So the two claims this test
+    // owns are: the association survives the swap to `htmlFor` + `id`, and the
+    // value the drawer never displayed is now displayed and follows the control.
+    // The bounds and the keyboard increment are the declared attributes, carried
+    // over explicitly because all three declared a step.
+    test.setTimeout(300_000);
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+    await deleteAllLayers(page);
+
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: "Image Layer" }).click(),
+    ]);
+    await chooser.setFiles(FIXTURES.textImage);
+    await expect(layerRow(page, "Image watermark")).toBeVisible();
+    await waitForPreviewRendered(page);
+
+    for (const name of ["Scale", "Opacity", "Rotation"]) {
+      await expect(
+        sliderFor(page, name),
+        `${name} is still named after the swap to htmlFor`,
+      ).toHaveCount(1);
+    }
+
+    const scale = sliderFor(page, "Scale");
+    await expect(readoutOf(page, "Scale")).toHaveText("1");
+    await scale.fill("2");
+    await expect(readoutOf(page, "Scale")).toHaveText("2");
+
+    await scale.fill("1");
+    await scale.press("ArrowRight");
+    await expect(scale, "the declared step of 0.05 survives").toHaveValue("1.05");
+    await scale.press("Home");
+    await expect(scale).toHaveValue("0.2");
+    await scale.press("End");
+    await expect(scale).toHaveValue("3");
+
+    // The part no unit arm can see: each of the three reaches the exported
+    // artifact, which is the only surface where these values exist at all.
+    const reachesArtifact: Array<[string, string, string]> = [
+      ["Scale", "1", "2.5"],
+      ["Opacity", "1", "0.2"],
+      ["Rotation", "0", "45"],
+    ];
+    for (const [name, from, to] of reachesArtifact) {
+      await sliderFor(page, name).fill(from);
+      await waitForPreviewRendered(page);
+      const base = await downloadExportPng(page);
+      await sliderFor(page, name).fill(to);
+      await waitForPreviewRendered(page);
+      const moved = await downloadExportPng(page);
+      expect(
+        await diffPixels(page, base, moved),
+        `${name} ${from} → ${to} must change the artifact`,
+      ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
+    }
 
     expect(realErrors(errors)).toEqual([]);
   });
