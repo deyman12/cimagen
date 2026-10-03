@@ -226,11 +226,16 @@ describe("file-input fold: what may still read a File by hand", () => {
         '.current.value = ""',
       );
     }
-    // The two files that legitimately still reset are the ones this batch
-    // refused to touch; if either drops off, the exclusion list above is stale.
+    // The files that legitimately still reset by hand are the ones outside this
+    // family: `background-remover` and `pdf-converter` are recorded non-clones
+    // (`reports/70 §4b`/`§5`), and `WatermarkToolPage` owns a **multi-file**
+    // picker the single-file hook cannot serve (it needs `multiple`, and its
+    // queue replaces or appends by intent — `reports/72`). If any entry drops
+    // off, this list is stale rather than the behaviour.
     expect(containing('event.target.value = ""').sort()).toEqual([
       "src/features/background-remover/hooks/useBackgroundRemover.ts",
       "src/features/pdf-converter/hooks/usePdfConverter.ts",
+      "src/features/watermark-tool/WatermarkToolPage.tsx",
       HOOK,
     ].sort());
   });

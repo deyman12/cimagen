@@ -56,6 +56,10 @@ export default function useWatermarkEditor() {
   const [layers, setLayers] = useState<WatermarkLayer[]>([createTextLayer()]);
 
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  // A second input for the "Add images" button, so append-vs-replace is decided
+  // by which picker the user opened rather than by a flag that outlives a
+  // cancelled dialog.
+  const appendImageInputRef = useRef<HTMLInputElement | null>(null);
   const watermarkInputRef = useRef<HTMLInputElement | null>(null);
   const previewAreaRef = useRef<HTMLDivElement | null>(null);
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -207,7 +211,10 @@ export default function useWatermarkEditor() {
     );
   };
 
-  const handleBaseImages = (files: File[]): void => {
+  const handleBaseImages = (
+    files: File[],
+    mode: "replace" | "append" = "replace",
+  ): void => {
     const validFiles = files.filter(Boolean);
     if (!validFiles.length) return;
     for (const file of validFiles) {
@@ -245,6 +252,15 @@ export default function useWatermarkEditor() {
       ),
     )
       .then((items) => {
+        // "Add images" means add: the button carries a Plus icon and the card
+        // below it counts `N uploaded images`, so replacing the queue there
+        // silently discarded work the user had already uploaded. The preview's
+        // own picker still replaces — that is how a batch gets set.
+        if (mode === "append") {
+          setImageItems((current) => [...current, ...items]);
+          setActiveImageId((current) => current ?? items[0]?.id ?? null);
+          return;
+        }
         setImageItems(items);
         setActiveImageId(items[0]?.id || null);
       })
@@ -517,6 +533,7 @@ export default function useWatermarkEditor() {
     layers,
     setLayers,
     imageInputRef,
+    appendImageInputRef,
     watermarkInputRef,
     previewAreaRef,
     baseCanvasRef,

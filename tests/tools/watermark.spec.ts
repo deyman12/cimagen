@@ -14,8 +14,49 @@ import { expectDownload } from "../helpers/downloads";
 // trustworthy ink signal; artifacts are. Structural assertions only — no
 // image-diff infrastructure, no golden files.
 
+// Two `multiple` inputs share this page: the preview's picker sets the batch,
+// "Add images" extends it. Selected by `name`, never by DOM index — the Phase 23
+// lesson in `helpers/upload.ts` is exactly that a second file input appearing
+// silently reorders index-based locators.
 function baseInput(page: Page) {
-  return page.locator('input[type="file"][multiple]');
+  return page.locator('input[type="file"][multiple][name="base-images"]');
+}
+
+/**
+ * Drive the labelled button and answer the picker it opens. Putting files on a
+ * hidden input directly would skip *which* input the button opens, and that
+ * wiring is part of the behaviour under test: re-pointing "Add images" at the
+ * batch input leaves every file count downstream identical while making the
+ * button discard the queue.
+ */
+async function clickAddImages(
+  page: Page,
+  files: string | string[],
+): Promise<void> {
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Add images" }).click(),
+  ]);
+  expect(await chooser.element().getAttribute("name")).toBe("append-images");
+  await chooser.setFiles(files);
+}
+
+/**
+ * The strip marks the image being edited with a shadow; the rest are literally
+ * `none`. After an append-from-empty this is the only surface `activeImageId`
+ * reaches — the preview falls back to `items[0]` whether or not anything is
+ * selected — so it is what proves a selection was actually adopted.
+ */
+async function litStripCards(page: Page): Promise<string[]> {
+  const cards = await page
+    .locator(".watermark-strip button")
+    .evaluateAll((els) =>
+      els.map((el) => ({
+        name: el.querySelector("img")?.getAttribute("alt") ?? "",
+        lit: getComputedStyle(el).boxShadow !== "none",
+      })),
+    );
+  return cards.filter((card) => card.lit).map((card) => card.name);
 }
 
 function watermarkCanvas(page: Page) {
@@ -331,6 +372,138 @@ test.describe("watermark tool", () => {
     await expect(
       page.getByText("text-image.png", { exact: true }).last(),
     ).toBeVisible();
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  // PG-15 defect 1. "Add images" carried a Plus icon and the card below it
+  // counted `N uploaded images`, but the handler replaced the queue, so the
+  // button discarded uploads the user had already made and the ZIP shrank to
+  // only the last pick. The preview's own picker still *sets* the batch — the
+  // two entry points are labelled differently and now behave differently, so
+  // both directions are pinned here rather than one.
+  test("Add images appends to the queue and every entry reaches the ZIP", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, [
+      FIXTURES.smallImage,
+      FIXTURES.textImage,
+      FIXTURES.facePhoto,
+    ]);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("3 uploaded images", { exact: true })).toBeVisible();
+
+    await clickAddImages(page, FIXTURES.gpsImage);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("4 uploaded images", { exact: true })).toBeVisible();
+    // The three originals are still in the list, not only the newly picked one.
+    for (const name of ["small-image.png", "text-image.png", "face-photo.png"]) {
+      await expect(
+        page.getByRole("button", { name: new RegExp(name) }).first(),
+        `${name} survives the append`,
+      ).toBeVisible();
+    }
+
+    const download = await expectDownload(
+      page,
+      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      { extension: "zip" },
+    );
+    const entries = await readZip((await download.path())!);
+    expect([...entries.keys()].sort()).toEqual([
+      "watermark_face-photo.png",
+      "watermark_gps-image.png",
+      "watermark_small-image.png",
+      "watermark_text-image.png",
+    ]);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("the preview picker still sets the batch, so an append is not permanent", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, [FIXTURES.smallImage, FIXTURES.textImage]);
+    await waitForPreviewRendered(page);
+    await clickAddImages(page, FIXTURES.facePhoto);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("3 uploaded images", { exact: true })).toBeVisible();
+
+    // There is no per-image remove control on this tool, so replace-through-
+    // the-preview is the only way back. Losing it would make the append a trap.
+    await uploadBase(page, [FIXTURES.smallImage, FIXTURES.gpsImage]);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("2 uploaded images", { exact: true })).toBeVisible();
+
+    const download = await expectDownload(
+      page,
+      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      { extension: "zip" },
+    );
+    expect([...(await readZip((await download.path())!)).keys()].sort()).toEqual([
+      "watermark_gps-image.png",
+      "watermark_small-image.png",
+    ]);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("appending leaves the image being edited alone", async ({ page }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, [FIXTURES.smallImage, FIXTURES.textImage]);
+    await waitForPreviewRendered(page);
+
+    await page.getByRole("button", { name: /text-image\.png/ }).first().click();
+    await waitForPreviewRendered(page);
+    // The header chip names the active image; `span.truncate` is that chip and
+    // nothing else until a layer exists, which this test never adds.
+    await expect(page.locator("span.truncate", { hasText: "text-image.png" })).toHaveCount(1);
+
+    await clickAddImages(page, FIXTURES.facePhoto);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("3 uploaded images", { exact: true })).toBeVisible();
+    await expect(
+      page.locator("span.truncate", { hasText: "text-image.png" }),
+      "the canvas did not move to the first newly added file",
+    ).toHaveCount(1);
+    // And the strip still lights the same card, not the newly added one.
+    expect(await litStripCards(page)).toEqual(["text-image.png"]);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("Add images works as the very first action, not only as a follow-up", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await expect(page.getByText("No images selected yet")).toBeVisible();
+
+    // The append branch keeps the current selection, which on a fresh page is
+    // `null`; its fallback has to adopt the new file or nothing becomes active.
+    await clickAddImages(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("1 uploaded image", { exact: true })).toBeVisible();
+    await expect(page.locator("span.truncate", { hasText: "small-image.png" })).toHaveCount(1);
+    // The single-image surface is live, which is only true if something became
+    // active. `Export ZIP` stays disabled by the panel's own `imageCount < 2`
+    // rule — a one-image batch is exported as a file, not as an archive.
+    await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Export ZIP" })).toBeDisabled();
+
+    // A second append must not steal the selection, and with two cards on screen
+    // the strip is the only place that says which image is being edited — the
+    // header chip would show `small-image.png` from the derived fallback even if
+    // no selection existed at all.
+    await clickAddImages(page, FIXTURES.textImage);
+    await waitForPreviewRendered(page);
+    await expect(page.getByText("2 uploaded images", { exact: true })).toBeVisible();
+    expect(await litStripCards(page)).toEqual(["small-image.png"]);
 
     expect(realErrors(errors)).toEqual([]);
   });

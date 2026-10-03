@@ -136,7 +136,7 @@ const ROWS: Row[] = [
     label: "Export",
     name: /^watermark_\d+\.png$/,
     prep: async (page) => {
-      await page.locator('input[type="file"][multiple]').setInputFiles(FIXTURES.smallImage);
+      await page.locator('input[type="file"][multiple][name="base-images"]').setInputFiles(FIXTURES.smallImage);
       await expect(page.locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
     },
   },
@@ -147,7 +147,7 @@ const ROWS: Row[] = [
     name: /^watermark_\d+\.zip$/,
     prep: async (page) => {
       await page
-        .locator('input[type="file"][multiple]')
+        .locator('input[type="file"][multiple][name="base-images"]')
         .setInputFiles([FIXTURES.smallImage, FIXTURES.textImage]);
       await expect(page.locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
     },

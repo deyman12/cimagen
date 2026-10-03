@@ -47,6 +47,7 @@ export default function WatermarkTool() {
     layers,
     setLayers,
     imageInputRef,
+    appendImageInputRef,
     watermarkInputRef,
     previewAreaRef,
     baseCanvasRef,
@@ -358,7 +359,7 @@ export default function WatermarkTool() {
                 onQualityChange={setQuality}
                 filePrefix={filePrefix}
                 onPrefixChange={setFilePrefix}
-                onAddImages={() => imageInputRef.current?.click()}
+                onAddImages={() => appendImageInputRef.current?.click()}
                 onExportSingle={exportSingle}
                 onExportBatch={exportBatch}
               />
@@ -375,13 +376,32 @@ export default function WatermarkTool() {
         />
         <input
           ref={imageInputRef}
+          name="base-images"
           type="file"
           multiple
           accept={getImageAcceptAttribute()}
           className="hidden"
-          onChange={(event) =>
-            handleBaseImages(Array.from(event.target.files || []))
-          }
+          onChange={(event) => {
+            handleBaseImages(Array.from(event.target.files || []));
+            // Without this the element still holds the last selection, so
+            // re-choosing that same set fires no `change` at all. Once "Add
+            // images" appends, that became load-bearing rather than theoretical:
+            // append B, then try to set the batch back to A through the preview
+            // picker, and nothing happens.
+            event.target.value = "";
+          }}
+        />
+        <input
+          ref={appendImageInputRef}
+          name="append-images"
+          type="file"
+          multiple
+          accept={getImageAcceptAttribute()}
+          className="hidden"
+          onChange={(event) => {
+            handleBaseImages(Array.from(event.target.files || []), "append");
+            event.target.value = "";
+          }}
         />
       </div>
     </>
