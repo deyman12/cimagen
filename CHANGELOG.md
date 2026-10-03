@@ -58,6 +58,16 @@ release boundary, because no release has been cut.
   `tests/unit/fixtures/tool-page-layout-pre-merge/`, byte-equal to the files they
   replaced: the shared shell's equivalence claim is checked against those exact
   sources, not against a description of them.
+- A census ledger over every file input in `src`
+  (`tests/unit/file-input-single-source.test.ts`) that names which files may
+  still read a `File` by hand, pins each picker's deliberate local decision, and
+  refuses a fresh clone — plus a browser spec (`tests/tools/file-input-fold.spec.ts`)
+  for the two things text cannot see: that the shared hook really empties the
+  input element after a pick, and which error sentence a user is shown. Measuring
+  the first claim also corrected it — rebuilding with the hook's reset line
+  deleted failed the DOM-state assertion but left the pick/remove/re-pick cycle
+  green, because a headless file assignment fires `change` regardless, so that
+  test is now credited with what it proves rather than with the reset.
 - Accessibility floor: a visible `:focus-visible` ring, a
   `prefers-reduced-motion` floor that neutralises animation and smooth
   scrolling, and one app-shell live region announcing export and processing state
@@ -270,6 +280,18 @@ release boundary, because no release has been cut.
   except one class token that measurement had already shown to be inert — and the
   three pages whose shell genuinely differs (advanced cropper, meme generator,
   watermark editor) deliberately kept their own.
+- The four places that hand-wrote the single-file image picker now call the
+  shared one (`src/shared/hooks/useImageFileInput.ts`): validation, the size
+  check, the data-URL read and the input reset existed as four copies across the
+  advanced cropper, meme generator and metadata viewer, for 98 lines out. What
+  each site decides on purpose stayed with the site, as props — the metadata
+  viewer keeps its looser type test so EXIF still reaches TIFF, HEIC and AVIF,
+  the meme layer upload keeps its 15 MB limit, and both meme pickers keep their
+  own sentence for a rejected file. One message did change for users: the meme
+  generator's two invented "Template image is too large" / "Layer image is too
+  large" variants now read the wording the rest of the product already used. Two
+  further hand-written pickers were left alone deliberately, because folding
+  either would start rejecting a file the app accepts today.
 
 ### Performance
 
