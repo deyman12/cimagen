@@ -176,12 +176,20 @@ async function mountDocument(
   doc.write(htmlDocument);
   doc.close();
   await new Promise<void>((resolve) => {
-    if (doc.readyState === "complete") {
+    // "interactive" means the written markup is fully parsed; html2canvas
+    // clones this document, so resolving before that captures the presentation
+    // background with no content in it. The old barrier was a fixed 80 ms,
+    // which only held while the main thread was idle.
+    if (doc.readyState !== "loading") {
       resolve();
       return;
     }
-    iframe.onload = () => resolve();
-    setTimeout(resolve, 80);
+    const finish = () => resolve();
+    doc.addEventListener("DOMContentLoaded", finish, { once: true });
+    iframe.addEventListener("load", finish, { once: true });
+    // Bounded so a frame that never reports cannot stall the capture; a
+    // document still parsing after this is not going to get better.
+    setTimeout(finish, 2_000);
   });
   return doc;
 }
