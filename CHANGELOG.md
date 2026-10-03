@@ -86,12 +86,19 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The ASCII art tool's Size Width, Size Height, Scale X and Scale Y boxes are the first
+  inline numeric fields to move onto the shared control. Their labels now name them, the
+  `min`/`max` each box already declares is enforced when you leave the field (typing a
+  width of `3` used to reach the renderer, because a number input never clamps what you
+  type), and clearing a box no longer snaps it to a hidden fallback — the value you had
+  stays until you enter a new one. The preview keeps following the number as you type it,
+  so nothing waits for the field to lose focus (`88948e5`).
 - The BlueArchive logo's X/Y offset fields now behave as one shared numeric control: each
   is announced by its own label, the declared range is enforced when you leave the field
   instead of only decorating the spinner arrows, and clearing the field no longer rewrites
   it — the previous value returns when you move away. A value you are still typing
-  (`-3` on the way to `-30`) is not rewritten mid-keystroke. The eleven remaining inline
-  numeric fields keep their current behaviour until their own batches land (`b947424`).
+  (`-3` on the way to `-30`) is not rewritten mid-keystroke. Seven inline numeric fields
+  still keep their old behaviour, one feature per batch (`b947424`, `88948e5`).
 - Every slider in the fourteen tools that render a labelled range row is now
   announced: the fourteen per-feature `*RangeField.tsx` clones collapsed into one
   shared control, and none of the clones ever associated their `<label>` with their
