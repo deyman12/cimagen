@@ -86,6 +86,12 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The BlueArchive logo's X/Y offset fields now behave as one shared numeric control: each
+  is announced by its own label, the declared range is enforced when you leave the field
+  instead of only decorating the spinner arrows, and clearing the field no longer rewrites
+  it — the previous value returns when you move away. A value you are still typing
+  (`-3` on the way to `-30`) is not rewritten mid-keystroke. The eleven remaining inline
+  numeric fields keep their current behaviour until their own batches land (`b947424`).
 - Every slider in the fourteen tools that render a labelled range row is now
   announced: the fourteen per-feature `*RangeField.tsx` clones collapsed into one
   shared control, and none of the clones ever associated their `<label>` with their
