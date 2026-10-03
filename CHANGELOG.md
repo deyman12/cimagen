@@ -163,14 +163,19 @@ release boundary, because no release has been cut.
   (`3 mm`, `42%`) instead of the raw number, and links each hint as the control's
   accessible description. Pixels, output size and every other visible behaviour are
   unchanged (`24e9d92`).
-- The Image Scale slider in the app icon generator is now that shared control instead of
-  markup the card wrote by hand. Before, its `<label>` sat over the input with nothing
-  linking them, so assistive tech reported a nameless slider, and no value was ever shown
-  while you dragged — you scaled an icon set by feel. It now announces itself and reads
-  its value beside the label. Seventeen hand-written sliders in three other tools are on
-  the same path, one tool per batch. The range, step and default are untouched, and the
-  browser suite verifies the slider against the artifact: at scale 0.5 the icon shows
-  exactly the background ring of a half-size image, at 0.75 exactly three-quarters.
+- Six sliders that were still hand-written inside settings cards now use that same
+  shared control: the app icon generator's Image Scale, and the SVG converter's Colors,
+  Smoothing and Detail. Before, their `<label>` sat over the input with nothing linking
+  them, so assistive tech reported a nameless slider — measured directly, a search for a
+  slider named "Colors" found nothing at all, not even through the text the card wrote as
+  `Colors: 8`. And the number you were setting was never shown as a value of its own: it
+  was either absent or welded into the label sentence. Each of these now announces itself
+  and reads its value beside the label; where the card used to write `Colors: 8`, the
+  label says `Colors` and `8` reads in its own place. Ranges, defaults and every exported
+  artifact are unchanged — the SVG the converter emits still has the layer count Colors
+  sets, the vertex total Smoothing controls and the contour floor Detail chooses, and the
+  icon still scales by the exact pixel geometry the slider names. Twelve hand-written
+  sliders in the watermark tool are on the same path, one tool per batch.
 - The tool list no longer re-rolls on every visit: shuffle is a seeded,
   deterministic replay persisted locally, so keyboard and screen-reader order is
   stable and the opt-out survives a remount (`a957d55`).
