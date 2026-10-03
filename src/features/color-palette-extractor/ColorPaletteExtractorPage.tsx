@@ -1,11 +1,10 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import ColorPaletteExtractorLayout from "./components/ColorPaletteExtractorLayout.tsx";
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import PaletteExportCard from "./components/PaletteExportCard.tsx";
 import PalettePreviewCard from "./components/PalettePreviewCard.tsx";
 import PaletteSettingsCard from "./components/PaletteSettingsCard.tsx";
 import PaletteTopBar from "./components/PaletteTopBar.tsx";
 import useColorPaletteExtractor from "./hooks/useColorPaletteExtractor.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function ColorPaletteExtractor() {
   const { error, exportCard, previewCard, settingsCard } =
@@ -15,23 +14,19 @@ export default function ColorPaletteExtractor() {
     <>
       <SEO pageKey="colorPaletteExtractor" />
 
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1760px", margin: "0 auto" }}
-      >
-        <PaletteTopBar />
-        <ErrorBanner error={error} />
-
-        <ColorPaletteExtractorLayout
-          left={<PalettePreviewCard {...previewCard} />}
-          right={
-            <>
-              <PaletteSettingsCard {...settingsCard} />
-              <PaletteExportCard {...exportCard} />
-            </>
-          }
-        />
-      </div>
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.3fr)_420px]"
+        stackRight
+        header={<PaletteTopBar />}
+        error={error}
+        left={<PalettePreviewCard {...previewCard} />}
+        right={
+          <>
+            <PaletteSettingsCard {...settingsCard} />
+            <PaletteExportCard {...exportCard} />
+          </>
+        }
+      />
     </>
   );
 }

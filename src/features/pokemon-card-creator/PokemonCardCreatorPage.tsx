@@ -1,11 +1,10 @@
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import SEO from "../../shared/ui/SEO.tsx";
 import PokemonCardExportCard from "./components/PokemonCardExportCard.tsx";
-import PokemonCardLayout from "./components/PokemonCardLayout.tsx";
 import PokemonCardPreviewCard from "./components/PokemonCardPreviewCard.tsx";
 import PokemonCardSettingsCard from "./components/PokemonCardSettingsCard.tsx";
 import PokemonCardTopBar from "./components/PokemonCardTopBar.tsx";
 import usePokemonCardCreator from "./hooks/usePokemonCardCreator.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function PokemonCardCreator() {
   const {
@@ -20,34 +19,36 @@ export default function PokemonCardCreator() {
   return (
     <>
       <SEO pageKey="pokemonCardCreator" />
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1760px", margin: "0 auto" }}
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.2fr)_440px]"
+        stackRight
+        header={
+          <>
+            <PokemonCardTopBar historyPanel={historyPanel} />
+            <div className="mb-8">
+              <h1
+                className="text-2xl font-bold mb-1"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Pokémon Card Generator
+              </h1>
+              <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
+                Create custom Pokémon-style trading cards.
+              </p>
+            </div>
+          </>
+        }
+        error={pageState.error}
+        left={<PokemonCardPreviewCard {...previewCard} />}
+        right={
+          <>
+            <PokemonCardSettingsCard {...settingsCard} />
+            <PokemonCardExportCard {...exportCard} />
+          </>
+        }
       >
-        <PokemonCardTopBar historyPanel={historyPanel} />
-        <div className="mb-8">
-          <h1
-            className="text-2xl font-bold mb-1"
-            style={{ color: "var(--text-primary)" }}
-          >
-            Pokémon Card Generator
-          </h1>
-          <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
-            Create custom Pokémon-style trading cards.
-          </p>
-        </div>
-        <ErrorBanner error={pageState.error} />
-        <PokemonCardLayout
-          left={<PokemonCardPreviewCard {...previewCard} />}
-          right={
-            <>
-              <PokemonCardSettingsCard {...settingsCard} />
-              <PokemonCardExportCard {...exportCard} />
-            </>
-          }
-        />
         <canvas ref={exportCanvasRef} className="hidden" />
-      </div>
+      </ToolPageLayout>
     </>
   );
 }

@@ -4,10 +4,9 @@ import MetadataLocationCard from "./components/MetadataLocationCard.tsx";
 import MetadataPreviewCard from "./components/MetadataPreviewCard.tsx";
 import MetadataResultCard from "./components/MetadataResultCard.tsx";
 import MetadataSettingsCard from "./components/MetadataSettingsCard.tsx";
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
-import MetadataViewerLayout from "./components/MetadataViewerLayout.tsx";
 import MetadataViewerTopBar from "./components/MetadataViewerTopBar.tsx";
 import useMetadataViewer from "./hooks/useMetadataViewer.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function MetadataViewer() {
   const {
@@ -23,29 +22,24 @@ export default function MetadataViewer() {
     <>
       <SEO pageKey="metadataViewer" />
 
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1760px", margin: "0 auto" }}
-      >
-        <MetadataViewerTopBar />
-        <ErrorBanner error={error} />
-
-        <MetadataViewerLayout
-          left={
-            <div className="space-y-4">
-              <MetadataPreviewCard {...previewCard} />
-              <MetadataResultCard {...resultCard} />
-              <MetadataLocationCard {...locationCard} />
-            </div>
-          }
-          right={
-            <div className="space-y-4">
-              <MetadataSettingsCard {...settingsCard} />
-              <MetadataExportCard {...exportCard} />
-            </div>
-          }
-        />
-      </div>
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.4fr)_420px]"
+        header={<MetadataViewerTopBar />}
+        error={error}
+        left={
+          <div className="space-y-4">
+            <MetadataPreviewCard {...previewCard} />
+            <MetadataResultCard {...resultCard} />
+            <MetadataLocationCard {...locationCard} />
+          </div>
+        }
+        right={
+          <div className="space-y-4">
+            <MetadataSettingsCard {...settingsCard} />
+            <MetadataExportCard {...exportCard} />
+          </div>
+        }
+      />
     </>
   );
 }

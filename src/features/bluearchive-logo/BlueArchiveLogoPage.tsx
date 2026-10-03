@@ -1,11 +1,10 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import BlueArchiveLogoExportCard from "./components/BlueArchiveLogoExportCard.tsx";
-import BlueArchiveLogoLayout from "./components/BlueArchiveLogoLayout.tsx";
 import BlueArchiveLogoPreviewCard from "./components/BlueArchiveLogoPreviewCard.tsx";
 import BlueArchiveLogoSettingsCard from "./components/BlueArchiveLogoSettingsCard.tsx";
 import BlueArchiveLogoTopBar from "./components/BlueArchiveLogoTopBar.tsx";
 import useBlueArchiveLogo from "./hooks/useBlueArchiveLogo.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function BlueArchiveLogo() {
   const { error, exportCanvasRef, exportCard, previewCard, settingsCard } =
@@ -15,25 +14,21 @@ export default function BlueArchiveLogo() {
     <>
       <SEO pageKey="bluearchive-logo" />
 
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1760px", margin: "0 auto" }}
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.4fr)_420px]"
+        stackRight
+        header={<BlueArchiveLogoTopBar />}
+        error={error}
+        left={<BlueArchiveLogoPreviewCard {...previewCard} />}
+        right={
+          <>
+            <BlueArchiveLogoSettingsCard {...settingsCard} />
+            <BlueArchiveLogoExportCard {...exportCard} />
+          </>
+        }
       >
-        <BlueArchiveLogoTopBar />
-        <ErrorBanner error={error} />
-
-        <BlueArchiveLogoLayout
-          left={<BlueArchiveLogoPreviewCard {...previewCard} />}
-          right={
-            <>
-              <BlueArchiveLogoSettingsCard {...settingsCard} />
-              <BlueArchiveLogoExportCard {...exportCard} />
-            </>
-          }
-        />
-
         <canvas ref={exportCanvasRef} className="hidden" />
-      </div>
+      </ToolPageLayout>
     </>
   );
 }

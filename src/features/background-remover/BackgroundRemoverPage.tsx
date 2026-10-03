@@ -1,10 +1,9 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
-import BackgroundRemoverLayout from "./components/BackgroundRemoverLayout.tsx";
 import BackgroundRemoverSettings from "./components/BackgroundRemoverSettings.tsx";
 import BackgroundRemoverTopBar from "./components/BackgroundRemoverTopBar.tsx";
 import BeforeAfterPreview from "./components/BeforeAfterPreview.tsx";
 import useBackgroundRemover from "./hooks/useBackgroundRemover.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function BackgroundRemover() {
   const { error, comparisonPreview, settingsPanel } = useBackgroundRemover();
@@ -13,18 +12,14 @@ export default function BackgroundRemover() {
     <>
       <SEO pageKey="background-remover" />
 
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1680px", margin: "0 auto" }}
-      >
-        <BackgroundRemoverTopBar />
-        <ErrorBanner error={error} />
-
-        <BackgroundRemoverLayout
-          left={<BeforeAfterPreview {...comparisonPreview} />}
-          right={<BackgroundRemoverSettings {...settingsPanel} />}
-        />
-      </div>
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.35fr)_380px]"
+        maxWidth="1680px"
+        header={<BackgroundRemoverTopBar />}
+        error={error}
+        left={<BeforeAfterPreview {...comparisonPreview} />}
+        right={<BackgroundRemoverSettings {...settingsPanel} />}
+      />
     </>
   );
 }

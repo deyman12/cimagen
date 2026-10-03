@@ -1,11 +1,10 @@
 import SEO from "../../shared/ui/SEO.tsx";
 import OcrExportCard from "./components/OcrExportCard.tsx";
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
-import OcrReaderLayout from "./components/OcrReaderLayout.tsx";
 import OcrReaderTopBar from "./components/OcrReaderTopBar.tsx";
 import OcrResultCard from "./components/OcrResultCard.tsx";
 import OcrSettingsCard from "./components/OcrSettingsCard.tsx";
 import useOcrReader from "./hooks/useOcrReader.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function OcrReader() {
   const { error, exportCard, resultCard, settingsCard } = useOcrReader();
@@ -14,23 +13,19 @@ export default function OcrReader() {
     <>
       <SEO pageKey="ocrReader" />
 
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1840px", margin: "0 auto" }}
-      >
-        <OcrReaderTopBar />
-        <ErrorBanner error={error} />
-
-        <OcrReaderLayout
-          left={<OcrResultCard {...resultCard} />}
-          right={
-            <div className="space-y-4">
-              <OcrSettingsCard {...settingsCard} />
-              <OcrExportCard {...exportCard} />
-            </div>
-          }
-        />
-      </div>
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.45fr)_420px]"
+        maxWidth="1840px"
+        header={<OcrReaderTopBar />}
+        error={error}
+        left={<OcrResultCard {...resultCard} />}
+        right={
+          <div className="space-y-4">
+            <OcrSettingsCard {...settingsCard} />
+            <OcrExportCard {...exportCard} />
+          </div>
+        }
+      />
     </>
   );
 }

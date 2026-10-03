@@ -1,11 +1,10 @@
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import SEO from "../../shared/ui/SEO.tsx";
 import PhLogoExportCard from "./components/PhLogoExportCard.tsx";
-import PhLogoLayout from "./components/PhLogoLayout.tsx";
 import PhLogoPreviewCard from "./components/PhLogoPreviewCard.tsx";
 import PhLogoSettingsCard from "./components/PhLogoSettingsCard.tsx";
 import PhLogoTopBar from "./components/PhLogoTopBar.tsx";
 import usePhLogoCreator from "./hooks/usePhLogoCreator.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function PhLogoCreator() {
   const {
@@ -20,34 +19,36 @@ export default function PhLogoCreator() {
   return (
     <>
       <SEO pageKey="phLogoCreator" />
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1760px", margin: "0 auto" }}
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.2fr)_420px]"
+        stackRight
+        header={
+          <>
+            <PhLogoTopBar historyPanel={historyPanel} />
+            <div className="mb-8">
+              <h1
+                className="text-2xl font-bold mb-1"
+                style={{ color: "var(--text-primary)" }}
+              >
+                P*or*n Hub Logo Generator
+              </h1>
+              <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
+                Create custom logo with text.
+              </p>
+            </div>
+          </>
+        }
+        error={pageState.error}
+        left={<PhLogoPreviewCard {...previewCard} />}
+        right={
+          <>
+            <PhLogoSettingsCard {...settingsCard} />
+            <PhLogoExportCard {...exportCard} />
+          </>
+        }
       >
-        <PhLogoTopBar historyPanel={historyPanel} />
-        <div className="mb-8">
-          <h1
-            className="text-2xl font-bold mb-1"
-            style={{ color: "var(--text-primary)" }}
-          >
-            P*or*n Hub Logo Generator
-          </h1>
-          <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
-            Create custom logo with text.
-          </p>
-        </div>
-        <ErrorBanner error={pageState.error} />
-        <PhLogoLayout
-          left={<PhLogoPreviewCard {...previewCard} />}
-          right={
-            <>
-              <PhLogoSettingsCard {...settingsCard} />
-              <PhLogoExportCard {...exportCard} />
-            </>
-          }
-        />
         <canvas ref={exportCanvasRef} className="hidden" />
-      </div>
+      </ToolPageLayout>
     </>
   );
 }

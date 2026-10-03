@@ -1,11 +1,10 @@
 import SEO from "../../shared/ui/SEO.tsx";
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
-import PdfConverterLayout from "./components/PdfConverterLayout.tsx";
 import PdfConverterTopBar from "./components/PdfConverterTopBar.tsx";
 import PdfExportCard from "./components/PdfExportCard.tsx";
 import PdfPreviewCard from "./components/PdfPreviewCard.tsx";
 import PdfSettingsCard from "./components/PdfSettingsCard.tsx";
 import usePdfConverter from "./hooks/usePdfConverter.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function PdfConverter() {
   const { error, exportCard, previewCard, settingsCard } = usePdfConverter();
@@ -14,23 +13,19 @@ export default function PdfConverter() {
     <>
       <SEO pageKey="pdfConverter" />
 
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1840px", margin: "0 auto" }}
-      >
-        <PdfConverterTopBar />
-        <ErrorBanner error={error} />
-
-        <PdfConverterLayout
-          left={<PdfPreviewCard {...previewCard} />}
-          right={
-            <div className="space-y-4">
-              <PdfSettingsCard {...settingsCard} />
-              <PdfExportCard {...exportCard} />
-            </div>
-          }
-        />
-      </div>
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.45fr)_420px]"
+        maxWidth="1840px"
+        header={<PdfConverterTopBar />}
+        error={error}
+        left={<PdfPreviewCard {...previewCard} />}
+        right={
+          <div className="space-y-4">
+            <PdfSettingsCard {...settingsCard} />
+            <PdfExportCard {...exportCard} />
+          </div>
+        }
+      />
     </>
   );
 }

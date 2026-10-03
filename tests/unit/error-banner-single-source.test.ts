@@ -74,13 +74,48 @@ describe("the error box is one component (D5 single-source census)", () => {
     expect(text).toContain("if (!error) {");
   });
 
-  it("is imported by every tool that renders an error (29 sites)", () => {
-    const importers = ALL.filter((entry) =>
-      /from "[^"]*shared\/ui\/ErrorBanner\.tsx";/.test(entry.text),
+  it("is reached by every tool that renders an error (29 sites)", () => {
+    // Stage 1 item 4 moved 26 of those sites behind `ToolPageLayout`'s `error`
+    // slot, so "the tool imports ErrorBanner" is no longer the observable shape —
+    // "the tool reaches exactly one banner" is, and it is the same claim: 26
+    // pages route the text through the shell, 3 outliers still render it
+    // themselves, no page does both, and the shared component is the only thing
+    // any of them resolve to.
+    const SHELL = "src/shared/ui/ToolPageLayout.tsx";
+    const byPath = new Map(ALL.map((entry) => [entry.rel, entry.text]));
+
+    const directFiles = ALL.filter((entry) =>
+      // The shell sits beside the banner, so it imports it as `./ErrorBanner.tsx`;
+      // every other owner reaches it across the shared path.
+      /from "\.?\.?\/[^"]*ErrorBanner\.tsx";/.test(entry.text),
+    ).map((entry) => entry.rel);
+    expect(directFiles.sort()).toEqual(
+      [
+        SHELL,
+        "src/features/advanced-cropper/AdvancedCropperPage.tsx",
+        "src/features/meme-generator/MemeGeneratorPage.tsx",
+        "src/features/watermark-tool/components/WatermarkEditorHeader.tsx",
+      ].sort(),
     );
-    expect(importers.length).toBe(29);
-    for (const entry of importers) {
-      expect(entry.text, entry.rel).toContain("<ErrorBanner ");
+    for (const rel of directFiles) {
+      expect(byPath.get(rel)!, `${rel} renders the banner`).toContain("<ErrorBanner ");
     }
+
+    const throughShell = ALL.filter(
+      (entry) =>
+        entry.rel.startsWith("src/features/") &&
+        entry.rel.endsWith("Page.tsx") &&
+        /<ToolPageLayout[\s\S]*?error=\{/.test(entry.text),
+    );
+    expect(throughShell.length, "pages whose error the shell renders").toBe(26);
+
+    // A page that both keeps its own banner and hands the shell an `error` would
+    // show the same text twice, so the two sets must not overlap.
+    const doubleOwners = throughShell
+      .map((entry) => entry.rel)
+      .filter((rel) => directFiles.includes(rel));
+    expect(doubleOwners, "pages with two banner owners").toEqual([]);
+
+    expect(throughShell.length + 3, "every tool still owns one error path").toBe(29);
   });
 });

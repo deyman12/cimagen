@@ -1,11 +1,10 @@
-import ErrorBanner from "../../shared/ui/ErrorBanner.tsx";
 import SEO from "../../shared/ui/SEO.tsx";
 import PaperWriterExportCard from "./components/PaperWriterExportCard.tsx";
-import PaperWriterLayout from "./components/PaperWriterLayout.tsx";
 import PaperWriterPreviewCard from "./components/PaperWriterPreviewCard.tsx";
 import PaperWriterSettingsCard from "./components/PaperWriterSettingsCard.tsx";
 import PaperWriterTopBar from "./components/PaperWriterTopBar.tsx";
 import usePaperWriterCreator from "./hooks/usePaperWriterCreator.js";
+import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
 
 export default function PaperWriterCreator() {
   const { exportCard, historyPanel, pageState, previewCard, settingsCard } =
@@ -14,33 +13,34 @@ export default function PaperWriterCreator() {
   return (
     <>
       <SEO pageKey="paperWriterCreator" />
-      <div
-        className="w-full px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-        style={{ maxWidth: "1760px", margin: "0 auto" }}
-      >
-        <PaperWriterTopBar historyPanel={historyPanel} />
-        <div className="mb-8">
-          <h1
-            className="text-2xl font-bold mb-1"
-            style={{ color: "var(--text-primary)" }}
-          >
-            Paper Writer Generator
-          </h1>
-          <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
-            Convert text to handwritten-style paper pages.
-          </p>
-        </div>
-        <ErrorBanner error={pageState.error} />
-        <PaperWriterLayout
-          left={<PaperWriterPreviewCard {...previewCard} />}
-          right={
-            <>
-              <PaperWriterSettingsCard {...settingsCard} />
-              <PaperWriterExportCard {...exportCard} />
-            </>
-          }
-        />
-      </div>
+      <ToolPageLayout
+        columns="xl:grid-cols-[minmax(0,1.2fr)_420px]"
+        stackRight
+        header={
+          <>
+            <PaperWriterTopBar historyPanel={historyPanel} />
+            <div className="mb-8">
+              <h1
+                className="text-2xl font-bold mb-1"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Paper Writer Generator
+              </h1>
+              <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
+                Convert text to handwritten-style paper pages.
+              </p>
+            </div>
+          </>
+        }
+        error={pageState.error}
+        left={<PaperWriterPreviewCard {...previewCard} />}
+        right={
+          <>
+            <PaperWriterSettingsCard {...settingsCard} />
+            <PaperWriterExportCard {...exportCard} />
+          </>
+        }
+      />
     </>
   );
 }
