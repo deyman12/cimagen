@@ -1,4 +1,4 @@
-import HtmlToggle from "./HtmlToggle.tsx";
+import Toggle from "../../../shared/ui/Toggle.tsx";
 
 export type HtmlDeviceFrameControlsProps = {
   deviceFrame: boolean;
@@ -19,20 +19,20 @@ export default function HtmlDeviceFrameControls({
 }: HtmlDeviceFrameControlsProps) {
   return (
     <div className="space-y-3">
-      <HtmlToggle
+      <Toggle
         checked={fullPage}
         onChange={onFullPageChange}
         label="Full Page"
         description="Capture the page exactly as it renders, without added background or presentation chrome."
       />
-      <HtmlToggle
+      <Toggle
         checked={deviceFrame}
         onChange={onDeviceFrameChange}
         disabled={fullPage}
         label="Device Frame"
         description="Wrap the capture inside a browser-style presentation frame."
       />
-      <HtmlToggle
+      <Toggle
         checked={shadow}
         onChange={onShadowChange}
         disabled={fullPage}

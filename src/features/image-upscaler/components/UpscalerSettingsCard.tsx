@@ -1,7 +1,7 @@
 import type { UpscalerSettingsCardProps } from "../hooks/useImageUpscaler.js";
 import UpscalerModelSelector from "./UpscalerModelSelector.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
-import UpscalerToggle from "./UpscalerToggle.tsx";
+import Toggle from "../../../shared/ui/Toggle.tsx";
 
 export default function UpscalerSettingsCard({
   hasImage,
@@ -107,14 +107,14 @@ export default function UpscalerSettingsCard({
         />
 
         <div className="space-y-3">
-          <UpscalerToggle
+          <Toggle
             checked={settings.preserveEdges}
             disabled={!hasImage}
             onChange={(value) => onUpdateSetting("preserveEdges", value)}
             label="Preserve Edges"
             description="Keep text and UI edges cleaner during sharpening passes."
           />
-          <UpscalerToggle
+          <Toggle
             checked={settings.adaptiveSharpen}
             disabled={!hasImage}
             onChange={(value) => onUpdateSetting("adaptiveSharpen", value)}
