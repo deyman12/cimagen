@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, realErrors, trackErrors } from "../helpers/app";
+import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import { uploadImage } from "../helpers/upload";
 
 // IN-01 item 2 (Stage 1): the numeric field is one shared control.
 // `tests/unit/number-field-contract.test.ts` folds the parse/clamp logic and the
@@ -106,9 +107,129 @@ test.describe("shared number field", () => {
     await field.blur();
     await expect(
       field,
-      "blur without a parseable draft restores the committed value"
+      "blur without a parseable draft restores the committed value",
     ).toHaveValue("40");
 
     expect(realErrors(errors), "no page errors around the empty state").toEqual([]);
+  });
+});
+
+// Batch 1 of the numeric family (`reports/54` §13): the four inline inputs in
+// `image-to-ascii`'s render card, migrated onto the shared control with their
+// bounds unchanged and their `Number(v) || fallback` guards removed. This route
+// closes the gap report 54 named: the draft model was proven against the
+// input's own value, never against a live preview the value drives. Here width
+// is the renderer's own column count (`useAsciiRenderer.ts:26`), so a typed
+// width is measurable in the output.
+
+const numberFieldByLabel = (page: import("@playwright/test").Page, name: string) =>
+  page.getByLabel(name, { exact: true });
+
+/** `fixScaling` doubles the width: the viewport renders 2 * width columns. */
+async function longestPreviewLine(
+  page: import("@playwright/test").Page,
+): Promise<number> {
+  const text = await page.locator("pre").first().textContent();
+  return (text ?? "")
+    .split("\n")
+    .reduce((longest, line) => Math.max(longest, line.length), 0);
+}
+
+test.describe("numeric batch — image-to-ascii", () => {
+  test("the card's four numeric fields are four separate named controls", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-ascii"));
+
+    for (const [name, value] of [
+      ["Size Width", "72"],
+      ["Size Height", "48"],
+      ["Scale X", "1"],
+      ["Scale Y", "1"],
+    ] as const) {
+      await expect(
+        numberFieldByLabel(page, name),
+        `${name} is named by its own label`,
+      ).toHaveCount(1);
+      await expect(numberFieldByLabel(page, name)).toHaveValue(value);
+    }
+
+    expect(realErrors(errors), "no page errors on the migrated card").toEqual([]);
+  });
+
+  test("the bounds the card declares are the bounds the field enforces", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-ascii"));
+
+    const width = numberFieldByLabel(page, "Size Width");
+    await width.fill("500");
+    await width.blur();
+    await expect(width, "max 240, enforced on commit").toHaveValue("240");
+
+    await width.fill("2");
+    await width.blur();
+    await expect(width, "min 8, enforced on commit").toHaveValue("8");
+
+    const scaleX = numberFieldByLabel(page, "Scale X");
+    await scaleX.fill("9");
+    await scaleX.blur();
+    await expect(
+      scaleX,
+      "the scale pair keeps its own 0.1..3 range",
+    ).toHaveValue("3");
+
+    expect(realErrors(errors), "no page errors while clamping").toEqual([]);
+  });
+
+  test("the preview follows the draft, and an empty field commits nothing", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-ascii"));
+    await uploadImage(page, FIXTURES.smallImage);
+
+    const width = numberFieldByLabel(page, "Size Width");
+    const columns = () => longestPreviewLine(page);
+
+    await expect
+      .poll(columns, {
+        message: "the default width 72 renders its own column count",
+        timeout: 90_000,
+      })
+      .toBe(144);
+
+    // No blur: the draft commits on change, so the preview moves while the
+    // person is still typing — the behaviour the census said the tools rely on.
+    await width.fill("100");
+    await expect
+      .poll(columns, {
+        message: "the preview follows the typed width before any blur",
+        timeout: 90_000,
+      })
+      .toBe(200);
+    await expect(width, "the field still shows what was typed").toHaveValue("100");
+
+    await width.click({ clickCount: 3 });
+    await width.press("Delete");
+    await expect(width, "clearing does not invent a value").toHaveValue("");
+    expect(
+      await columns(),
+      "an unparseable draft never reaches the renderer",
+    ).toBe(200);
+
+    await width.blur();
+    await expect(width, "blur restores the last committed value").toHaveValue(
+      "100",
+    );
+    expect(await columns(), "and the preview is unchanged by that").toBe(200);
+
+    expect(
+      realErrors(errors),
+      "no page errors while the preview follows typing",
+    ).toEqual([]);
   });
 });

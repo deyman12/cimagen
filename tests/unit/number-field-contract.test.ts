@@ -213,3 +213,135 @@ describe("NumberField — what must not have changed", () => {
     expect(disabled).toContain("disabled");
   });
 });
+
+describe("NumberField — inline batches", () => {
+  // The remaining numeric inputs are inline JSX inside settings cards, not
+  // component files, so a batch cannot be frozen as an `R100` rename. The
+  // deleted markup is instead sliced out verbatim with `git show HEAD:<path>`
+  // and pinned here, and the equivalence permit is that every attribute that
+  // slice declared still reaches the input after the migration — label text,
+  // min, max, step — while the defects it carries do not survive.
+
+  const SLICE_PATH = join(
+    __dirname,
+    "fixtures",
+    "number-field-inline-pre-merge",
+    "image-to-ascii--AsciiRenderControls.numeric-blocks.jsx",
+  );
+  const ASCII_CARD = join(
+    ROOT,
+    "src",
+    "features",
+    "image-to-ascii",
+    "components",
+    "AsciiRenderControls.tsx",
+  );
+
+  type Declared = {
+    label: string;
+    min: number | undefined;
+    max: number | undefined;
+    step: number | undefined;
+  };
+
+  const num = (raw: string | undefined): number | undefined =>
+    raw === undefined ? undefined : Number(raw);
+
+  /** Labels and input attributes, in document order, from frozen JSX. */
+  function declaredBySlice(source: string): Declared[] {
+    const labels = [
+      ...source.matchAll(/>\s*([A-Za-z][A-Za-z ]*?)\s*<\/label>/g),
+    ].map((match) => match[1] ?? "");
+    return [...source.matchAll(/<input\b[\s\S]*?\/>/g)].map((match, index) => ({
+      label: labels[index] ?? "",
+      min: num(/min="([^"]+)"/.exec(match[0])?.[1]),
+      max: num(/max="([^"]+)"/.exec(match[0])?.[1]),
+      step: num(/step="([^"]+)"/.exec(match[0])?.[1]),
+    }));
+  }
+
+  /** The same shape read off the `<NumberField …>` props of a live consumer. */
+  function declaredByCard(source: string): Declared[] {
+    return [...source.matchAll(/<NumberField\b[\s\S]*?\/>/g)].map((match) => ({
+      label: /label="([^"]+)"/.exec(match[0])?.[1] ?? "",
+      min: num(/min=\{([0-9.]+)\}/.exec(match[0])?.[1]),
+      max: num(/max=\{([0-9.]+)\}/.exec(match[0])?.[1]),
+      step: num(/step=\{([0-9.]+)\}/.exec(match[0])?.[1]),
+    }));
+  }
+
+  /** Every inline `type="number"` under src/features, counted per file. */
+  function inlineInputsByFile(): Map<string, number> {
+    const found = new Map<string, number>();
+    const walk = (directory: string): void => {
+      readdirSync(directory, { withFileTypes: true }).forEach((entry) => {
+        const full = join(directory, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          return;
+        }
+        if (!entry.name.endsWith(".tsx")) return;
+        const hits = readFileSync(full, "utf8").match(/type="number"/g);
+        if (hits) {
+          found.set(relative(ROOT, full).split(sep).join("/"), hits.length);
+        }
+      });
+    };
+    walk(join(ROOT, "src", "features"));
+    return found;
+  }
+
+  it("freezes the deleted ascii markup with its defects on its own bytes", () => {
+    const slice = readFileSync(SLICE_PATH, "utf8");
+
+    expect(declaredBySlice(slice)).toEqual([
+      { label: "Size Width", min: 8, max: 240, step: undefined },
+      { label: "Size Height", min: 8, max: 240, step: undefined },
+      { label: "Scale X", min: 0.1, max: 3, step: 0.1 },
+      { label: "Scale Y", min: 0.1, max: 3, step: 0.1 },
+    ]);
+
+    // The nameless-label defect, pinned on the original bytes.
+    expect(slice).not.toContain("htmlFor");
+    expect(slice).not.toContain("id=");
+    // The fallback that made a field unclearable: two width/height sites and
+    // two scale sites, each with its own magic number.
+    expect(slice.match(/Number\(event\.target\.value\) \|\| 8/g)).toHaveLength(2);
+    expect(slice.match(/Number\(event\.target\.value\) \|\| 1/g)).toHaveLength(2);
+    // The third defect (bounds never enforced) is behavioural and is pinned in
+    // the browser spec, where a person can actually reach it.
+  });
+
+  it("keeps every attribute the deleted markup declared and drops the fallbacks", () => {
+    const card = readFileSync(ASCII_CARD, "utf8");
+    const slice = readFileSync(SLICE_PATH, "utf8");
+
+    expect(declaredByCard(card), "four fields, same labels and bounds").toEqual(
+      declaredBySlice(slice),
+    );
+
+    expect(card.match(/<NumberField\b/g)).toHaveLength(4);
+    expect(card, "the card owns no input markup any more").not.toContain(
+      'type="number"',
+    );
+    // The fallbacks are gone, so an empty field is no longer rewritten to a
+    // magic number. Asserted per magic number, not as one combined pattern.
+    expect(card).not.toMatch(/\|\| 8/);
+    expect(card).not.toMatch(/\|\| 1/);
+    expect(card, "the card imports the shared control").toContain(
+      'from "../../../shared/ui/NumberField.tsx"',
+    );
+  });
+
+  it("pins the residual inline census so a batch shrinks it deliberately", () => {
+    expect([...inlineInputsByFile()].sort()).toEqual([
+      ["src/features/advanced-cropper/components/CropSettingsCard.tsx", 1],
+      ["src/features/html-to-image/components/HtmlViewportControls.tsx", 2],
+      [
+        "src/features/image-to-emoji-mosaic/components/EmojiMatchControls.tsx",
+        2,
+      ],
+      ["src/features/svg-converter/components/SvgSettingsCard.tsx", 2],
+    ]);
+  });
+});
