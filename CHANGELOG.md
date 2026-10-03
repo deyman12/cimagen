@@ -86,6 +86,17 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The SVG converter's **Preserve aspect ratio** checkbox is now **Fit to Width/Height**. It never
+  controlled aspect ratio: the generated document carries no `preserveAspectRatio` attribute in
+  either state, so the browser applies its own default uniform fit and the artwork is never
+  stretched — measured by rendering the real files, where typing `5000` × `700` for an
+  840 × 566 source paints a 1040 × 700 image centred inside that box, and only a hand-written
+  `preserveAspectRatio="none"` produces a distortion. What the switch actually decides is which size
+  the document declares: on, the Width and Height you typed, each axis on its own; off, the source
+  image's own pixels, with both fields ignored. Every exported file from the same settings is
+  byte-for-byte what it was before — the rename changes what the interface promises, not what the
+  tool produces. Its tests now pin both halves: the declared box follows the switch in each
+  direction, and neither state may emit an aspect-ratio attribute.
 - The SVG converter's Width and Height boxes are the last inline numeric fields in the family to
   move onto the shared control. They are announced by their labels now, and they stay unbounded:
   the card never declared a range, so none was invented. The change a user can actually see is in
