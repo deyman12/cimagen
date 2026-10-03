@@ -86,6 +86,20 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- The SVG converter's Width and Height boxes are the last inline numeric fields in the family to
+  move onto the shared control. They are announced by their labels now, and they stay unbounded:
+  the card never declared a range, so none was invented. The change a user can actually see is in
+  the file. Clearing a box used to write a literal `0` into the size, which the converter refused
+  and answered with the source image's own dimensions — the exported SVG resized itself to the
+  picture while the box displayed a number nobody had typed. It now keeps the size you last chose,
+  and the tests read that back out of the generated document's own `width`/`height` attributes
+  rather than trusting the field. Typing `0` still behaves differently from clearing the box, and
+  both directions are pinned: a size that parses but describes no pixels falls back to the source,
+  a draft that does not parse never reaches the state at all. Unlike the four batches before it,
+  this one does move pixels — the pair picks up the border, text size and light-theme fill every
+  other input on the page already has — `14px` text on a borderless `#f1f3f5` fill became `16px`
+  text on a bordered `#ffffff` one, in a box 6 px taller. That was put to the owner as a question
+  before editing and answered "adopt the standard look" (`f458109`).
 - The advanced cropper's Output Width box is the fourth inline numeric field to move onto the
   shared control. It is now announced by its label and it enforces the `256`–`3000` range it
   always advertised (a typed `3500` used to reach the exporter). The change a user can actually
