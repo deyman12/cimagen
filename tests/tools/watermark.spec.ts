@@ -115,6 +115,30 @@ async function chooseFormat(
   await page.getByRole("button", { name: target, exact: true }).click();
 }
 
+/**
+ * The Batch/Export card, found by its own heading. Everything inside it is
+ * addressed in this scope, because the layer settings card carries a *different*
+ * control also named Scale on the same page.
+ */
+function batchCard(page: Page) {
+  return page.locator("p", { hasText: "Batch / Export" }).locator("..");
+}
+
+/**
+ * Open the export panel's Scale select and pick another entry — same shape as
+ * `chooseFormat`: while the menu is open the trigger still shows the previous
+ * value, so the target label matches exactly one button.
+ */
+async function chooseExportScale(
+  page: Page,
+  current: "1x" | "2x" | "4x",
+  target: "1x" | "2x" | "4x",
+): Promise<void> {
+  const card = batchCard(page);
+  await card.getByRole("button", { name: current, exact: true }).first().click();
+  await card.getByRole("button", { name: target, exact: true }).click();
+}
+
 async function deleteAllLayers(page: Page): Promise<void> {
   const list = page
     .locator("div.space-y-2.max-h-52")
@@ -541,6 +565,57 @@ test.describe("watermark tool", () => {
       );
       expect(pngDims(bytes), `${name} dims`).toEqual(expected[name]!);
     }
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  // PG-15 defect 2. The Scale select (1x/2x/4x) sits in the same card as both
+  // export buttons, but only the single-image path read it, so the ZIP came out
+  // at source size. The single-image half is pinned first because folding the
+  // two paths onto one scaling step is exactly the change that could silently
+  // drop it — before this batch neither path was covered at all.
+  test("the export Scale select resizes the single download", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+    await chooseExportScale(page, "1x", "2x");
+
+    expect(pngDims(await downloadExportPng(page))).toEqual({
+      width: 256,
+      height: 256,
+    });
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("the export Scale select resizes the batch ZIP", async ({ page }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, [FIXTURES.smallImage, FIXTURES.textImage]);
+    await waitForPreviewRendered(page);
+    await chooseExportScale(page, "1x", "2x");
+
+    const download = await expectDownload(
+      page,
+      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      { extension: "zip" },
+    );
+    const entries = await readZip((await download.path())!);
+    expect([...entries.keys()].sort()).toEqual([
+      "watermark_small-image.png",
+      "watermark_text-image.png",
+    ]);
+    expect(pngDims(entries.get("watermark_small-image.png")!)).toEqual({
+      width: 256,
+      height: 256,
+    });
+    expect(pngDims(entries.get("watermark_text-image.png")!)).toEqual({
+      width: 1680,
+      height: 1132,
+    });
 
     expect(realErrors(errors)).toEqual([]);
   });

@@ -14,6 +14,7 @@ import {
   drawCanvas,
   getTimestamp,
   nudgeRangeInput,
+  scaleCanvas,
 } from "../lib/editorLayerUtils.js";
 import { exportBatchWatermark } from "../lib/batchWatermark.js";
 import {
@@ -457,15 +458,8 @@ export default function useWatermarkEditor() {
     setIsExporting(true);
     try {
       const base = await exportWatermarkedCanvas(imageSrc, layers);
-      const scaled = document.createElement("canvas");
-      scaled.width = Math.round(base.width * scaleMultiplier);
-      scaled.height = Math.round(base.height * scaleMultiplier);
-      // NOTE (behavior freeze): a 2D context is always available for a real canvas.
-      const context = scaled.getContext("2d")!;
-      context.imageSmoothingEnabled = true;
-      context.drawImage(base, 0, 0, scaled.width, scaled.height);
       await downloadCanvas(
-        scaled,
+        scaleCanvas(base, scaleMultiplier),
         `${filePrefix}_${getTimestamp()}`,
         format,
         quality,
@@ -493,6 +487,7 @@ export default function useWatermarkEditor() {
           format,
           quality,
           prefix: filePrefix,
+          scale: scaleMultiplier,
         },
       );
       downloadBlob(blob, `${filePrefix}_${getTimestamp()}.zip`);

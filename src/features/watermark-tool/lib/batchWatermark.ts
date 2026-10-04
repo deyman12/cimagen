@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { exportCanvasToBlob } from "../../../shared/lib/exportImage.js";
+import { scaleCanvas } from "./editorLayerUtils.js";
 import { exportWatermarkedCanvas } from "./watermarkRenderer.js";
 import type {
   WatermarkBatchOptions,
@@ -15,15 +16,16 @@ export async function exportBatchWatermark(
   const zip = new JSZip();
 
   for (const file of files) {
-    // NOTE: batch options carry only format/quality/prefix; the renderer
-    // ignores unknown keys, matching the original pass-through behavior.
-    const canvas = await exportWatermarkedCanvas(
+    // NOTE: the renderer ignores the option keys it does not know, matching the
+    // original pass-through behavior. `scale` is *not* one it looks at — it
+    // sizes the exported artifact, so it is applied to the finished composite.
+    const composite = await exportWatermarkedCanvas(
       file,
       layers,
       options as WatermarkRenderOptions,
     );
     const blob = await exportCanvasToBlob(
-      canvas,
+      scaleCanvas(composite, options.scale || 1),
       options.format || "png",
       options.quality || 0.92,
     );

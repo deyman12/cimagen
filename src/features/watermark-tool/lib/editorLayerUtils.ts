@@ -18,6 +18,31 @@ export function drawCanvas(
   context.drawImage(source, 0, 0);
 }
 
+/**
+ * Return a canvas resized by `multiplier`, or the source itself when the
+ * multiplier changes nothing. Both export paths need this: they each carried
+ * their own copy of the resize, and the Scale select only ever reached one of
+ * them.
+ */
+export function scaleCanvas(
+  source: HTMLCanvasElement,
+  multiplier: number,
+): HTMLCanvasElement {
+  const width = Math.round(source.width * multiplier);
+  const height = Math.round(source.height * multiplier);
+  if (width === source.width && height === source.height) {
+    return source;
+  }
+  const scaled = document.createElement("canvas");
+  scaled.width = width;
+  scaled.height = height;
+  // NOTE (behavior freeze): a 2D context is always available for a real canvas.
+  const context = scaled.getContext("2d")!;
+  context.imageSmoothingEnabled = true;
+  context.drawImage(source, 0, 0, width, height);
+  return scaled;
+}
+
 function toHexChannel(value: number): string {
   return Math.max(0, Math.min(255, value)).toString(16).padStart(2, "0");
 }

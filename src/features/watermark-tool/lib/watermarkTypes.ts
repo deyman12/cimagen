@@ -106,6 +106,8 @@ export type WatermarkBatchOptions = {
   format?: ImageFormat;
   quality?: number;
   prefix?: string;
+  /** Export-size multiplier — the same value the single-image export applies. */
+  scale?: number;
 };
 
 /** A base image selected for editing/batch export. */

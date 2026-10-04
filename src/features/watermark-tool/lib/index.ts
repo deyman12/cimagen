@@ -11,6 +11,7 @@ export {
   getColorInputValue,
   getTimestamp,
   nudgeRangeInput,
+  scaleCanvas,
 } from "./editorLayerUtils.js";
 export {
   exportBatchWatermark,
