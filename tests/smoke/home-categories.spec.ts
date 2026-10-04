@@ -290,4 +290,33 @@ test.describe("home catalogue categories", () => {
     ).toBeGreaterThan(lastCategoryHit);
     expect(realErrors(errors)).toEqual([]);
   });
+
+  test("a category word inside a longer query still finds the tools whose text never says it", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
+
+    // The whole-query term cannot fire here: the query is two words, so the only
+    // thing that can put a tool in this list on category grounds is the per-token
+    // term. Measured both ways before it was written — with that term neutralised
+    // the set is EIGHT tools and the two that vanish are Face Blur and Image
+    // Upscaler, whose catalogue text contains neither "edit" nor "photo". They are
+    // in these results because they belong to Edit and for no other reason, which
+    // is the whole point of indexing the category.
+    await page.locator("#tool-search").fill("edit photo");
+    const header = searchPanel(page).getByText(/matching tools/);
+    await expect(header).toBeVisible();
+    await searchPanel(page)
+      .getByRole("button", { name: /show more/i })
+      .click();
+    const results = await resultOrder(page);
+    for (const href of toolsOf("Edit")) {
+      expect(
+        results.includes(href),
+        `${href} is reachable through its category in a two-word query`,
+      ).toBe(true);
+    }
+    expect(realErrors(errors)).toEqual([]);
+  });
 });
