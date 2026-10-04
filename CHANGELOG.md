@@ -184,6 +184,40 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **One word per action, one spelling per claim** (`docs/terminology.md`). The interface
+  vocabulary was inventoried before any word was declared canonical: an AST walk of 545
+  `src` files against the parent commit's tree — 1,728 visible nodes, 120 on a button, 185
+  on a labelled attribute — plus a targeted grep, because the walk's 60-character prose cap
+  hides 5 of the app's 10 rejection sites. Six collisions had real counts behind them: 13
+  hand-typed dropzone invitations, 8 hand-typed "which formats does this accept" lines
+  (7 spelling `WEBP`, every one welding the size cap into the string), **six different
+  sentences for "that is not an image" at ten sites — two of them enumerating different
+  format lists that both contradict the file picker** — four file-writing buttons labelled
+  `Export` next to twelve labelled `Download` for the same download call, three names for
+  the export area, `Add Images` beside `Add images`, and four `…` characters against 43
+  `...`. Each family now has one owner in `src/shared/lib/fileValidation.ts`, and the
+  advertised format list is derived from the allow-list instead of typed beside it. Two
+  joins are kept deliberately: `PNG, JPG, or WebP` where the user must choose,
+  `PNG, JPG, WebP supported` where the app states what works — all eight original sites
+  wrote the second as a comma list. Differences that are *not* drift are written down with
+  their reasons: `Exporting...` names the operation while the button names the action,
+  `Delete` destroys a stored record while `Remove` takes one off the screen, meme's and
+  background-remover's qualified rejections name a different object on the same page, and
+  the ICO chips keep `×` where prose-sized readouts use ` x `. Nothing was renamed globally,
+  and **no format promise was widened**: the picker offers seven types while the copy
+  advertises three at ten sites, six at one and seven at another, and proving that a GIF,
+  BMP or SVG renders needs per-format uploads at the browser surface, which this repo has
+  never done. Recorded as an open item instead of quietly corrected. Enforcement is
+  `tests/unit/terminology-single-source.test.ts` (13 arms), with two joins the battery had
+  to earn: a comment reciting the forbidden words keeps the suite green, and so does
+  `style={{ width: "Download" }}` inside a real button — the first draft of the census read
+  a CSS value as a size label, which is exactly how a wording gate goes quiet. Nineteen
+  mutation arms: fourteen kills, four green controls, and two arms that came back green
+  because the spec they were run against never looks at that string (`tests/tools/watermark.spec.ts`
+  asserts labels, the announcement lives in `a11y-floor.spec.ts`, and the "for the layer."
+  sentence has no browser assertion anywhere). Gates: typecheck 0 ×2, lint 0 errors / 81
+  warnings held, unit 389, browser 233/233, one chunk unchanged and −578 bytes shipped.
+
 - The SVG converter's **Preserve aspect ratio** checkbox is now **Fit to Width/Height**. It never
   controlled aspect ratio: the generated document carries no `preserveAspectRatio` attribute in
   either state, so the browser applies its own default uniform fit and the artwork is never
