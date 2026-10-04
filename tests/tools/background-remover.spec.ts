@@ -1,13 +1,87 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 import { FIXTURES } from "../helpers/app";
 
-// Background removal runs MediaPipe (model from CDN on first use) inside a
-// typed worker client; PNG export must produce a real image. The page gains
-// a SECOND file input once "image" background mode is selected — which is
-// exactly why uploads go through the visible trigger, never an input index.
+// Background removal runs a pipeline in `removalPipeline.ts`: the segmentation
+// model produces a mask, that mask is resized to the output canvas and blurred
+// by `feather / 4`, then composited. The default tier is `fast`
+// (quickmatte-worker, `runtime: "worker-js"`, no model download); the DeepLab
+// tiers load MediaPipe. The page gains a SECOND file input once "image"
+// background mode is selected — which is exactly why uploads go through the
+// visible trigger, never an input index.
+
+type AlphaStats = {
+  w: number;
+  h: number;
+  pixels: number;
+  opaque: number;
+  transparent: number;
+  partial: number;
+  keptFrac: number;
+};
+
+type StatsSource =
+  | { kind: "canvas"; index: number }
+  | { kind: "image"; b64: string; mime: string };
+
+/**
+ * Alpha census of a page canvas or of encoded image bytes, decoded in the page.
+ * `keptFrac` is the share of pixels that retain *any* alpha — the count that is
+ * independent of canvas size, which is what the preview and the export have to
+ * agree on. The `partial` band (0 < alpha < 255) is the softness term.
+ */
+async function alphaStats(page: Page, source: StatsSource): Promise<AlphaStats> {
+  return page.evaluate(async (src) => {
+    let canvas: HTMLCanvasElement | OffscreenCanvas;
+    if (src.kind === "canvas") {
+      const element = document.querySelectorAll("canvas")[src.index];
+      if (!element) throw new Error("no canvas at index " + src.index);
+      canvas = element;
+    } else {
+      const bin = atob(src.b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) {
+        bytes[i] = bin.charCodeAt(i) & 0xff;
+      }
+      const bitmap = await createImageBitmap(
+        new Blob([bytes], { type: src.mime }),
+      );
+      const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
+      surface.getContext("2d")!.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      canvas = surface;
+    }
+
+    const context = canvas.getContext("2d", {
+      willReadFrequently: true,
+    }) as unknown as CanvasRenderingContext2D | null;
+    if (!context) throw new Error("no 2d context");
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    let opaque = 0;
+    let transparent = 0;
+    let partial = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      const a = data[i] ?? 0;
+      if (a === 255) opaque += 1;
+      else if (a === 0) transparent += 1;
+      else partial += 1;
+    }
+    const pixels = canvas.width * canvas.height;
+    return {
+      w: canvas.width,
+      h: canvas.height,
+      pixels,
+      opaque,
+      transparent,
+      partial,
+      keptFrac: (pixels - transparent) / pixels,
+    };
+  }, source);
+}
 
 test.describe("background remover", () => {
   test("upload -> worker result -> PNG export", async ({ page }) => {
@@ -23,4 +97,121 @@ test.describe("background remover", () => {
     await expectDownload(page, () => exportPng.click(), { extension: "png" });
     expect(realErrors(errors)).toEqual([]);
   });
+
+  test("export keeps the source resolution and the preview's cutout", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/background-remover"));
+    await uploadImage(page, FIXTURES.sampleBefore);
+
+    const exportPng = page.getByRole("button", { name: "PNG", exact: true });
+    await expect(exportPng, "processing completes and export enables")
+      .toBeEnabled({ timeout: 120_000 });
+
+    // The Export buttons enable on `!hasImage` alone — an image being *chosen*
+    // is not the same moment the preview has composited. The result summary
+    // only renders once `result` exists, and `setResult()` runs after both
+    // canvases are drawn, so the advertised size is the honest anchor.
+    const previewRow = page.getByText("Preview", { exact: true });
+    await expect(
+      previewRow,
+      "the preview summary renders once the canvas is composited",
+    ).toBeAttached({ timeout: 120_000 });
+    const advertised = await previewRow
+      .locator("xpath=following-sibling::p[1]")
+      .innerText();
+    const [advertisedWidth, advertisedHeight] = advertised
+      .split(" x ")
+      .map((part) => Number(part.trim()));
+
+    // The preview draws two canvases: the untouched source and the composited
+    // result. The result is the one with the transparency band, so the pick is
+    // by measurement rather than by DOM order, and its size must be the size
+    // the panel advertises — otherwise this test would be reading a blank
+    // canvas and every number below would be vacuous.
+    const canvasCount = await page.locator("canvas").count();
+    expect(canvasCount, "the preview renders a before and an after canvas")
+      .toBe(2);
+    const measured = await Promise.all(
+      Array.from({ length: canvasCount }, (_, index) =>
+        alphaStats(page, { kind: "canvas", index }),
+      ),
+    );
+    const preview = measured.reduce((best, entry) =>
+      entry.partial > best.partial ? entry : best,
+    );
+    expect(
+      [preview.w, preview.h],
+      `the measured canvas is the advertised ${advertised}`,
+    ).toEqual([advertisedWidth, advertisedHeight]);
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 120_000 }),
+      exportPng.click(),
+    ]);
+    const pngPath = await download.path();
+    expect(pngPath, "download persisted to disk").not.toBeNull();
+    const exported = await alphaStats(page, {
+      kind: "image",
+      b64: fs.readFileSync(pngPath!).toString("base64"),
+      mime: "image/png",
+    });
+
+    // Inert control: the same reader on the uploaded source. A JPEG has no
+    // alpha channel, so `keptFrac === 1` is what proves the counts below are
+    // measurements of the mask rather than of an always-empty channel.
+    const source = await alphaStats(page, {
+      kind: "image",
+      b64: fs.readFileSync(FIXTURES.sampleBefore).toString("base64"),
+      mime: "image/jpeg",
+    });
+    expect(source.keptFrac, "the fixture itself is fully opaque").toBe(1);
+
+    // Export must stay at the source resolution: the preview's 960 cap belongs
+    // to `useBackgroundRemover.ts` only, never to `useBackgroundRemovalExport`.
+    expect(
+      [exported.w, exported.h],
+      "export is the source size, not a downscaled preview",
+    ).toEqual([source.w, source.h]);
+    expect(Math.max(preview.w, preview.h), "preview stays capped")
+      .toBeLessThanOrEqual(960);
+    expect(Math.max(exported.w, exported.h), "export exceeds the preview cap")
+      .toBeGreaterThan(960);
+
+    expect(exported.transparent, "export carries real transparency")
+      .toBeGreaterThan(0);
+    expect(exported.opaque, "export keeps the subject opaque").toBeGreaterThan(0);
+    expect(exported.partial, "the mask edge is anti-aliased").toBeGreaterThan(0);
+
+    // Preview and export composite the same mask at different canvas sizes;
+    // the retained-pixel fraction is the resolution-independent part. Measured
+    // on this fixture: 0.8420 preview vs 0.8372 export — 0.01 leaves headroom
+    // without admitting a mask swap (that moves the gap by ~0.16).
+    expect(
+      Math.abs(preview.keptFrac - exported.keptFrac),
+      `preview and export agree on retained pixels (preview ${preview.keptFrac.toFixed(4)}, export ${exported.keptFrac.toFixed(4)})`,
+    ).toBeLessThan(0.01);
+    expect(
+      exported.keptFrac,
+      "the mask actually removed background",
+    ).toBeLessThan(source.keptFrac - 0.05);
+
+    // The partially-transparent band is the softness term, and it is the finer
+    // net: the mask is blurred at *output* resolution by a pixel radius, so a
+    // feather change in one path only moves this ratio, not the coverage.
+    // Measured: 1.1000 clean. Doubling the blur radius in the export path alone
+    // lands at 0.8388 (arm `M6`), which is what sets the 0.9 floor — the band
+    // itself only grew 1.31x, because the mask's resample shoulders dominate it.
+    const previewBand = preview.partial / preview.pixels;
+    const exportedBand = exported.partial / exported.pixels;
+    const softnessRatio = previewBand / exportedBand;
+    const softnessClaim = `edge softness preview/export = ${softnessRatio.toFixed(4)} (bands ${previewBand.toFixed(5)} vs ${exportedBand.toFixed(5)})`;
+    expect(softnessRatio, softnessClaim).toBeGreaterThanOrEqual(0.9);
+    expect(softnessRatio, softnessClaim).toBeLessThan(1.5);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
 });
+
