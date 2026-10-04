@@ -81,6 +81,13 @@ release boundary, because no release has been cut.
   an inline re-derivation of the export size — the shape the single export used to
   have, and the way the two outputs would quietly disagree again — is pinned to
   zero occurrences.
+- A test layer for what a browser cannot check (`tests/unit/app-icon-android-strings.test.ts`,
+  `47f7786`). An Android string resource is parsed twice — first by `aapt`, then by
+  XML — and a browser's `DOMParser` undoes only the second pass, so the artifact test
+  that round-trips `Bob\'s <Co> & \"X\"` through a real parse proves the XML layer and
+  nothing about the backslashes. The escaping table is where the `aapt` half lives, and
+  the browser assertion now states that split out loud instead of implying the whole
+  name was verified.
 
 ### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a
@@ -330,6 +337,23 @@ release boundary, because no release has been cut.
   byte-for-byte the file it was before this existed. The control had no test at
   all beforehand; it now has two that read the downloaded artifact's own PNG
   header, one for each path.
+- The app-icon tool's **App Name** now reaches the ZIP you download
+  (`appIconGenerator.ts` + `useAppIconGenerator.ts`, `47f7786`). The field has always
+  been there and had nowhere to go: the export was handed scale, background and the
+  Android file name, and the app name was not in that list — so it moved the phone
+  mockup and no file in the package. It now writes
+  `android/values/strings.xml`, the one place a launcher label lives, in a folder this
+  bundle already ships; iOS is deliberately untouched because an asset catalog has no
+  display-name slot. Two things come with giving a text field a destination. The value
+  is escaped for two parsers rather than one — `aapt` rejects a raw quote or backslash
+  and reads a leading `@` as a resource reference, and XML then owns `&`, `<` and `>` —
+  and **a blank name writes no file at all**, so an empty or spaces-only field still
+  produces exactly the package this tool shipped before rather than overwriting
+  someone's real app name with nothing. The field's initial value was the literal
+  `[App Name]`, which is a placeholder wearing a value's clothes: visible on the
+  mockup, and now that the name lands in a project it would have been compiled in as a
+  label. The hint moved to the `placeholder` attribute the rest of the product uses,
+  and the export summary shows `-` for "no label will be written".
 
 ### Performance
 
