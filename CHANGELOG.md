@@ -184,6 +184,31 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The phone screens are now measured, not assumed.** Every tool page is driven at
+  390×844 and 768×1024 against the built app, and what that census found was not a page
+  that scrolls sideways — it was **text and targets getting no room**. Three things
+  changed for a user. (1) **Small controls are gone**: every slider, every `Back` link,
+  the `Load sample` / `Reset` pair, the aspect-ratio checkbox's label and the watermark
+  layer's lock/delete icons now meet the 24×24 CSS px WCAG 2.5.8 minimum; the sliders
+  alone were **226** sub-24 targets owned by one shared control, so one class fixed all
+  69 of them. (2) **Your own filename is readable**: the terminal-style preview headers
+  and the PDF page queue dropped their control group to a second line on a phone, which
+  is the difference between **23 px** — about two characters — and the whole name.
+  (3) **Option descriptions are no longer cut mid-word**: the seven two-column grids that
+  carry prose collapse to one column below 640 px (**107 → 263 px** of description), while
+  the 49 that pair short labels or number fields deliberately stayed two-up. The watermark
+  layer row also gained an accessible name, after adding labels to its icon buttons turned
+  out to fold *into* the row's own name and make the row unfindable. What stayed as it
+  was: prose links inside a sentence (the standard's Inline exception), the 1×1 hidden file
+  inputs, the four canvas previews that scroll on purpose, and `CreatorSelect`'s
+  description line — the desktop rail gives it **145 px**, *worse* than a phone's 263, so
+  it is an open item and not a mobile fix. Evidence: `tests/tools/mobile-foundation.spec.ts`
+  (65 tests, instrument calibrated against injected breaks, every leg asserting it really
+  saw controls), a five-arm mutation battery — deleting the slider class alone takes down
+  **32 route legs** with **118** violations, and deleting one file's `Back` class takes down
+  exactly that route's two legs — and gates at typecheck 0, lint 0 errors / 81 warnings
+  held, unit **390**, browser **299/299**, with **0 chunks / +659 B** shipped.
+
 - **One word per action, one spelling per claim** (`docs/terminology.md`). The interface
   vocabulary was inventoried before any word was declared canonical: an AST walk of 545
   `src` files against the parent commit's tree — 1,728 visible nodes, 120 on a button, 185
