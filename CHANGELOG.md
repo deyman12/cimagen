@@ -109,6 +109,38 @@ release boundary, because no release has been cut.
 - The homepage hero ends in an explicit Explore action that hands over to a named
   catalogue section, with the tool grid's headings beneath it instead of beside
   the page title (`293e877`).
+- The homepage catalogue is grouped by category (`063d367`). `ToolDefinition` gained a
+  required `category` carrying one of the five approved labels
+  (`src/shared/types/toolTypes.ts:21`), all 29 entries assign one, and the page now
+  renders one named section per category in `TOOL_CATEGORY_ORDER`, with the card titles
+  a level below it (`src/app/HomePage.tsx:69`). The seeded shuffle still runs over the
+  flat array and the grouping is derived from its result, so a replayed order stays
+  inside its own category instead of being re-sorted by it. `ToolSearch` indexes the
+  category and scores a whole-query category word, which is what makes "stylize" answer
+  with exactly the seven tools of that group — no title, tag or description in the
+  catalogue contains the word — and what keeps the five Edit tools ahead of the one
+  Create tool whose description happens to say "edit" (`tests/smoke/home-categories.spec.ts`,
+  `tests/unit/tool-category-ledger.test.ts`).
+  A twelve-arm battery over the grouping, the taxonomy and the scoring — ten kills, one
+  equivalent survivor, one inert control — left three findings worth keeping.
+  (1) **Re-labelling a tool is invisible to the structural assertions and visible to the
+  search-order one**, and the reason is that the tool's own prose keeps saying what it
+  is: move Background Remover out of Edit and the group sections still agree with the
+  data (both re-read it), while `edit` immediately returns a sixth tool. The taxonomy
+  golden therefore lives in the ledger layer, where the expectation is written out
+  instead of derived. (2) **The category does not beat the vocabulary.** For "convert",
+  the two Stylize tools tagged `converter` outrank two real Convert tools (tag prefix
+  300 + description 150 against a bare category match at 380), which is recorded as the
+  ladder behaving as designed rather than bought back by inflating the weight — a tool
+  that calls itself a converter is a stronger statement than the bucket it is filed in.
+  (3) **A surviving arm is a question about the assertion, not only about the code.**
+  Neutralising the per-token category term went green, so the term was measured rather
+  than defended: the same eight queries dumped against the baseline and the mutant
+  changed *membership*, not just order — with the term gone, "edit photo" returns eight
+  tools instead of ten, and the two that disappear (Face Blur, Image Upscaler) are the
+  ones whose catalogue text says neither word. The term is doing real work; the specs
+  simply were not asking a two-word question. The seventh assertion asks it, and that
+  arm now kills.
 - One authored brand mark: the favicon is redrawn from the header glyph and every
   generated page inherits it from the built document, replacing three copies that
   had already drifted apart (`293e877`).
