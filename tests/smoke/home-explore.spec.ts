@@ -9,12 +9,15 @@ import { appUrl, realErrors, trackErrors } from "../helpers/app";
  *
  *  - the hero ends in ONE explicit action, a native `#catalogue` anchor;
  *  - that anchor actually moves the page (the hand-over is not decorative);
- *  - the catalogue is a landmark — one `h2` over the grid, cards below it — so
- *    the 29 titles are children of "All tools" instead of 29 siblings of the
- *    `h1` (measured: the shipped page had no heading between them at all);
+ *  - the catalogue is a landmark — one `h2` over the tool grid, cards below it —
+ *    so the 29 titles are children of "All tools" instead of 29 siblings of the
+ *    `h1` (measured: the shipped page had no heading between them at all). IN-02
+ *    added a level under that `h2`: one `h3` per category, card titles as `h4`;
+ *    the per-category grouping itself is pinned in `home-categories.spec.ts`.
  *  - the hero carries no tool links, so there is no second, drifting copy of
- *    the catalogue above the catalogue (and `home-order.spec.ts` keeps reading
- *    exactly one grid).
+ *    the catalogue above the catalogue (and `home-order.spec.ts` reads tool
+ *    links across the whole page, in DOM order, so a duplicated grid anywhere
+ *    outside the catalogue still shows up there).
  */
 
 const PHONE = { width: 390, height: 844 };
@@ -44,7 +47,10 @@ const CATALOGUE_ORDER = () => {
       h2: [...document.querySelectorAll("main h2")].map((h) =>
         (h.textContent ?? "").replace(/\s+/g, " ").trim(),
       ),
-      h3: document.querySelectorAll("main h3").length,
+      h3: [...document.querySelectorAll("main h3")].map((h) =>
+        (h.textContent ?? "").replace(/\s+/g, " ").trim(),
+      ),
+      h4: document.querySelectorAll("main h4").length,
     },
   };
 };
@@ -157,9 +163,22 @@ test.describe("home hero hands over to the catalogue (D3)", () => {
     await expect(
       page.getByRole("region", { name: /^All tools/ }),
     ).toHaveCount(1);
-    expect(order.headings.h3, "card titles are children of the section heading").toBe(
-      order.toolLinks,
-    );
+    // IN-02 put a level between the catalogue and the cards, so the titles the
+    // first version of this spec counted as h3 are h4 now. Both halves are the
+    // same claim it was making — that the 29 titles are DESCENDANTS of a heading
+    // structure rather than 29 siblings of the h1 — and each fails on its own:
+    // a card that lost its heading, a category heading rendered as h4, and a
+    // catalogue that dropped back to a flat grid are three different mutants.
+    expect(order.headings.h4, "every card title is an h4").toBe(order.toolLinks);
+    expect(
+      order.headings.h3.length,
+      "h3 is the category level, not the card level",
+    ).toBeLessThan(order.toolLinks);
+    for (const heading of order.headings.h3) {
+      expect(heading, "each category heading carries its own count").toMatch(
+        /\(\d+\)$/,
+      );
+    }
     expect(realErrors(errors)).toEqual([]);
   });
 

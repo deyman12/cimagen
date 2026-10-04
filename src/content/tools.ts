@@ -2,11 +2,14 @@ import type { ToolDefinition } from "../shared/types/toolTypes.js";
 
 const BASE = import.meta.env.BASE_URL;
 
-// The catalog keeps the 7-key ToolDefinition contract from toolTypes.ts
-// (id, title, description, thumbnail, href, icon, tags).
+// The catalog keeps the 8-key ToolDefinition contract from toolTypes.ts
+// (id, category, title, description, thumbnail, href, icon, tags). `category` is
+// one of the five labels in TOOL_CATEGORY_ORDER and is what groups the homepage
+// catalogue; the order of this array is the authored (unshuffled) display order.
 export const tools: ToolDefinition[] = [
   {
     id: "thumbnail",
+    category: "Create",
     title: "Thumbnail Generator",
     description:
       "Generate thumbnail images with centered text and colored backgrounds. Perfect for blog posts, social media, and content previews.",
@@ -17,6 +20,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "statistic-frame",
+    category: "Create",
     title: "Statistic Frame Generator",
     description:
       "Create statistic overlay frames on background images with customizable text. Great for sharing achievement milestones.",
@@ -34,6 +38,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "duotone",
+    category: "Stylize",
     title: "Duotone Generator",
     description:
       "Convert images into a Pink x Green duotone effect. Choose from multiple filter modes including Classic, Reverse, and combined variants.",
@@ -44,6 +49,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "metadata",
+    category: "Read",
     title: "Metadata Viewer",
     description:
       "Extract and view EXIF metadata from images. Check GPS location, camera info, and download cleaned images without metadata.",
@@ -54,6 +60,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "blackpink",
+    category: "Create",
     title: "Blackpink Text",
     description:
       "Create pink text on black background with border effect. Perfect for stylish text graphics and social media posts.",
@@ -64,6 +71,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "wasted",
+    category: "Create",
     title: "Wasted Generator",
     description:
       "Add GTA-style 'wasted' overlay to your images. Converts to grayscale and adds the iconic red text effect.",
@@ -74,6 +82,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "phlogo",
+    category: "Create",
     title: "P*or*n Hub Logo",
     description:
       "Create custom logo with white text, orange box, and rounded image. Parody generator for memes and jokes.",
@@ -84,6 +93,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "bluearchive-logo",
+    category: "Create",
     title: "BlueArchive Logo Generator",
     description:
       "Generate the Blue Archive style wordmark locally with editable left and right text, transparent mode, and adjustable halo and cross positioning.",
@@ -94,6 +104,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "paperwriter",
+    category: "Create",
     title: "Paper Writer",
     description:
       "Convert text to handwritten-style paper pages. Automatically splits long text into multiple lined paper sheets.",
@@ -104,6 +115,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "pokemoncard",
+    category: "Create",
     title: "Pokemon Card",
     description:
       "Create custom Pokemon-style trading cards. Choose from 4 templates with smart image cropping and text layout.",
@@ -114,6 +126,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "ico-converter",
+    category: "Convert",
     title: "Image to ICO",
     description:
       "Convert images to .ico format with multiple sizes. Perfect for creating favicons with automatic square cropping.",
@@ -124,6 +137,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "pdf-converter",
+    category: "Convert",
     title: "Image to PDF",
     description:
       "Convert multiple images to a single PDF document. Drag to reorder, rotate pages, and customize layout settings.",
@@ -134,6 +148,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "svg-converter",
+    category: "Convert",
     title: "Image to SVG",
     description:
       "Convert raster images to vector SVG format. Choose between Logo mode (clean) or Photo mode (posterized).",
@@ -144,6 +159,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "lowres-generator",
+    category: "Stylize",
     title: "Low-Res Generator",
     description:
       "Simulate realistic low-quality degraded images with JPEG artifacts, blur, and color reduction. Compare before/after.",
@@ -161,6 +177,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "ocr-reader",
+    category: "Read",
     title: "Image OCR Reader",
     description:
       "Extract text from images using optical character recognition. Supports English and Indonesian with preprocessing.",
@@ -171,6 +188,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "app-icon-generator",
+    category: "Convert",
     title: "App Icon Generator",
     description:
       "Generate Android and iOS app icons with proper directory structure. Includes adaptive icons, round icons, and all required sizes.",
@@ -188,6 +206,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-ascii",
+    category: "Stylize",
     title: "Image to ASCII",
     description:
       "Convert uploaded images into ASCII art with live preview, brightness and contrast controls, custom charsets, and TXT or image export.",
@@ -198,6 +217,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-pixel",
+    category: "Stylize",
     title: "Image to Pixel",
     description:
       "Turn photos into pixel art with palette presets, dithering, outlines, grid overlay, nearest-neighbor scaling, and PNG or SVG export.",
@@ -208,6 +228,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "color-palette-extractor",
+    category: "Read",
     title: "Color Palette Extractor",
     description:
       "Extract dominant colors from images, inspect HEX/RGB/HSL metadata, and export clean palette lists or JSON from a worker-backed pipeline.",
@@ -225,6 +246,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-emoji-mosaic",
+    category: "Stylize",
     title: "Image to Emoji Mosaic",
     description:
       "Convert images into emoji mosaics with preset libraries, custom emoji sets, grid controls, text export, and rendered image downloads.",
@@ -235,6 +257,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-line-art",
+    category: "Stylize",
     title: "Image to Line Art",
     description:
       "Extract clean edges, sketch-like contours, or stencil-style line art with live threshold tuning, cleanup controls, and high-resolution export.",
@@ -245,6 +268,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-ansi-art",
+    category: "Stylize",
     title: "Image to ANSI Art",
     description:
       "Render images into terminal-ready ANSI blocks with truecolor, 256-color, grayscale, or monochrome modes plus copyable console output.",
@@ -262,6 +286,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-upscaler",
+    category: "Edit",
     title: "Image Upscaler",
     description:
       "Upscale images offline with classic interpolation or an enhanced detail recovery mode while keeping preview rendering lightweight.",
@@ -272,6 +297,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "html-to-image",
+    category: "Convert",
     title: "HTML to Image",
     description:
       "Render pasted HTML or same-origin pages into exportable screenshots with viewport presets, device framing, padding, and shadow.",
@@ -282,6 +308,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "face-blur",
+    category: "Edit",
     title: "Face Blur Tool",
     description:
       "Detect faces offline, click which regions stay blurred, and export image-safe results with blur, pixelate, or mosaic masking.",
@@ -299,6 +326,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "advanced-cropper",
+    category: "Edit",
     title: "Advanced Cropper",
     description:
       "Crop with aspect templates, shaped masks, zoom, rotation, drag repositioning, and export-ready background options.",
@@ -309,6 +337,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "meme-generator",
+    category: "Create",
     title: "Meme Generator",
     description:
       "Choose a classic meme template, add draggable text or sticker layers, auto-fit captions, and export your finished meme offline.",
@@ -319,6 +348,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "watermark-tool",
+    category: "Edit",
     title: "Watermark Tool",
     description:
       "Apply text, image, tiled, and template watermarks with drag controls, layer editing, and batch ZIP export in a wider editor layout.",
@@ -336,6 +366,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "background-remover",
+    category: "Edit",
     title: "Background Remover",
     description:
       "Remove image backgrounds offline with a worker-based segmentation pipeline, then export transparent or replaced-background versions.",

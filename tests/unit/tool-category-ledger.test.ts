@@ -1,0 +1,117 @@
+// IN-02 (PG-11, HD-04): the category model in the data.
+//
+// The measured starting point: `ToolDefinition` had seven keys and no category,
+// so the catalogue was 29 flat cards and the only grouping signal a reader had
+// was the tag list. The labels themselves are the owner's (HD-04: Create /
+// Convert / Edit / Read / Stylize), which is why they are pinned here as *data*
+// rather than derived from anything: this ledger is the record of which tool the
+// taxonomy puts where, and the failure a future tool hits if it is added without
+// a decision.
+//
+// What this layer can prove and what it cannot. It can prove the field exists,
+// is one of the five labels for every entry, covers every label, and was added
+// without disturbing the array order (the authored order is what the shuffle
+// replays, so an accidental reorder here would silently change the homepage). It
+// cannot prove the page RENDERS one section per category in
+// `TOOL_CATEGORY_ORDER`, or that a category word ranks its own tools — those are
+// DOM-order and score-order claims, so they live in tests/smoke/home-categories.spec.ts.
+import { describe, expect, it } from "vitest";
+
+import { tools } from "../../src/content/tools.js";
+import {
+  TOOL_CATEGORY_ORDER,
+  type ToolCategory,
+} from "../../src/shared/types/toolTypes.js";
+
+/** id -> category, as assigned under HD-04. Array order is the authored order. */
+const TAXONOMY: [string, ToolCategory][] = [
+  ["thumbnail", "Create"],
+  ["statistic-frame", "Create"],
+  ["duotone", "Stylize"],
+  ["metadata", "Read"],
+  ["blackpink", "Create"],
+  ["wasted", "Create"],
+  ["phlogo", "Create"],
+  ["bluearchive-logo", "Create"],
+  ["paperwriter", "Create"],
+  ["pokemoncard", "Create"],
+  ["ico-converter", "Convert"],
+  ["pdf-converter", "Convert"],
+  ["svg-converter", "Convert"],
+  ["lowres-generator", "Stylize"],
+  ["ocr-reader", "Read"],
+  ["app-icon-generator", "Convert"],
+  ["image-to-ascii", "Stylize"],
+  ["image-to-pixel", "Stylize"],
+  ["color-palette-extractor", "Read"],
+  ["image-to-emoji-mosaic", "Stylize"],
+  ["image-to-line-art", "Stylize"],
+  ["image-to-ansi-art", "Stylize"],
+  ["image-upscaler", "Edit"],
+  ["html-to-image", "Convert"],
+  ["face-blur", "Edit"],
+  ["advanced-cropper", "Edit"],
+  ["meme-generator", "Create"],
+  ["watermark-tool", "Edit"],
+  ["background-remover", "Edit"],
+];
+
+const authoredIds = TAXONOMY.map(([id]) => id);
+
+describe("tool category ledger", () => {
+  it("keeps every catalogue entry, in the authored order", () => {
+    expect(tools).toHaveLength(TAXONOMY.length);
+    expect(
+      tools.map((tool) => tool.id),
+      "adding `category` must not have reordered the array",
+    ).toEqual(authoredIds);
+  });
+
+  it("assigns each tool exactly the HD-04 category", () => {
+    const actual = tools.map((tool) => [tool.id, tool.category] as const);
+    expect(actual).toEqual(TAXONOMY);
+  });
+
+  it("uses no label outside the declared order, and leaves no label empty", () => {
+    const used = new Set(tools.map((tool) => tool.category));
+    expect([...used].sort()).toEqual([...TOOL_CATEGORY_ORDER].sort());
+    // The grouping drops an empty category, so a label nobody uses is a
+    // taxonomy decision that was never carried out, not a render bug.
+    for (const category of TOOL_CATEGORY_ORDER) {
+      expect(
+        tools.filter((tool) => tool.category === category).length,
+        `${category} has tools`,
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps the group sizes the taxonomy was approved with", () => {
+    const counts = TOOL_CATEGORY_ORDER.map(
+      (category) =>
+        [category, tools.filter((tool) => tool.category === category).length] as const,
+    );
+    expect(Object.fromEntries(counts)).toEqual({
+      Create: 9,
+      Convert: 5,
+      Edit: 5,
+      Read: 3,
+      Stylize: 7,
+    });
+  });
+
+  it("derives each group in authored order, not by re-sorting", () => {
+    // The page filters the incoming (possibly shuffled) array per category, so
+    // the data-side half of that promise is that a category's tools are a
+    // subsequence of the authored array. Sorting here would make the homepage
+    // order independent of the shuffle and the two would quietly disagree.
+    for (const category of TOOL_CATEGORY_ORDER) {
+      const inCatalogue = tools
+        .filter((tool) => tool.category === category)
+        .map((tool) => tool.id);
+      expect(
+        authoredIds.filter((id) => inCatalogue.includes(id)),
+        `${category} follows the array`,
+      ).toEqual(inCatalogue);
+    }
+  });
+});

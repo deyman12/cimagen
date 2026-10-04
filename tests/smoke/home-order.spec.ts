@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { TOOL_CATEGORY_ORDER } from "../../src/shared/types/toolTypes";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 
 /**
@@ -10,6 +11,13 @@ import { appUrl, realErrors, trackErrors } from "../helpers/app";
  * the opt-out toggle reset to ON as soon as the page remounted. Contract now:
  * the order changes only on explicit user action, and the toggle state (and
  * the shuffled order itself) survives reloads and navigation.
+ *
+ * IN-02 re-shapes what the unshuffled order looks like on the page: the shuffle
+ * runs over the flat array and the sections are derived from that result, so the
+ * off state is the authored order *within* each category, with the categories in
+ * `TOOL_CATEGORY_ORDER`. `grouped` below is that sequence, built from the same
+ * two sources the page uses (array order and the declared group order), so this
+ * still reads the DOM rather than a description of it.
  *
  * The authored (unshuffled) order is the `href` sequence in the catalogue
  * source: tools.ts uses Vite's `import.meta.env.BASE_URL` and cannot be
@@ -21,8 +29,18 @@ const toolsSource = fs.readFileSync(
   path.join(here, "..", "..", "src", "content", "tools.ts"),
   "utf8",
 );
-const authored = [...toolsSource.matchAll(/href:\s*"([^"]+)"/g)].map(
-  (match) => match[1]!,
+
+/** `category` precedes `href` in every entry, so one scan keeps them paired. */
+const entries = [...toolsSource.matchAll(/category:\s*"([^"]+)",[\s\S]*?href:\s*"([^"]+)"/g)].map(
+  (match) => ({ category: match[1]!, href: match[2]! }),
+);
+
+const authored = entries.map((entry) => entry.href);
+
+const grouped = TOOL_CATEGORY_ORDER.flatMap((category) =>
+  entries
+    .filter((entry) => entry.category === category)
+    .map((entry) => entry.href),
 );
 
 async function collectToolOrder(
@@ -64,13 +82,24 @@ async function toggleState(page: import("@playwright/test").Page) {
 }
 
 test.describe("home grid order", () => {
+  test.beforeEach(() => {
+    // Both orderings this spec asserts against are derived from the source text,
+    // so a parse that silently returns few entries would make every claim below
+    // pass on a stub. And if grouping were a no-op, "off shows grouped order"
+    // would be the same assertion as "off shows authored order".
+    expect(entries.length, "catalogue source parsed").toBeGreaterThan(20);
+    expect(grouped).toHaveLength(authored.length);
+    expect(grouped, "the grouped order differs from the array order").not.toEqual(
+      authored,
+    );
+  });
+
   test("default order is shuffled and stable across reloads", async ({ page }) => {
-    expect(authored.length, "catalogue source parsed").toBeGreaterThan(20);
     const errors = trackErrors(page);
 
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
     const first = await readGrid(page);
-    expect(first, "fresh visit shows a shuffled order").not.toEqual(authored);
+    expect(first, "fresh visit shows a shuffled order").not.toEqual(grouped);
 
     await page.reload({ waitUntil: "domcontentloaded" });
     expect(await readGrid(page), "reload replays the same order").toEqual(first);
@@ -85,12 +114,17 @@ test.describe("home grid order", () => {
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
     await readGrid(page);
     await page.getByRole("button", { name: /shuffle/i }).click();
-    expect(await readGrid(page), "off shows the authored order").toEqual(authored);
+    expect(await readGrid(page), "off shows the grouped authored order").toEqual(
+      grouped,
+    );
 
     await page.locator('a[href="/cimagen/face-blur"]').first().click();
     await expect(page).toHaveURL(/face-blur/);
     await page.goBack();
-    expect(await readGrid(page), "off is still off after the remount").toEqual(authored);
+    expect(
+      await readGrid(page),
+      "off is still off after the remount",
+    ).toEqual(grouped);
     expect(await toggleState(page)).toEqual({ ariaPressed: "false", isOn: false });
 
     expect(realErrors(errors)).toEqual([]);
@@ -107,7 +141,7 @@ test.describe("home grid order", () => {
     await toggle.click();
     const afterOn = await readGrid(page);
     expect(afterOn, "re-enabling is an explicit reshuffle").not.toEqual(beforeOff);
-    expect(afterOn, "enabled state is shuffled").not.toEqual(authored);
+    expect(afterOn, "enabled state is shuffled").not.toEqual(grouped);
 
     await page.reload({ waitUntil: "domcontentloaded" });
     expect(await readGrid(page), "the new order persists across reloads").toEqual(afterOn);
@@ -116,3 +150,4 @@ test.describe("home grid order", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 });
+

@@ -27,6 +27,10 @@ import SEO from "../shared/ui/SEO.tsx";
 import ToolSearch from "../shared/ui/ToolSearch.tsx";
 import tools from "../content/tools.js";
 import {
+  TOOL_CATEGORY_ORDER,
+  type ToolDefinition,
+} from "../shared/types/toolTypes.js";
+import {
   makeSeed,
   readShufflePreference,
   shuffleWithSeed,
@@ -53,6 +57,96 @@ const ICONS: Record<string, LucideIcon> = {
 
 /** Grid state: an explicit opt-out, or an order the seed replays. */
 type ShuffleState = { enabled: boolean; seed: number };
+
+/**
+ * IN-02 (HD-04): the approved taxonomy IS the information architecture, so the
+ * catalogue renders as one section per category. Group order comes from
+ * `TOOL_CATEGORY_ORDER`, never from the array order, and a category with no
+ * tools renders no section — an empty heading is clutter. Within a category the
+ * incoming order is preserved, which is what keeps both the authored order and
+ * a seeded shuffle deterministic.
+ */
+function groupByCategory(ordered: ToolDefinition[]) {
+  return TOOL_CATEGORY_ORDER.map((category) => ({
+    category,
+    items: ordered.filter((tool) => tool.category === category),
+  })).filter((group) => group.items.length > 0);
+}
+
+function ToolCard({ tool }: { tool: ToolDefinition }) {
+  const Icon = ICONS[tool.icon] || Image;
+
+  return (
+    <Link
+      to={tool.href}
+      className="group block rounded-xl border overflow-hidden transition-all duration-200 no-underline"
+      style={{
+        backgroundColor: "var(--card-bg)",
+        borderColor: "var(--border-color)",
+        boxShadow: "var(--card-shadow)",
+      }}
+      onMouseEnter={(event) => {
+        event.currentTarget.style.boxShadow =
+          "0 0 0 1px rgba(76, 110, 245, 0.18), var(--card-shadow-hover)";
+        event.currentTarget.style.borderColor = "var(--color-primary-500)";
+      }}
+      onMouseLeave={(event) => {
+        event.currentTarget.style.boxShadow = "var(--card-shadow)";
+        event.currentTarget.style.borderColor = "var(--border-color)";
+      }}
+    >
+      <LazyImage
+        src={tool.thumbnail}
+        alt={tool.title}
+        className="relative w-full overflow-hidden"
+        style={{ aspectRatio: "16/9" }}
+      />
+
+      <div className="p-5">
+        <div className="flex items-start gap-3 mb-3">
+          <div
+            className="w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0"
+            style={{
+              backgroundColor: "rgba(76, 110, 245, 0.08)",
+              borderColor: "rgba(76, 110, 245, 0.18)",
+              color: "var(--color-primary-700)",
+            }}
+          >
+            <Icon size={20} />
+          </div>
+
+          <h4
+            className="text-lg font-semibold m-0 leading-6"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {tool.title}
+          </h4>
+        </div>
+
+        <p
+          className="text-sm mb-4 leading-relaxed"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          {tool.description}
+        </p>
+
+        <div className="flex items-center justify-between gap-3">
+          <span
+            className="text-sm font-medium"
+            style={{ color: "var(--color-primary-700)" }}
+          >
+            Open tool
+          </span>
+          <ArrowRight
+            size={16}
+            className="transition-transform duration-200 group-hover:translate-x-0.5"
+            style={{ color: "var(--color-primary-700)" }}
+          />
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export default function Home() {
   const [shuffle, setShuffle] = useState<ShuffleState>(() => {
@@ -228,83 +322,33 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayedTools.map((tool) => {
-              const Icon = ICONS[tool.icon] || Image;
-
-              return (
-                <Link
-                  key={tool.id}
-                  to={tool.href}
-                  className="group block rounded-xl border overflow-hidden transition-all duration-200 no-underline"
-                  style={{
-                    backgroundColor: "var(--card-bg)",
-                    borderColor: "var(--border-color)",
-                    boxShadow: "var(--card-shadow)",
-                  }}
-                  onMouseEnter={(event) => {
-                    event.currentTarget.style.boxShadow =
-                      "0 0 0 1px rgba(76, 110, 245, 0.18), var(--card-shadow-hover)";
-                    event.currentTarget.style.borderColor =
-                      "var(--color-primary-500)";
-                  }}
-                  onMouseLeave={(event) => {
-                    event.currentTarget.style.boxShadow = "var(--card-shadow)";
-                    event.currentTarget.style.borderColor = "var(--border-color)";
-                  }}
+          <div className="space-y-10">
+            {groupByCategory(displayedTools).map((group) => (
+              <section
+                key={group.category}
+                aria-labelledby={`catalogue-${group.category.toLowerCase()}`}
+              >
+                <h3
+                  id={`catalogue-${group.category.toLowerCase()}`}
+                  className="text-lg font-semibold m-0 mb-4"
+                  style={{ color: "var(--text-primary)" }}
                 >
-                  <LazyImage
-                    src={tool.thumbnail}
-                    alt={tool.title}
-                    className="relative w-full overflow-hidden"
-                    style={{ aspectRatio: "16/9" }}
-                  />
+                  {group.category}{" "}
+                  <span
+                    className="text-sm font-normal"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    ({group.items.length})
+                  </span>
+                </h3>
 
-                  <div className="p-5">
-                    <div className="flex items-start gap-3 mb-3">
-                      <div
-                        className="w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0"
-                        style={{
-                          backgroundColor: "rgba(76, 110, 245, 0.08)",
-                          borderColor: "rgba(76, 110, 245, 0.18)",
-                          color: "var(--color-primary-700)",
-                        }}
-                      >
-                        <Icon size={20} />
-                      </div>
-
-                      <h3
-                        className="text-lg font-semibold m-0 leading-6"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {tool.title}
-                      </h3>
-                    </div>
-
-                    <p
-                      className="text-sm mb-4 leading-relaxed"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {tool.description}
-                    </p>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span
-                        className="text-sm font-medium"
-                        style={{ color: "var(--color-primary-700)" }}
-                      >
-                        Open tool
-                      </span>
-                      <ArrowRight
-                        size={16}
-                        className="transition-transform duration-200 group-hover:translate-x-0.5"
-                        style={{ color: "var(--color-primary-700)" }}
-                      />
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {group.items.map((tool) => (
+                    <ToolCard key={tool.id} tool={tool} />
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
 
           <p

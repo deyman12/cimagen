@@ -14,6 +14,7 @@ type IndexedTool = ToolDefinition & {
   searchTitle: string;
   searchDescription: string;
   searchTags: string[];
+  searchCategory: string;
 };
 
 /** Indexed tool after scoring (results map). */
@@ -50,6 +51,7 @@ function getSearchScore(tool: IndexedTool, query: string): number {
   const title = tool.searchTitle;
   const description = tool.searchDescription;
   const tags = tool.searchTags;
+  const category = tool.searchCategory;
   const tokens = query.split(" ").filter(Boolean);
   let score = 0;
 
@@ -75,6 +77,15 @@ function getSearchScore(tool: IndexedTool, query: string): number {
     }
   });
 
+  // The category is a curated label, so a whole-query match outranks the word
+  // merely occurring in prose, but not an exact tag ("edit" is a looser intent
+  // than "crop"). startsWith keeps "conver" ranking converters above prose hits.
+  if (category === query) {
+    score += 380;
+  } else if (category.startsWith(query)) {
+    score += 260;
+  }
+
   if (description.includes(query)) {
     score += 150;
   }
@@ -90,6 +101,10 @@ function getSearchScore(tool: IndexedTool, query: string): number {
 
     if (tags.some((tag) => tag.includes(token))) {
       score += 90;
+    }
+
+    if (category.includes(token)) {
+      score += 60;
     }
 
     if (description.includes(token)) {
@@ -176,6 +191,7 @@ export default function ToolSearch({ tools }: { tools: ToolDefinition[] }) {
         searchTitle: normalizeText(tool.title),
         searchDescription: normalizeText(tool.description),
         searchTags: (tool.tags || []).map(normalizeText),
+        searchCategory: normalizeText(tool.category),
       })),
     [tools],
   );
