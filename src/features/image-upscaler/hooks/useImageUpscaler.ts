@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_UPSCALER_SETTINGS,
   drawCanvasSurface,
@@ -6,9 +6,11 @@ import {
   PREVIEW_MAX_DIMENSIONS,
   resizeCanvas,
   upscaleImage,
+  upscaleProgressState,
   UPSCALE_EXPORT_FORMATS,
 } from "../lib/index.js";
 import type { UpscaledResult, UpscalerSettings } from "../lib/index.js";
+import { announce } from "../../../shared/lib/liveAnnouncer.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useUpscalerExport from "./useUpscalerExport.js";
 import useUpscalerLoading from "./useUpscalerLoading.js";
@@ -45,6 +47,27 @@ export default function useImageUpscaler() {
 
   const comparisonSlider = useBeforeAfterSlider(50);
   const loadingState = useUpscalerLoading();
+  const { updateLoadingStatus } = loadingState;
+  const announcedStageRef = useRef("");
+
+  // The preview pass and the export pass are the same pipeline observed at
+  // different moments (A8-C5), so both fold their `onStatus` emissions through
+  // `upscaleProgressState`: the fraction the library reports becomes a 0-100
+  // number, and a stage that arrives without one clears it instead of keeping
+  // the last value. Feeding the hook's setter directly — which is what this
+  // path did before IN-05 — stored the raw 0-1 fraction and never rendered it.
+  const applyPipelineStatus = useCallback(
+    (message: string, percent?: number) => {
+      const state = upscaleProgressState(message, percent);
+      updateLoadingStatus(state.message, state.percent ?? undefined);
+      if (state.stage && state.stage !== announcedStageRef.current) {
+        announcedStageRef.current = state.stage;
+        announce(state.stage);
+      }
+    },
+    [updateLoadingStatus],
+  );
+
   const modelState = useUpscalerModels();
   const {
     exportUpscaledImage,
@@ -88,6 +111,7 @@ export default function useImageUpscaler() {
     const src = imageSrc;
     let active = true;
     debounceRef.current = setTimeout(async () => {
+      announcedStageRef.current = "";
       loadingState.startLoading("Loading model");
       setError(null);
 
@@ -98,7 +122,7 @@ export default function useImageUpscaler() {
           previewMaxDimension:
             selectedModel.previewMaxDimension ||
             PREVIEW_MAX_DIMENSIONS.balanced,
-          onStatus: loadingState.updateLoadingStatus,
+          onStatus: applyPipelineStatus,
         });
 
         if (!active) return;
@@ -136,10 +160,10 @@ export default function useImageUpscaler() {
       }
     };
   }, [
+    applyPipelineStatus,
     imageSrc,
     loadingState.startLoading,
     loadingState.stopLoading,
-    loadingState.updateLoadingStatus,
     modelState.selectedModel,
     settings,
   ]);
@@ -214,6 +238,7 @@ export default function useImageUpscaler() {
       inputAccept: getImageAcceptAttribute(),
       isBusy: loadingState.isLoading,
       loadingElapsed: loadingState.loadingLabel,
+      loadingPercent: loadingState.percent,
       loadingStatus: loadingState.status,
       onFileSelect: fileInput.selectFile,
       onImageInputChange: fileInput.onInputChange,

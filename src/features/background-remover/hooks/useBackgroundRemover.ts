@@ -196,6 +196,18 @@ export default function useBackgroundRemover() {
     ];
   }, [result, settings.backgroundMode]);
 
+  // The wait a user pays on this tool runs from the accepted file to the
+  // rendered result — the data-url read, the 180 ms debounce, any model load,
+  // then the segmentation pass. `isProcessing` starts inside the debounce and
+  // ends with the pass, which measured 165 ms of a 407 ms job (reports/80):
+  // the rest of the wait showed nothing over the preview the user is watching.
+  // A failed or cancelled run cannot leave the surface hanging, so the pending
+  // term ends with the result, the error, or the image.
+  const isJobRunning =
+    isProcessing ||
+    modelState.isModelLoading ||
+    (imageSrc !== null && result === null && error === null);
+
   return {
     error,
     comparisonPreview: {
@@ -203,7 +215,8 @@ export default function useBackgroundRemover() {
       imageInputRef,
       imageFilename,
       imageSrc,
-      isProcessing,
+      isJobRunning,
+      isModelLoading: modelState.isModelLoading,
       originalCanvasRef,
       resultCanvasRef,
       onFileSelect: fileInput.selectFile,

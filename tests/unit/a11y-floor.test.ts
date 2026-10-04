@@ -110,10 +110,10 @@ function countAll(text: string, re: RegExp): number {
   return [...text.matchAll(re)].length;
 }
 
-/** The 24 measured busy-overlay sites and the gate each overlay reads. */
+/** The 25 measured busy-overlay sites and the gate each overlay reads. */
 const SITES: Array<[string, string]> = [
   ["src/features/advanced-cropper/components/ImagePreviewCard.tsx", "isProcessing"],
-  ["src/features/background-remover/components/BeforeAfterPreview.tsx", "isProcessing"],
+  ["src/features/background-remover/components/BeforeAfterPreview.tsx", "isJobRunning"],
   ["src/features/blackpink-creator/components/BlackpinkPreviewCard.tsx", "isRendering"],
   ["src/features/bluearchive-logo/components/BlueArchiveLogoPreviewCard.tsx", "isRendering"],
   ["src/features/color-palette-extractor/components/PalettePreviewCard.tsx", "isProcessing"],
@@ -128,6 +128,10 @@ const SITES: Array<[string, string]> = [
   ["src/features/image-upscaler/components/UpscalerPreviewCard.tsx", "isBusy"],
   ["src/features/lowres-generator/components/LowResPreviewCard.tsx", "isProcessing"],
   ["src/features/meme-generator/components/MemeCanvas.tsx", "isRendering"],
+  [
+    "src/features/ocr-reader/components/OcrTextEditorPane.tsx",
+    "isProcessing",
+  ],
   ["src/features/paperwriter-creator/components/PaperWriterPreviewCard.tsx", "isRendering"],
   ["src/features/pdf-converter/components/PdfPreviewCard.tsx", "isProcessing"],
   ["src/features/phlogo-creator/components/PhLogoPreviewCard.tsx", "isRendering"],
@@ -231,7 +235,7 @@ describe("the shell exposes exactly one polite live region", () => {
 });
 
 describe("every busy-overlay site announces Processing...", () => {
-  it("is called by exactly the 24 measured sites", () => {
+  it("is called by exactly the 25 measured sites", () => {
     const users = ALL.filter(
       ({ rel, text }) =>
         rel !== "src/shared/hooks/useAnnounceStatus.ts" &&
@@ -264,7 +268,7 @@ describe("every busy-overlay site announces Processing...", () => {
     const messages = ALL.flatMap(({ text }) =>
       callSites(text).map((m) => m[2]),
     );
-    expect(messages.length).toBe(24);
+    expect(messages.length).toBe(25);
     expect(new Set(messages)).toEqual(new Set(["Processing..."]));
   });
 

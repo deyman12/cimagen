@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ImageIcon, Loader2 } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
+import JobProgress from "../../../shared/ui/JobProgress.tsx";
 import BackgroundRemoverActions from "./BackgroundRemoverActions.tsx";
 import BackgroundRemoverEmptyState from "./BackgroundRemoverEmptyState.tsx";
 import ImageComparisonSlider from "./ImageComparisonSlider.tsx";
@@ -15,7 +16,8 @@ export default function BeforeAfterPreview({
   imageInputRef,
   imageFilename,
   imageSrc,
-  isProcessing,
+  isJobRunning,
+  isModelLoading,
   originalCanvasRef,
   resultCanvasRef,
   onFileSelect,
@@ -24,7 +26,12 @@ export default function BeforeAfterPreview({
   onRemoveImage,
   comparisonSlider,
 }: BeforeAfterPreviewProps) {
-  useAnnounceStatus(isProcessing, "Processing...");
+  // The measured defect (IN-05 / reports/79): a run on this tool showed a
+  // spinner for roughly the last 300 ms of the wait — the rest of it had a line
+  // of text in the *settings* card and nothing over the preview. `isJobRunning`
+  // is the hook's own answer to that: it opens when the file is accepted and
+  // closes when the result renders, so the surface spans the job it describes.
+  useAnnounceStatus(isJobRunning, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
   const checkerboardStyle = {
     backgroundColor: "#f8fafc",
@@ -140,16 +147,30 @@ export default function BeforeAfterPreview({
 
               <ImageComparisonSlider position={comparisonSlider.position} />
 
-              {isProcessing && (
+              {isJobRunning && (
                 <div
                   className="absolute inset-0 flex items-center justify-center"
                   style={{ backgroundColor: "rgba(15,23,42,0.14)" }}
                 >
-                  <Loader2
-                    size={24}
-                    className="animate-spin"
-                    style={{ color: "#0f172a" }}
-                  />
+                  <div
+                    className="w-[min(78%,22rem)] rounded-xl border px-4 py-3"
+                    style={{
+                      borderColor: "rgba(255,255,255,0.22)",
+                      backgroundColor: "rgba(15,23,42,0.8)",
+                    }}
+                  >
+                    {/* No percentage exists for this job — the pipeline reports
+                        no quantity channel — so the surface is indeterminate by
+                        construction and says which half of the job it is in. */}
+                    <JobProgress
+                      onImage
+                      stage={
+                        isModelLoading
+                          ? "Preparing local runtime..."
+                          : "Removing background"
+                      }
+                    />
+                  </div>
                 </div>
               )}
             </div>

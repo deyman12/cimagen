@@ -1,4 +1,6 @@
-import { FileText, Loader2 } from "lucide-react";
+import { FileText } from "lucide-react";
+import JobProgress from "../../../shared/ui/JobProgress.tsx";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 import type { OcrResultCardProps } from "../hooks/useOcrReader.js";
 
 type OcrTextEditorPaneProps = Pick<
@@ -21,6 +23,10 @@ export default function OcrTextEditorPane({
   statusText,
   wordCount,
 }: OcrTextEditorPaneProps) {
+  // OCR was one of the five features that announced nothing while working
+  // (reports/79), and at 3-6 s it is the long one. The floor string is the
+  // app-wide one; the stage line is read from the surface itself.
+  useAnnounceStatus(isProcessing, "Processing...");
   return (
     <div
       className="rounded-lg border overflow-hidden"
@@ -58,14 +64,6 @@ export default function OcrTextEditorPane({
           >
             {wordCount} words
           </p>
-          {isProcessing ? (
-            <p
-              className="text-[11px] mt-1 mb-0"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              {progress}%
-            </p>
-          ) : null}
         </div>
       </div>
 
@@ -108,23 +106,20 @@ export default function OcrTextEditorPane({
 
         {isProcessing ? (
           <div
-            className="absolute inset-x-4 bottom-4 rounded-lg border px-3 py-2 flex items-center gap-2"
+            className="absolute inset-x-4 bottom-4 rounded-lg border px-3 py-2"
             style={{
               borderColor: "var(--border-color)",
               backgroundColor: "rgba(255,255,255,0.92)",
             }}
           >
-            <Loader2
-              size={14}
-              className="animate-spin"
-              style={{ color: "var(--color-primary-600)" }}
+            <JobProgress
+              barLabel="OCR recognition progress"
+              // The hook seeds `progress` at 0 before the library's first
+              // measured tick, so 0 means "nothing measured yet" here — which
+              // is how this surface already treated it (`progress ? … : ""`).
+              percent={progress || null}
+              stage={statusText}
             />
-            <span
-              className="text-xs"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              {statusText} {progress ? `(${progress}%)` : ""}
-            </span>
           </div>
         ) : null}
       </div>

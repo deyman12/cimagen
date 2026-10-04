@@ -14,13 +14,21 @@ import { uploadImage } from "../helpers/upload";
 // the measurement stops (the measured shape: inference reported 100%, then
 // post-processing ran 89 s with nothing to report).
 //
-// Recorder: the surface is the only `[aria-busy="true"]` element in the app and
-// it renders the `aria-label="Upscale inference progress"` bar only while a
-// percentage exists, so "no bar" is itself the observable indeterminate state.
+// Recorder: IN-05 moved this surface onto the app's shared `JobProgress`, and
+// `JobProgress` is what owns `aria-busy="true"` in this app — the upscaler's
+// preview overlay now carries one too, so "the first busy element" is no longer
+// a synonym for "the export card". The recorder therefore takes the busy
+// element by count and records that count: exactly one may exist at a time, and
+// if a second ever appears the trace stops sampling rather than silently
+// reading whichever one comes first. It renders the
+// `aria-label="Upscale inference progress"` bar only while a percentage exists,
+// so "no bar" is itself the observable indeterminate state.
 
 type Sample = {
   message: string;
   percent: number | null;
+  /** How many `[aria-busy="true"]` surfaces existed at this frame. */
+  busy: number;
 };
 
 const TRACE_SCRIPT = `
@@ -28,7 +36,8 @@ const TRACE_SCRIPT = `
     const trace = (window.__exportProgress = []);
     let last = null;
     const tick = () => {
-      const box = document.querySelector("[aria-busy='true']");
+      const boxes = document.querySelectorAll("[aria-busy='true']");
+      const box = boxes.length === 1 ? boxes[0] : null;
       let entry = null;
       if (box) {
         const bar = box.querySelector(
@@ -38,10 +47,11 @@ const TRACE_SCRIPT = `
         const ps = box.querySelectorAll("p");
         entry = {
           message: (ps[0]?.textContent || "").trim(),
-          percent: raw === null ? null : Number(raw),
+          percent: raw === null || raw === undefined || !bar ? null : Number(raw),
+          busy: boxes.length,
         };
       }
-      const key = entry ? entry.message + "|" + entry.percent : "";
+      const key = entry ? entry.message + "|" + entry.percent + "|" + entry.busy : "";
       if (key !== last) {
         last = key;
         trace.push(entry);
@@ -88,7 +98,7 @@ test.describe("A8-C5 upscaler export progress", () => {
   test("the export surface reports measured stages, a real percentage, and no invented number", async ({
     page,
   }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(720_000);
     const errors = trackErrors(page);
     await page.addInitScript(TRACE_SCRIPT);
     await page.addInitScript(ANNOUNCE_SCRIPT);
@@ -97,9 +107,26 @@ test.describe("A8-C5 upscaler export progress", () => {
     await uploadImage(page, FIXTURES.textImage);
 
     const png = page.getByRole("button", { name: "PNG", exact: true });
-    await expect(png, "preview completes and export enables").toBeEnabled({
+    await expect(png, "export controls are reachable").toBeEnabled({
       timeout: 180_000,
     });
+
+    // The preview job runs on upload, and its surface has to finish first. This
+    // is the completion anchor the enabled-button wait never was: the Export
+    // buttons enable on `hasImage` alone (the lesson recorded in
+    // `background-remover.spec.ts`), so clicking at that instant starts a second
+    // job concurrently — measured, with two `[aria-busy]` surfaces in the tree at
+    // once. The export card is only "the one progress surface" when the preview
+    // is not also running.
+    const surface = page.locator("[aria-busy='true']");
+    await expect(
+      surface,
+      "the preview job mounts its own surface",
+    ).toHaveCount(1, { timeout: 30_000 });
+    await expect(
+      surface,
+      "the preview job ends before the export starts",
+    ).toHaveCount(0, { timeout: 420_000 });
 
     // At rest the surface does not exist — it is not a permanent decoration.
     await expect(
@@ -111,15 +138,16 @@ test.describe("A8-C5 upscaler export progress", () => {
       "no bar before an export",
     ).toHaveCount(0);
 
-    const downloadPromise = page.waitForEvent("download", { timeout: 360_000 });
+    const downloadPromise = page.waitForEvent("download", { timeout: 480_000 });
     await png.click();
 
     // The surface is up immediately, and the other formats stay locked (the A8
-    // single-flight guard must survive this wiring).
-    const surface = page.locator("[aria-busy='true']");
-    await expect(surface, "export progress appears as soon as the export starts").toBeAttached({
-      timeout: 5_000,
-    });
+    // single-flight guard must survive this wiring). "One" is part of the claim:
+    // the preview overlay's busy surface must not still be mounted here.
+    await expect(
+      surface,
+      "exactly one progress surface, as soon as the export starts",
+    ).toHaveCount(1, { timeout: 5_000 });
     await expect(page.getByRole("button", { name: "JPG", exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "WEBP", exact: true })).toBeDisabled();
 
@@ -137,6 +165,13 @@ test.describe("A8-C5 upscaler export progress", () => {
 
     // 1. It progressed — one snapshot cannot tell real work from a static label.
     expect(samples.length, "the surface went through several states").toBeGreaterThan(3);
+
+    // 1b. And every one of those states came from the export card alone: a
+    // frame with two busy surfaces would have made the old first-match
+    // selector ambiguous, so the trace refuses to sample one.
+    for (const entry of samples) {
+      expect(entry.busy, `"${entry.message}" is the only busy surface`).toBe(1);
+    }
 
     // 2. Indeterminate FIRST: loading/warmup are not measurable, so no bar exists.
     const opening = samples[0];
@@ -195,19 +230,49 @@ test.describe("A8-C5 upscaler export progress", () => {
       "the tail is the pipeline's own post-processing stage",
     ).toBe(true);
 
-    // 6. Screen-reader traffic is per stage, not per tick: the app keeps one
-    // live region (D1) and the ~50 percentage updates must not become ~50
-    // announcements.
+    // 6. Screen-reader traffic is per stage transition, not per tick: the app
+    // keeps one live region (D1) and the ~50 percentage updates must not become
+    // ~50 announcements.
+    //
+    // The bound is derived from the run rather than typed in. This session now
+    // contains two passes of the same pipeline — the preview job the test waits
+    // for, then the export — so an absolute ceiling would have to guess how many
+    // passes happen. Instead: every pass ends in "Post-processing output", that
+    // count is the number of passes, and no stage may be announced more than once
+    // per pass. Measured here: 13 announcements over 2 passes (a stage sequence of
+    // 6 per pass plus the preview's "Processing..."), against dozens of percentage
+    // frames that produced no announcement text at all.
     const announcements = await page.evaluate(
       () => (window as unknown as { __announcements: string[] }).__announcements,
     );
     const stageNews = announcements.filter(
       (text) => !/^(Exporting\.\.\.|Download started:)/.test(text),
     );
-    expect(
-      stageNews.length,
-      `stage announcements stay per-stage (${JSON.stringify(stageNews)})`,
-    ).toBeLessThanOrEqual(8);
+    for (const text of stageNews) {
+      expect(
+        text,
+        `announcement "${text}" is not a percentage tick`,
+      ).not.toMatch(/\d+(?:\.\d+)?%/);
+    }
+    const passes = stageNews.filter(
+      (text) => text === "Post-processing output",
+    ).length;
+    expect(passes, `the session completed ${passes} pipeline pass(es)`).toBeGreaterThan(0);
+    const announcementCounts = new Map<string, number>();
+    for (const text of stageNews) {
+      announcementCounts.set(text, (announcementCounts.get(text) ?? 0) + 1);
+    }
+    for (const [text, count] of announcementCounts) {
+      expect(
+        count,
+        `stage "${text}" announced ${count}x across ${passes} pass(es) (${JSON.stringify(
+          stageNews,
+        )})`,
+      ).toBeLessThanOrEqual(passes);
+    }
+    console.log(
+      `announcements: ${stageNews.length} over ${passes} passes, ${measured.length} percentage frames`,
+    );
     expect(
       stageNews.some((text) => /Upscaling/.test(text)),
       "the inference pass is announced",

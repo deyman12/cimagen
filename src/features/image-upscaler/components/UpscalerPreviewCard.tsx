@@ -16,6 +16,7 @@ export default function UpscalerPreviewCard({
   inputAccept,
   isBusy,
   loadingElapsed,
+  loadingPercent,
   loadingStatus,
   onFileSelect,
   onImageInputChange,
@@ -157,6 +158,7 @@ export default function UpscalerPreviewCard({
               {isBusy && (
                 <UpscalerLoadingOverlay
                   elapsedLabel={loadingElapsed}
+                  percent={loadingPercent}
                   status={loadingStatus}
                 />
               )}

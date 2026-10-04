@@ -7,10 +7,8 @@ import type { OcrResultCardProps } from "../hooks/useOcrReader.js";
 
 function ResultStatus({
   isProcessing,
-  progress,
 }: {
   isProcessing: boolean;
-  progress: number;
 }) {
   return (
     <span
@@ -22,7 +20,10 @@ function ResultStatus({
       }}
     >
       {isProcessing ? <Loader2 size={12} className="animate-spin" /> : null}
-      {isProcessing ? `Processing ${progress}%` : "Editable result"}
+      {/* The number itself lives in the one progress surface (IN-05); this chip
+          is a state label, and it is hidden below `sm`, so it was never the
+          place a phone user could read progress from. */}
+      {isProcessing ? "Processing" : "Editable result"}
     </span>
   );
 }
@@ -74,7 +75,7 @@ export default function OcrResultCard({
         hasReplace={hasImage}
         onOpenPicker={onOpenImagePicker}
         onRemove={onRemoveImage}
-        right={<ResultStatus isProcessing={isProcessing} progress={progress} />}
+        right={<ResultStatus isProcessing={isProcessing} />}
         title="Result"
       />
 

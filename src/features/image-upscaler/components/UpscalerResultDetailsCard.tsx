@@ -1,6 +1,6 @@
 import { Download, Loader2 } from "lucide-react";
+import JobProgress from "../../../shared/ui/JobProgress.tsx";
 import type { UpscalerResultDetailsCardProps } from "../hooks/useImageUpscaler.js";
-import UpscalerExportProgress from "./UpscalerExportProgress.tsx";
 
 export default function UpscalerResultDetailsCard({
   exportFormats,
@@ -122,11 +122,17 @@ export default function UpscalerResultDetailsCard({
           above is minutes of silence on a large photo. Shown only while an
           export is actually running, fed by the pipeline's own status stream. */}
       {exportProgress?.running ? (
-        <UpscalerExportProgress
-          message={exportProgress.message}
-          percent={exportProgress.percent}
-          elapsedLabel={exportProgress.elapsedLabel}
-        />
+        <div
+          className="rounded-lg border px-3 py-3"
+          style={{ borderColor: "var(--border-color)" }}
+        >
+          <JobProgress
+            barLabel="Upscale inference progress"
+            elapsedLabel={exportProgress.elapsedLabel}
+            percent={exportProgress.percent}
+            stage={exportProgress.message || "Exporting"}
+          />
+        </div>
       ) : null}
     </div>
   );
