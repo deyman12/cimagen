@@ -60,7 +60,7 @@ export default function PixelSettingsCard({
           onUpdateSetting={onUpdateSetting}
         />
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <PixelSelect
             label="Palette"
             value={settings.palette}
@@ -105,7 +105,7 @@ export default function PixelSettingsCard({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <PixelSelect
             label="Outline"
             value={settings.outline}

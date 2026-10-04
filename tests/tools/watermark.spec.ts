@@ -1225,6 +1225,32 @@ test.describe("watermark tool", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
+  test("the layer row's icon buttons are named, and Lock names the state it leaves", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+
+    const row = layerRow(page, "CONFIDENTIAL");
+    await expect(row).toHaveCount(1);
+    // Both were icon-only with no accessible name before IN-07 measured them.
+    await expect(
+      row.getByRole("button", { name: "Lock layer", exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      row.getByRole("button", { name: "Remove layer", exact: true }),
+    ).toHaveCount(1);
+
+    await row.getByRole("button", { name: "Lock layer", exact: true }).click();
+    await expect(
+      row.getByRole("button", { name: "Unlock layer", exact: true }),
+    ).toHaveCount(1);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test("grid toggle re-renders cleanly (overlay state only)", async ({
     page,
   }) => {

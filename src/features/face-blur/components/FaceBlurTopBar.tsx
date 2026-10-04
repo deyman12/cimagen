@@ -7,7 +7,7 @@ export default function FaceBlurTopBar() {
       <div className="flex items-center justify-between mb-8">
         <Link
           to="/"
-          className="flex items-center gap-2 text-sm font-medium no-underline transition-colors"
+          className="flex min-h-6 items-center gap-2 text-sm font-medium no-underline transition-colors"
           style={{ color: "var(--text-secondary)" }}
           onMouseEnter={(event) => {
             event.currentTarget.style.color = "var(--color-primary-500)";

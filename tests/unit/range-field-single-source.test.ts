@@ -112,6 +112,10 @@ function normalize(markup: string): string {
     .replace(/\s+for="[^"]*"/g, "")
     .replace(/\s+aria-describedby="[^"]*"/g, "")
     .replace(/\s+aria-valuetext="[^"]*"/g, "")
+    // The one class IN-07 added to the shared control (the 24 px touch floor a
+    // 16 px UA range box never met). Its presence is pinned by the additions
+    // block, so folding it here cannot hide a regression.
+    .replace(/class="w-full h-6"/g, 'class="w-full"')
     .replace(/<!--\s*-->/g, "");
 }
 
@@ -274,7 +278,7 @@ describe("shared RangeField — equivalence against the fourteen originals", () 
   });
 });
 
-describe("shared RangeField — the three additions the clones never had", () => {
+describe("shared RangeField — the four additions the clones never had", () => {
   const load = async () =>
     (await import(join(SHARED_PATH).replace(/\\/g, "/"))).default as
       FunctionComponent<object>;
@@ -331,5 +335,17 @@ describe("shared RangeField — the three additions the clones never had", () =>
     });
     expect(percentMarkup).toContain('aria-valuetext="3%"');
     expect(percentMarkup).toContain(">3%<");
+  });
+
+  it("raises the box to the 24 px touch floor the clones never met", async () => {
+    const shared = await load();
+    const markup = render(shared, { ...BASE_PROPS, onChange: () => undefined });
+    const input = /<input[^>]*>/.exec(markup)?.[0] ?? "";
+
+    // A UA `input[type=range]` is 16 px tall, under WCAG 2.5.8. This is the
+    // control-side half; the measured box on every route is owned by
+    // tests/tools/mobile-foundation.spec.ts, which fails 32 route legs when
+    // this class is removed.
+    expect(/class="([^"]*)"/.exec(input)?.[1], markup).toBe("w-full h-6");
   });
 });

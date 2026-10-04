@@ -20,7 +20,9 @@ export default function EmojiMatchControls({
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      {/* The sibling grid below stays 2-up: Columns/Rows are number fields, and
+          only these two carry a prose option description. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <EmojiSelect
           label="Emoji Set"
           value={settings.preset}

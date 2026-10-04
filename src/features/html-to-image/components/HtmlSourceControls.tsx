@@ -76,7 +76,7 @@ export default function HtmlSourceControls({
                 type="button"
                 onClick={onLoadSample}
                 disabled={loadSampleDisabled}
-                className="text-xs font-medium cursor-pointer border-none bg-transparent disabled:opacity-50"
+                className="inline-flex min-h-6 items-center text-xs font-medium cursor-pointer border-none bg-transparent disabled:opacity-50"
                 style={{ color: "var(--color-primary-600)" }}
               >
                 Load sample
@@ -84,7 +84,7 @@ export default function HtmlSourceControls({
               <button
                 type="button"
                 onClick={onResetSample}
-                className="flex items-center gap-1 text-xs font-medium cursor-pointer border-none bg-transparent"
+                className="flex min-h-6 items-center gap-1 text-xs font-medium cursor-pointer border-none bg-transparent"
                 style={{ color: "var(--text-tertiary)" }}
               >
                 <RefreshCcw size={12} />

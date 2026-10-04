@@ -24,7 +24,7 @@ export default function AnsiTerminalHeader({
 }: AnsiTerminalHeaderProps) {
   return (
     <div
-      className="flex items-center justify-between gap-3 px-4 py-3 border-b"
+      className="flex items-center justify-between gap-3 px-4 py-3 border-b max-sm:flex-wrap"
       style={{
         borderColor: "rgba(148,163,184,0.18)",
         backgroundColor: "rgba(15,23,42,0.08)",

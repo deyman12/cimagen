@@ -80,7 +80,7 @@ export default function OcrResultCard({
       />
 
       <div className="p-4" style={{ backgroundColor: "var(--bg-tertiary)" }}>
-        <div className="grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-4 items-stretch">
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-4 items-stretch">
           <OcrImagePreviewPane
             hasImage={hasImage}
             imageFilename={imageFilename}

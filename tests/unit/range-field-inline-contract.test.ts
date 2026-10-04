@@ -697,14 +697,16 @@ describe("RangeField — inline batches", () => {
           input,
           `${batch.name}: ${field.label} keeps step ${expectedStep}`,
         ).toContain(`step="${expectedStep}"`);
-        // The control ships exactly `w-full`. Where the deleted markup declared
+        // The control ships exactly `w-full h-6`: the width is what every
+        // original declared, the height is the IN-07 touch floor (a UA range box
+        // is 16 px, under WCAG 2.5.8's 24 px). Where the deleted markup declared
         // anything more, that extra is a local spacing deviation, and the
         // migration drops it rather than buying it a prop — so the drop is
         // asserted, not quietly folded into a byte comparison that would fail.
         expect(
           /class="([^"]*)"/.exec(input)?.[1],
-          `${batch.name}: ${field.label} renders the shared width class`,
-        ).toBe("w-full");
+          `${batch.name}: ${field.label} renders the shared slider classes`,
+        ).toBe("w-full h-6");
         if (field.localClass !== undefined) {
           expect(
             input,

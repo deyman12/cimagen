@@ -58,7 +58,9 @@ export default function RangeField({
         aria-valuetext={format ? displayValue : undefined}
         aria-describedby={hintId}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full"
+        // h-6: the UA-drawn range box is 16 px tall, which is under the 24 px
+        // touch floor WCAG 2.5.8 sets for every one of the 69 sliders.
+        className="w-full h-6"
       />
 
       {hint ? (

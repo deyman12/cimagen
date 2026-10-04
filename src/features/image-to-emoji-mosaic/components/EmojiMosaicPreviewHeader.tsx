@@ -22,7 +22,7 @@ export default function EmojiMosaicPreviewHeader({
 }) {
   return (
     <div
-      className="flex items-center justify-between gap-3 px-4 py-3 border-b"
+      className="flex items-center justify-between gap-3 px-4 py-3 border-b max-sm:flex-wrap"
       style={{
         borderColor: "var(--border-color)",
         backgroundColor: "var(--bg-tertiary)",

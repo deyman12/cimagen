@@ -64,7 +64,7 @@ function NotFound() {
 
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-sm font-medium no-underline"
+          className="inline-flex min-h-6 items-center gap-2 text-sm font-medium no-underline"
           style={{ color: "var(--color-primary-700)" }}
         >
           <ArrowLeft size={16} />

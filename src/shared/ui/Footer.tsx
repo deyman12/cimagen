@@ -58,7 +58,7 @@ export default function Footer() {
             href="https://github.com/motebaya"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 no-underline"
+            className="inline-flex min-h-6 items-center gap-2 no-underline"
             style={{ color: "var(--text-secondary)" }}
           >
             <Github size={15} />

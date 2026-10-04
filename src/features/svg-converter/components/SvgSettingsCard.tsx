@@ -90,7 +90,7 @@ export default function SvgSettingsCard({
           value={detail}
           onChange={onDetailChange}
         />
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
+        <label className="flex min-h-6 items-center gap-2 text-sm cursor-pointer">
           <input
             type="checkbox"
             checked={fitToWidthHeight}

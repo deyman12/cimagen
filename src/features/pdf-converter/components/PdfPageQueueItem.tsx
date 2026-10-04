@@ -28,7 +28,7 @@ export default function PdfPageQueueItem({
       onDragEnter={() => onDragEnter(index)}
       onDragOver={(event: React.DragEvent) => event.preventDefault()}
       onDragEnd={onDragEnd}
-      className="flex items-center gap-3 p-3 rounded-lg cursor-move"
+      className="flex items-center gap-3 p-3 rounded-lg cursor-move max-sm:flex-wrap"
       style={{
         backgroundColor: "var(--bg-tertiary)",
         border: "1px solid var(--border-color)",
@@ -50,31 +50,33 @@ export default function PdfPageQueueItem({
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onRotate(image.id)}
-        className="p-2 rounded transition-colors border-none cursor-pointer"
-        style={{
-          backgroundColor: "var(--bg-secondary)",
-          color: "var(--text-secondary)",
-        }}
-        title="Rotate 90 degrees"
-      >
-        <RotateCw size={16} />
-      </button>
+      <div className="flex items-center gap-3 max-sm:w-full max-sm:justify-end">
+        <button
+          type="button"
+          onClick={() => onRotate(image.id)}
+          className="p-2 rounded transition-colors border-none cursor-pointer"
+          style={{
+            backgroundColor: "var(--bg-secondary)",
+            color: "var(--text-secondary)",
+          }}
+          title="Rotate 90 degrees"
+        >
+          <RotateCw size={16} />
+        </button>
 
-      <button
-        type="button"
-        onClick={() => onRemove(image.id)}
-        className="p-2 rounded transition-colors border-none cursor-pointer"
-        style={{
-          backgroundColor: "var(--bg-secondary)",
-          color: "var(--text-secondary)",
-        }}
-        title="Remove page"
-      >
-        <Trash2 size={16} />
-      </button>
+        <button
+          type="button"
+          onClick={() => onRemove(image.id)}
+          className="p-2 rounded transition-colors border-none cursor-pointer"
+          style={{
+            backgroundColor: "var(--bg-secondary)",
+            color: "var(--text-secondary)",
+          }}
+          title="Remove page"
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
     </div>
   );
 }
