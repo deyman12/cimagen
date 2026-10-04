@@ -5,6 +5,7 @@ import AnsiSettingsCard from "./components/AnsiSettingsCard.tsx";
 import AnsiTopBar from "./components/AnsiTopBar.tsx";
 import useImageToAnsiArt from "./hooks/useImageToAnsiArt.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function ImageToAnsiArt() {
   const { error, exportCard, previewCard, settingsCard } = useImageToAnsiArt();
@@ -23,7 +24,12 @@ export default function ImageToAnsiArt() {
             <AnsiExportCard {...exportCard} />
           </div>
         }
-        right={<AnsiSettingsCard {...settingsCard} />}
+        right={
+          <div className="space-y-4">
+            <AnsiSettingsCard {...settingsCard} />
+            <RelatedToolsCard sourceId="image-to-ansi-art" />
+          </div>
+        }
       />
     </>
   );

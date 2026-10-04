@@ -5,6 +5,7 @@ import WastedPreviewCard from "./components/WastedPreviewCard.tsx";
 import WastedSettingsCard from "./components/WastedSettingsCard.tsx";
 import WastedTopBar from "./components/WastedTopBar.tsx";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function WastedCreator() {
   const { exportCanvasRef, exportCard, historyPanel, pageState, previewCard } =
@@ -38,6 +39,7 @@ export default function WastedCreator() {
           <>
             <WastedSettingsCard />
             <WastedExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="wasted" />
           </>
         }
       >

@@ -5,6 +5,7 @@ import AppIconSettingsCard from "./components/AppIconSettingsCard.tsx";
 import AppIconTopBar from "./components/AppIconTopBar.tsx";
 import useAppIconGenerator from "./hooks/useAppIconGenerator.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function AppIconGenerator() {
   const { exportCard, pageState, previewCard, settingsCard } =
@@ -37,6 +38,7 @@ export default function AppIconGenerator() {
           <>
             <AppIconSettingsCard {...settingsCard} />
             <AppIconExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="app-icon-generator" />
           </>
         }
       />

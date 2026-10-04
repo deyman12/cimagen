@@ -6,6 +6,7 @@ import MemePreviewSection from "./components/MemePreviewSection.tsx";
 import MemeTemplateGallery from "./components/MemeTemplateGallery.tsx";
 import MemeToolbar from "./components/MemeToolbar.tsx";
 import useMemeEditor from "./hooks/useMemeEditor.js";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function MemeGenerator() {
   const { error, hasTemplate, preview, templateGallery, toolbar, layersPanel } =
@@ -32,8 +33,9 @@ export default function MemeGenerator() {
             {hasTemplate && <MemeToolbar {...toolbar} />}
           </div>
 
-          <div className="xl:self-start">
+          <div className="xl:self-start space-y-4">
             <MemeTemplateGallery {...templateGallery} />
+            <RelatedToolsCard sourceId="meme-generator" />
           </div>
 
           {hasTemplate && (

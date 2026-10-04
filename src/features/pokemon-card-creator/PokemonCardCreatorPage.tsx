@@ -5,6 +5,7 @@ import PokemonCardSettingsCard from "./components/PokemonCardSettingsCard.tsx";
 import PokemonCardTopBar from "./components/PokemonCardTopBar.tsx";
 import usePokemonCardCreator from "./hooks/usePokemonCardCreator.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function PokemonCardCreator() {
   const {
@@ -44,6 +45,7 @@ export default function PokemonCardCreator() {
           <>
             <PokemonCardSettingsCard {...settingsCard} />
             <PokemonCardExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="pokemoncard" />
           </>
         }
       >

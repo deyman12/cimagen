@@ -5,6 +5,7 @@ import StatisticFrameSettingsCard from "./components/StatisticFrameSettingsCard.
 import StatisticFrameTopBar from "./components/StatisticFrameTopBar.tsx";
 import useStatisticFrameCreator from "./hooks/useStatisticFrameCreator.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function StatisticFrameCreator() {
   const {
@@ -45,6 +46,7 @@ export default function StatisticFrameCreator() {
           <>
             <StatisticFrameSettingsCard {...settingsCard} />
             <StatisticFrameExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="statistic-frame" />
           </>
         }
       >

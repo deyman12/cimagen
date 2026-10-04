@@ -7,6 +7,7 @@ import MetadataSettingsCard from "./components/MetadataSettingsCard.tsx";
 import MetadataViewerTopBar from "./components/MetadataViewerTopBar.tsx";
 import useMetadataViewer from "./hooks/useMetadataViewer.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function MetadataViewer() {
   const {
@@ -37,6 +38,7 @@ export default function MetadataViewer() {
           <div className="space-y-4">
             <MetadataSettingsCard {...settingsCard} />
             <MetadataExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="metadata" />
           </div>
         }
       />

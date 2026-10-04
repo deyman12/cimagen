@@ -5,6 +5,7 @@ import IcoSettingsCard from "./components/IcoSettingsCard.tsx";
 import IcoTopBar from "./components/IcoTopBar.tsx";
 import useIcoConverter from "./hooks/useIcoConverter.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function IcoConverter() {
   const { exportCard, pageState, previewCard, settingsCard } =
@@ -37,6 +38,7 @@ export default function IcoConverter() {
           <>
             <IcoSettingsCard {...settingsCard} />
             <IcoExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="ico-converter" />
           </>
         }
       />

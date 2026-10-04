@@ -5,6 +5,7 @@ import AsciiSettingsCard from "./components/AsciiSettingsCard.tsx";
 import AsciiTopBar from "./components/AsciiTopBar.tsx";
 import useImageToAscii from "./hooks/useImageToAscii.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function ImageToAsciiConverter() {
   const { error, exportCard, previewCard, settingsCard } = useImageToAscii();
@@ -24,7 +25,12 @@ export default function ImageToAsciiConverter() {
             <AsciiExportCard {...exportCard} />
           </div>
         }
-        right={<AsciiSettingsCard {...settingsCard} />}
+        right={
+          <>
+            <AsciiSettingsCard {...settingsCard} />
+            <RelatedToolsCard sourceId="image-to-ascii" />
+          </>
+        }
       />
     </>
   );

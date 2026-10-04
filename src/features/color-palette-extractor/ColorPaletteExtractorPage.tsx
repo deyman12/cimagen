@@ -5,6 +5,7 @@ import PaletteSettingsCard from "./components/PaletteSettingsCard.tsx";
 import PaletteTopBar from "./components/PaletteTopBar.tsx";
 import useColorPaletteExtractor from "./hooks/useColorPaletteExtractor.js";
 import ToolPageLayout from "../../shared/ui/ToolPageLayout.tsx";
+import RelatedToolsCard from "../../shared/ui/RelatedToolsCard.tsx";
 
 export default function ColorPaletteExtractor() {
   const { error, exportCard, previewCard, settingsCard } =
@@ -24,6 +25,7 @@ export default function ColorPaletteExtractor() {
           <>
             <PaletteSettingsCard {...settingsCard} />
             <PaletteExportCard {...exportCard} />
+            <RelatedToolsCard sourceId="color-palette-extractor" />
           </>
         }
       />
