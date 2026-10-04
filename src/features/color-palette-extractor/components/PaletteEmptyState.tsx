@@ -1,4 +1,5 @@
 import { Palette } from "lucide-react";
+import { DROPZONE_CLICK_HINT } from "../../../shared/lib/fileValidation.js";
 
 export default function PaletteEmptyState({
   isDragging,
@@ -46,7 +47,7 @@ export default function PaletteEmptyState({
           className="text-xs mt-1 m-0"
           style={{ color: "var(--text-tertiary)" }}
         >
-          Click to upload or drag and drop a PNG, JPG, or WEBP image.
+          {DROPZONE_CLICK_HINT}
         </p>
       </div>
     </div>

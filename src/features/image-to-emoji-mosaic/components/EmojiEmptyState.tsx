@@ -1,5 +1,6 @@
 import { ImageIcon, Upload } from "lucide-react";
 import CreatorUploadDropzone from "../../../shared/ui/CreatorUploadDropzone.tsx";
+import { DROPZONE_TITLE, uploadFormatsHint } from "../../../shared/lib/fileValidation.js";
 
 export default function EmojiEmptyState({
   isDragging,
@@ -23,8 +24,8 @@ export default function EmojiEmptyState({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onOpenImagePicker={onOpenImagePicker}
-      title="Click to upload or drag and drop"
-      description="PNG, JPG, WEBP supported (max 20MB)"
+      title={DROPZONE_TITLE}
+      description={uploadFormatsHint()}
     />
   );
 }

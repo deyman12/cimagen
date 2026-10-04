@@ -175,8 +175,6 @@ export default function useOcrReader() {
     // resolves to a string; the `|| null` preserves the original mapping of an
     // empty value to null.
     onImage: (_file, src) => setImageSrc(src || null),
-    invalidMessage:
-      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
   });
 
   const handleRemoveImage = (): void => {

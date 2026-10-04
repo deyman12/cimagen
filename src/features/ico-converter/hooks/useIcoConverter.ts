@@ -48,8 +48,6 @@ export default function useIcoConverter() {
   const fileInput = useImageFileInput({
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
-    invalidMessage:
-      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
     onImage: (_file, src) => {
       // readAsDataURL only ever yields a string; the falsy `|| null` of the
       // original is kept for empty results.

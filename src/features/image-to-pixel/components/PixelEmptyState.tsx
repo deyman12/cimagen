@@ -1,4 +1,5 @@
 import { Sliders, Upload } from "lucide-react";
+import { DROPZONE_CLICK_HINT } from "../../../shared/lib/fileValidation.js";
 
 interface PixelEmptyStateProps {
   isDragging: boolean;
@@ -52,7 +53,7 @@ export default function PixelEmptyState({
           className="text-xs mt-1 m-0"
           style={{ color: "var(--text-tertiary)" }}
         >
-          Click to upload or drag and drop a PNG, JPG, or WEBP image.
+          {DROPZONE_CLICK_HINT}
         </p>
       </div>
     </div>

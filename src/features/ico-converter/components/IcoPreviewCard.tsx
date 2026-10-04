@@ -119,7 +119,7 @@ export default function IcoPreviewCard({
                 className="text-sm m-0"
                 style={{ color: "var(--text-tertiary)" }}
               >
-                Preparing preview…
+                Preparing preview...
               </p>
             </div>
           )}

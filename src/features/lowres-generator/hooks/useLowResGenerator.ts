@@ -97,8 +97,6 @@ export default function useLowResGenerator() {
       setImageFilename(file.name);
     },
     onImage: (_file, src) => setImageSrc(src || null),
-    invalidMessage:
-      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
   });
 
   const removeImage = (): void => {

@@ -1,4 +1,5 @@
 import { ImageIcon, Upload } from "lucide-react";
+import { DROPZONE_TITLE } from "../../../shared/lib/fileValidation.js";
 import type { OcrResultCardProps } from "../hooks/useOcrReader.js";
 
 type OcrUploadEmptyStateProps = Pick<
@@ -44,7 +45,7 @@ export default function OcrUploadEmptyState({
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
-          Click to upload or drag and drop
+          {DROPZONE_TITLE}
         </p>
         <p
           className="text-xs mt-1 m-0"

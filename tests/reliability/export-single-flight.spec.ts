@@ -132,8 +132,8 @@ const ROWS: Row[] = [
   {
     id: "watermark-tool.exportSingle",
     route: "/watermark-tool",
-    // The header button; the batch panel's "Export Image" is the same handler.
-    label: "Export",
+    // The header button; the batch panel's "Download Image" is the same handler.
+    label: "Download",
     name: /^watermark_\d+\.png$/,
     prep: async (page) => {
       await page.locator('input[type="file"][multiple][name="base-images"]').setInputFiles(FIXTURES.smallImage);
@@ -143,7 +143,7 @@ const ROWS: Row[] = [
   {
     id: "watermark-tool.exportBatch",
     route: "/watermark-tool",
-    label: "Export ZIP",
+    label: "Download ZIP",
     name: /^watermark_\d+\.zip$/,
     prep: async (page) => {
       await page

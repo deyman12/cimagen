@@ -12,6 +12,7 @@ import type {
   WatermarkRenderResult,
 } from "../lib/index.js";
 import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
+import { uploadFormatsHint } from "../../../shared/lib/fileValidation.js";
 
 export type WatermarkPreviewAreaProps = {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -82,7 +83,7 @@ export default function WatermarkPreviewArea({
           }}
           onDragLeave={() => onDraggingChange(false)}
           title="Upload one or many base images to start editing"
-          description="PNG, JPG, WEBP supported. Multiple images enable batch workflow."
+          description={`${uploadFormatsHint()}. Multiple images enable batch workflow.`}
         />
       ) : (
         <div className="relative max-w-full flex justify-center">

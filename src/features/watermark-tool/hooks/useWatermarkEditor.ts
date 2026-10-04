@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadBlob, downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
-import { isValidImage, isValidSize } from "../../../shared/lib/fileValidation.js";
+import {
+  fileTooLargeMessage,
+  INVALID_IMAGE_MESSAGE,
+  isValidImage,
+  isValidSize,
+} from "../../../shared/lib/fileValidation.js";
 import type {
   WatermarkBackgroundPointerEvent,
   WatermarkSelectionGuides,
@@ -220,11 +225,11 @@ export default function useWatermarkEditor() {
     if (!validFiles.length) return;
     for (const file of validFiles) {
       if (!isValidImage(file)) {
-        setError("Please select a valid image file (PNG, JPG, or WEBP).");
+        setError(INVALID_IMAGE_MESSAGE);
         return;
       }
       if (!isValidSize(file, 20)) {
-        setError("Image is too large. Please use an image under 20MB.");
+        setError(fileTooLargeMessage(20));
         return;
       }
     }

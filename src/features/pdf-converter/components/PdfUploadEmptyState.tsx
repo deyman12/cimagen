@@ -1,4 +1,5 @@
 import { FileText, Upload } from "lucide-react";
+import { DROPZONE_TITLE } from "../../../shared/lib/fileValidation.js";
 
 export default function PdfUploadEmptyState({
   isDragging,
@@ -44,7 +45,7 @@ export default function PdfUploadEmptyState({
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
-          Click to upload or drag and drop
+          {DROPZONE_TITLE}
         </p>
         <p
           className="text-xs mt-1 m-0"

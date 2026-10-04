@@ -1,4 +1,4 @@
-import { Copy, Download, Loader2, Plus } from "lucide-react";
+import { Download, Loader2, Plus } from "lucide-react";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -50,7 +50,7 @@ export default function WatermarkBatchExportPanel({
         className="text-sm font-medium"
         style={{ color: "var(--text-secondary)" }}
       >
-        Batch / Export
+        Batch Export
       </p>
       <button
         onClick={onAddImages}
@@ -154,7 +154,7 @@ export default function WatermarkBatchExportPanel({
           ) : (
             <Download size={16} />
           )}{" "}
-          Export Image
+          Download Image
         </button>
         <button
           onClick={onExportBatch}
@@ -165,7 +165,7 @@ export default function WatermarkBatchExportPanel({
             color: "var(--text-primary)",
           }}
         >
-          <Copy size={16} /> Export ZIP
+          <Download size={16} /> Download ZIP
         </button>
       </div>
     </div>

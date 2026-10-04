@@ -23,7 +23,7 @@ export default function IcoExportCard({
         {isProcessing ? (
           <>
             <Loader2 size={18} className="animate-spin" />
-            Converting…
+            Converting...
           </>
         ) : (
           <>

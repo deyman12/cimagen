@@ -185,7 +185,7 @@ export default function WatermarkTool() {
                         <span className="inline-flex items-center gap-2">
                           <Download size={14} />
                           <span>
-                            {isExporting ? "Exporting..." : "Export Image"}
+                            {isExporting ? "Downloading..." : "Download Image"}
                           </span>
                         </span>
                       </button>

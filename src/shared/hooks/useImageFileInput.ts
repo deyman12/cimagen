@@ -1,6 +1,11 @@
 import { useRef } from "react";
 import type { ChangeEvent, RefObject } from "react";
-import { isValidImage, isValidSize } from "../lib/fileValidation.js";
+import {
+  fileTooLargeMessage,
+  INVALID_IMAGE_MESSAGE,
+  isValidImage,
+  isValidSize,
+} from "../lib/fileValidation.js";
 import { openFilePicker } from "../lib/filePicker.js";
 import { readFileAsDataUrl } from "../lib/readFileAsDataUrl.js";
 
@@ -12,8 +17,6 @@ import { readFileAsDataUrl } from "../lib/readFileAsDataUrl.js";
  * callbacks; no state is owned beyond the input ref.
  */
 
-const DEFAULT_INVALID_MESSAGE =
-  "Please select a valid image file (PNG, JPG, or WEBP).";
 const DEFAULT_READ_MESSAGE = "Failed to read the file. Please try again.";
 
 export type UseImageFileInputOptions = {
@@ -55,13 +58,11 @@ export default function useImageFileInput(
     const validate = options.validate ?? isValidImage;
 
     if (!validate(file)) {
-      options.onError(options.invalidMessage ?? DEFAULT_INVALID_MESSAGE);
+      options.onError(options.invalidMessage ?? INVALID_IMAGE_MESSAGE);
       return;
     }
     if (!isValidSize(file, maxSizeMB)) {
-      options.onError(
-        `Image is too large. Please use an image under ${maxSizeMB}MB.`,
-      );
+      options.onError(fileTooLargeMessage(maxSizeMB));
       return;
     }
 

@@ -51,7 +51,7 @@ export default function PdfResultToolbar({
           }}
         >
           <Plus size={14} />
-          Add Images
+          Add images
         </button>
 
         <button

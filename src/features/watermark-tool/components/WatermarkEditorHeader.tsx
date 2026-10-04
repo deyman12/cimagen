@@ -63,7 +63,7 @@ export default function WatermarkEditorHeader({
             ) : (
               <Download size={16} />
             )}{" "}
-            Export
+            Download
           </button>
         </div>
       </div>

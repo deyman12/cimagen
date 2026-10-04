@@ -73,7 +73,6 @@ export default function useMetadataViewer() {
   const fileInput = useImageFileInput({
     onError: setFileError,
     validate: (file) => file.type.startsWith("image/"),
-    invalidMessage: "Please select a valid image file.",
     onFileAccepted: (file) => {
       setActionError(null);
       setImageFile(file);

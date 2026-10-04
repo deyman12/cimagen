@@ -23,7 +23,7 @@ export default function AppIconExportCard({
         {isProcessing ? (
           <>
             <Loader2 size={18} className="animate-spin" />
-            Generating…
+            Generating...
           </>
         ) : (
           <>

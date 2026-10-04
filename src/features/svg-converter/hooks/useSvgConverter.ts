@@ -91,8 +91,6 @@ export default function useSvgConverter() {
   const fileInput = useImageFileInput({
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
-    invalidMessage:
-      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
     onImage: (_file, src) => {
       const img = new Image();
       img.onload = () => {

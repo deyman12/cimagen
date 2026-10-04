@@ -96,6 +96,7 @@ const CROPPER = "src/features/advanced-cropper/hooks/useAdvancedCropper.ts";
 const MEME = "src/features/meme-generator/hooks/useMemeEditor.ts";
 const METADATA = "src/features/metadata-viewer/hooks/useMetadataViewer.ts";
 const HOOK = "src/shared/hooks/useImageFileInput.ts";
+const FILE_VALIDATION = "src/shared/lib/fileValidation.ts";
 const FOLD = [CROPPER, MEME, METADATA];
 
 describe("file-input fold: what may still read a File by hand", () => {
@@ -159,19 +160,19 @@ describe("file-input fold: what may still read a File by hand", () => {
     }
   });
 
-  it("the too-large sentence has one owner and the two invented variants are gone", () => {
-    // The hook interpolates its limit, so the *literal* sentence is not in the
-    // hook at all — a first draft of this arm asserted it was, and passed
-    // nothing. What is true: one template in the shared hook, and exactly one
-    // hard-coded copy left anywhere, which is watermark's hand-written
-    // multi-file loop (a `§5` non-family file, listed in arm 2's exclusion).
-    expect(read(HOOK)).toContain(
-      "`Image is too large. Please use an image under ${maxSizeMB}MB.`",
+  it("the too-large sentence has one owner and the invented variants are gone", () => {
+    // IN-11 moved the sentence out of the hook and into the file-contract
+    // module, so the limit is interpolated by one builder and no call site
+    // hard-codes it any more. Watermark's hand-written multi-file loop used to
+    // be the one remaining copy; it now calls the same builder.
+    expect(read(FILE_VALIDATION)).toContain(
+      "Image is too large. Please use an image under ${maxSizeMB} MB.",
     );
+    expect(read(HOOK)).toContain("fileTooLargeMessage(maxSizeMB)");
     expect(
       containing("Image is too large. Please use an image under 20MB."),
-      "only the recorded multi-file loop still hard-codes the limit",
-    ).toEqual(["src/features/watermark-tool/hooks/useWatermarkEditor.ts"]);
+      "no site still hard-codes the limit",
+    ).toEqual([]);
     expect(containing("Template image is too large")).toEqual([]);
     expect(containing("Layer image is too large")).toEqual([]);
   });
@@ -191,9 +192,10 @@ describe("file-input fold: what may still read a File by hand", () => {
       metadata,
       "EXIF must keep accepting what the MIME allow-list rejects",
     ).toContain('validate: (file) => file.type.startsWith("image/"),');
-    expect(metadata).toContain(
-      'invalidMessage: "Please select a valid image file.",',
-    );
+    expect(
+      metadata,
+      "IN-11: its sentence was the canonical one, so it is inherited, not re-typed",
+    ).not.toContain("invalidMessage");
   });
 
   it("the empty-data-URL asymmetry is pinned on both sides", () => {

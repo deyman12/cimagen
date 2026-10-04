@@ -20,7 +20,7 @@ export default function ExportCard({
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
-          Export / Download
+          Export
         </h2>
       </div>
 

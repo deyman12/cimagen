@@ -1,4 +1,9 @@
 import { ImageIcon, Upload } from "lucide-react";
+import {
+  ACCEPTED_IMAGE_FORMATS,
+  DROPZONE_TITLE,
+  uploadFormatsHint,
+} from "../../../shared/lib/fileValidation.js";
 
 type LowResEmptyStateProps = {
   isDragging: boolean;
@@ -47,13 +52,13 @@ export default function LowResEmptyState({
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
-          Click to upload or drag and drop
+          {DROPZONE_TITLE}
         </p>
         <p
           className="text-xs mt-1 m-0"
           style={{ color: "var(--text-tertiary)" }}
         >
-          JPEG, PNG, WebP, GIF, BMP, or SVG supported (max 20MB)
+          {uploadFormatsHint(ACCEPTED_IMAGE_FORMATS)}
         </p>
       </div>
     </div>

@@ -45,7 +45,6 @@ export default function OcrExportCard({
     <CreatorExportCardShell
       metadata={exportMetadata}
       description="Copy the recognized text or export the current editable result as TXT or JSON."
-      title="Copy / Export / Download"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <ExportButton disabled={disabled} onClick={onCopyText}>

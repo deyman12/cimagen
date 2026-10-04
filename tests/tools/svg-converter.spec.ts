@@ -356,7 +356,7 @@ test.describe("C1 svg-converter functional", () => {
     await uploadImage(page, FIXTURES.invalidText);
     await expect(
       page.getByText(
-        "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+        "Please select a valid image file.",
       ),
       "rejection is explained",
     ).toBeVisible();
@@ -367,7 +367,7 @@ test.describe("C1 svg-converter functional", () => {
       page.getByRole("alert"),
       "the rejection is announced, not only painted",
     ).toHaveText(
-      "Please select a valid image file (JPEG, PNG, WebP, GIF, BMP, or SVG).",
+      "Please select a valid image file.",
     );
     await expect(
       page.getByRole("img", { name: "Generated SVG preview" }),

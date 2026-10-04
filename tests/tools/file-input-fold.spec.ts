@@ -54,11 +54,11 @@ test.describe("file-input fold at the app surface", () => {
     await page.goto(appUrl("/advanced-cropper"));
 
     await uploadImage(page, FIXTURES.invalidText);
-    // `git show HEAD` of the deleted clone said exactly this; the fold inherits
-    // it from `DEFAULT_INVALID_MESSAGE`, so the visible copy is unchanged.
+    // The deleted clone said `... (PNG, JPG, or WEBP)`; IN-11 retired the
+    // enumeration, so this now asserts the shared sentence itself.
     await expect(
-      page.getByText("Please select a valid image file (PNG, JPG, or WEBP)."),
-      "the cropper's own pre-fold sentence, not a generic one",
+      page.getByText("Please select a valid image file."),
+      "the shared rejection sentence, not a feature-local one",
     ).toBeVisible({ timeout: 15_000 });
 
     await uploadImage(page, FIXTURES.smallImage);
@@ -152,7 +152,7 @@ test.describe("file-input fold at the app surface", () => {
     // sentence is what the user now sees.
     await openTemplatePicker(OVER_LIMIT);
     await expect(
-      page.getByText("Image is too large. Please use an image under 20MB."),
+      page.getByText("Image is too large. Please use an image under 20 MB."),
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Template image is too large/)).toHaveCount(0);
 

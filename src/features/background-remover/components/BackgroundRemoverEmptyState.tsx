@@ -1,6 +1,7 @@
 import { Upload } from "lucide-react";
 import type React from "react";
 import CreatorUploadDropzone from "../../../shared/ui/CreatorUploadDropzone.tsx";
+import { DROPZONE_TITLE, uploadFormatsHint } from "../../../shared/lib/fileValidation.js";
 
 export type BackgroundRemoverEmptyStateProps = {
   isDragging: boolean;
@@ -27,8 +28,8 @@ export default function BackgroundRemoverEmptyState({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onOpenImagePicker={onOpenImagePicker}
-      title="Click to upload or drag and drop"
-      description="PNG, JPG, WEBP supported (max 20MB)"
+      title={DROPZONE_TITLE}
+      description={uploadFormatsHint()}
     />
   );
 }

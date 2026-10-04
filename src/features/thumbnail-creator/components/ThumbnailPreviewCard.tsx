@@ -46,7 +46,7 @@ export default function ThumbnailPreviewCard({
         }}
       >
         <p className="text-xs m-0" style={{ color: "var(--text-tertiary)" }}>
-          Output: {WIDTH} x {HEIGHT}px
+          Output: {WIDTH} x {HEIGHT} px
         </p>
       </div>
     </div>

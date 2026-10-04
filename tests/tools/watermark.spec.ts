@@ -86,7 +86,7 @@ async function downloadExportPng(page: Page): Promise<Buffer> {
   const download = await expectDownload(
     page,
     () =>
-      page.getByRole("button", { name: "Export", exact: true }).click(),
+      page.getByRole("button", { name: "Download", exact: true }).click(),
     { extension: "png" },
   );
   return fs.readFileSync((await download.path())!);
@@ -99,7 +99,7 @@ async function downloadExportJpg(page: Page): Promise<Buffer> {
   const download = await expectDownload(
     page,
     () =>
-      page.getByRole("button", { name: "Export", exact: true }).click(),
+      page.getByRole("button", { name: "Download", exact: true }).click(),
     { extension: "jpg" },
   );
   return fs.readFileSync((await download.path())!);
@@ -116,12 +116,12 @@ async function chooseFormat(
 }
 
 /**
- * The Batch/Export card, found by its own heading. Everything inside it is
+ * The Batch Export card, found by its own heading. Everything inside it is
  * addressed in this scope, because the layer settings card carries a *different*
  * control also named Scale on the same page.
  */
 function batchCard(page: Page) {
-  return page.locator("p", { hasText: "Batch / Export" }).locator("..");
+  return page.locator("p", { hasText: "Batch Export" }).locator("..");
 }
 
 /**
@@ -293,12 +293,12 @@ test.describe("watermark tool", () => {
     await expect(page.locator("canvas")).toHaveCount(0);
 
     await expect(
-      page.getByRole("button", { name: "Export", exact: true }),
+      page.getByRole("button", { name: "Download", exact: true }),
     ).toBeDisabled();
     await expect(
-      page.getByRole("button", { name: "Export Image", exact: true }),
+      page.getByRole("button", { name: "Download Image", exact: true }),
     ).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Export ZIP" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Download ZIP" })).toBeDisabled();
 
     expect(realErrors(errors)).toEqual([]);
   });
@@ -311,11 +311,11 @@ test.describe("watermark tool", () => {
 
     await uploadBase(page, FIXTURES.invalidText);
     await expect(
-      page.getByText("Please select a valid image file (PNG, JPG, or WEBP)."),
+      page.getByText("Please select a valid image file."),
     ).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Export", exact: true }),
+      page.getByRole("button", { name: "Download", exact: true }),
     ).toBeDisabled();
     await expect(
       page.getByText("Upload one or many base images to start editing"),
@@ -340,7 +340,7 @@ test.describe("watermark tool", () => {
       page.getByText("small-image.png", { exact: true }).first(),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Export", exact: true }),
+      page.getByRole("button", { name: "Download", exact: true }),
     ).toBeEnabled();
     // default layer is the "CONFIDENTIAL" text layer
     await expect(layerRow(page, "CONFIDENTIAL")).toBeVisible();
@@ -373,7 +373,7 @@ test.describe("watermark tool", () => {
     expect(baseline.subarray(0, 4).equals(PNG_MAGIC), "PNG magic").toBe(true);
 
     await expect(
-      page.getByRole("button", { name: "Export", exact: true }),
+      page.getByRole("button", { name: "Download", exact: true }),
     ).toBeEnabled();
     expect(realErrors(errors)).toEqual([]);
   });
@@ -390,7 +390,7 @@ test.describe("watermark tool", () => {
     await waitForPreviewRendered(page);
 
     await expect(page.getByText("3 uploaded images", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Export ZIP" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Download ZIP" })).toBeEnabled();
     await page.getByText("text-image.png", { exact: true }).first().click();
     await waitForPreviewRendered(page);
     await expect(
@@ -432,7 +432,7 @@ test.describe("watermark tool", () => {
 
     const download = await expectDownload(
       page,
-      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      () => page.getByRole("button", { name: "Download ZIP" }).click(),
       { extension: "zip" },
     );
     const entries = await readZip((await download.path())!);
@@ -465,7 +465,7 @@ test.describe("watermark tool", () => {
 
     const download = await expectDownload(
       page,
-      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      () => page.getByRole("button", { name: "Download ZIP" }).click(),
       { extension: "zip" },
     );
     expect([...(await readZip((await download.path())!)).keys()].sort()).toEqual([
@@ -515,10 +515,10 @@ test.describe("watermark tool", () => {
     await expect(page.getByText("1 uploaded image", { exact: true })).toBeVisible();
     await expect(page.locator("span.truncate", { hasText: "small-image.png" })).toHaveCount(1);
     // The single-image surface is live, which is only true if something became
-    // active. `Export ZIP` stays disabled by the panel's own `imageCount < 2`
+    // active. `Download ZIP` stays disabled by the panel's own `imageCount < 2`
     // rule — a one-image batch is exported as a file, not as an archive.
-    await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Export ZIP" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Download", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Download ZIP" })).toBeDisabled();
 
     // A second append must not steal the selection, and with two cards on screen
     // the strip is the only place that says which image is being edited — the
@@ -546,7 +546,7 @@ test.describe("watermark tool", () => {
 
     const download = await expectDownload(
       page,
-      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      () => page.getByRole("button", { name: "Download ZIP" }).click(),
       { extension: "zip" },
     );
     expect(download.suggestedFilename()).toMatch(/^watermark_\d+\.zip$/);
@@ -600,7 +600,7 @@ test.describe("watermark tool", () => {
 
     const download = await expectDownload(
       page,
-      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      () => page.getByRole("button", { name: "Download ZIP" }).click(),
       { extension: "zip" },
     );
     const entries = await readZip((await download.path())!);
@@ -629,7 +629,7 @@ test.describe("watermark tool", () => {
     await labeledInput(page, "Rename Prefix", "text").fill("acme");
     const download = await expectDownload(
       page,
-      () => page.getByRole("button", { name: "Export ZIP" }).click(),
+      () => page.getByRole("button", { name: "Download ZIP" }).click(),
       { extension: "zip" },
     );
     expect(download.suggestedFilename()).toMatch(/^acme_\d+\.zip$/);
@@ -662,7 +662,7 @@ test.describe("watermark tool", () => {
     ).toBeGreaterThanOrEqual(MIN_DIFF_PIXELS);
 
     await expect(
-      page.getByRole("button", { name: "Export", exact: true }),
+      page.getByRole("button", { name: "Download", exact: true }),
     ).toBeEnabled();
     await expect(page.locator(".animate-spin")).toHaveCount(0);
     expect(realErrors(errors)).toEqual([]);

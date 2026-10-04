@@ -148,7 +148,7 @@ export default function useBackgroundRemover() {
     if (!file) return;
 
     if (!isValidImage(file)) {
-      setError("Please select a valid replacement background image.");
+      setError("Please select a valid image file for the replacement background.");
       return;
     }
 

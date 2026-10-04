@@ -1,5 +1,24 @@
 import { ImageIcon, Upload } from "lucide-react";
+import {
+  DROPZONE_TITLE,
+  uploadFormatsHint,
+} from "../../../shared/lib/fileValidation.js";
 import type { MetadataPreviewCardProps } from "../hooks/useMetadataViewer.js";
+
+/**
+ * Wider than `ACCEPTED_IMAGE_FORMATS` on purpose: this tool reads EXIF from
+ * TIFF/HEIC/AVIF, which the shared image allow-list rejects. The predicate that
+ * accepts them is `useMetadataViewer.ts`'s own MIME-prefix `validate`.
+ */
+const METADATA_IMAGE_FORMATS = [
+  "JPG",
+  "PNG",
+  "WebP",
+  "GIF",
+  "TIFF",
+  "HEIC",
+  "AVIF",
+];
 
 type MetadataPreviewEmptyStateProps = Pick<
   MetadataPreviewCardProps,
@@ -44,13 +63,13 @@ export default function MetadataPreviewEmptyState({
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
-          Click to upload or drag and drop
+          {DROPZONE_TITLE}
         </p>
         <p
           className="text-xs mt-1 m-0"
           style={{ color: "var(--text-tertiary)" }}
         >
-          JPG, PNG, WEBP, GIF, TIFF, HEIC, and AVIF supported (max 20MB)
+          {uploadFormatsHint(METADATA_IMAGE_FORMATS)}
         </p>
       </div>
     </div>

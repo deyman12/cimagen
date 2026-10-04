@@ -6,7 +6,7 @@ export default function CreatorExportCardShell({
   children,
   description,
   metadata = [],
-  title = "Export / Download",
+  title = "Export",
 }: {
   children?: ReactNode;
   description?: string;
