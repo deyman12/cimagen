@@ -88,6 +88,18 @@ release boundary, because no release has been cut.
   nothing about the backslashes. The escaping table is where the `aapt` half lives, and
   the browser assertion now states that split out loud instead of implying the whole
   name was verified.
+- An artifact-layer lock on what the background remover promises (`tests/tools/background-remover.spec.ts`,
+  `a5ac19d`).
+  The download is checked at the pixel level now: its dimensions must equal the source's and exceed the
+  preview's 960 px cap, it must carry real transparency, and — because the preview and the export composite
+  the *same* mask at different sizes — the two must agree on the retained-pixel fraction (0.8420 vs 0.8372)
+  and on the width of the partially-transparent edge band (ratio 1.10). Getting there corrected the record
+  twice: the spec's header had claimed the tool loads MediaPipe from a CDN when every model asset ships
+  same-origin, and the hypothesis this phase opened with — that a *pixel-valued* feather radius makes the
+  uncapped export visibly softer than the capped preview — measured flat across a 1.33–4.00 resolution
+  ratio, so no production behaviour changed. Writing the test also found the page's own race: the Export
+  buttons light up when an image is *chosen*, before the preview has composited, and the first draft was
+  measuring two 300×150 blank canvases until it anchored on the size the result summary advertises.
 
 ### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a
