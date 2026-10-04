@@ -100,6 +100,24 @@ release boundary, because no release has been cut.
   ratio, so no production behaviour changed. Writing the test also found the page's own race: the Export
   buttons light up when an image is *chosen*, before the preview has composited, and the first draft was
   measuring two 300×150 blank canvases until it anchored on the size the result summary advertises.
+- In-tool discovery, opt-in (`src/content/toolRelationships.ts`,
+  `src/shared/lib/relatedTools.ts`, `src/shared/ui/RelatedToolsCard.tsx`). A tool page can now name the
+  one tool that genuinely does the same job, in a compact sidebar card that links there. The relations
+  are **authored, not computed**, because the mechanical option was measured first and does not work:
+  106 of the 406 tool pairs share at least one tag, `generator` sits on 11 tools and `converter` on 9,
+  the *maximum* overlap of any pair is 2, and the 12 pairs that reach it are all inside one category —
+  so tag overlap returns the category, not a relation. What discriminates is a tag sitting on exactly
+  two tools; nine such tags exist, **five name a real job family** (overlay, metadata inspection,
+  templates, app icons, terminal art — ten tools, in both directions) and **four are homonyms** (a logo
+  parody and a watermark both say `brand`; every tool can `export`; a `mosaic` of emoji and a `mosaic`
+  over a face are different acts; `offline` is a property of a model). The other 19 pages render
+  nothing, which is what "opt in" is for. Ten adopting pages gained one call site each and no new prop:
+  each kept its own sidebar spacing convention. Two defects shipped and were caught only at the browser
+  layer — the card's heading had no `id`, so `aria-labelledby` dangled and the region was **nameless**,
+  and JSX strips the gap between two expression children, so the link read `Wasted GeneratorCreate` —
+  and the first draft of the spec proved the cheaper lesson by selecting the card *by that accessible
+  name*, which made its own absence assertions green on every route because the locator matched nothing
+  (`tests/unit/related-tools-ledger.test.ts`, `tests/smoke/related-tools.spec.ts`).
 
 ### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a
