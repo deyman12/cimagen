@@ -74,6 +74,13 @@ release boundary, because no release has been cut.
   the wiring a direct `setInputFiles` call cannot see — and one that reads which
   image-strip cards the editor marks as active, so a selection bug is observable
   even where the preview's own fallback hides it.
+- A ledger that pins shared-helper *calls by their arguments* rather than by the
+  helper's name (`tests/unit/watermark-export-scale.test.ts`, `5efd772`). A census
+  that counts only the name passes happily when the wrong value is handed to the
+  right function, so each call site is pinned with the text of what it passes, and
+  an inline re-derivation of the export size — the shape the single export used to
+  have, and the way the two outputs would quietly disagree again — is pinned to
+  zero occurrences.
 
 ### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a
@@ -312,6 +319,17 @@ release boundary, because no release has been cut.
   harmless while every pick replaced, and a button that stops responding the
   moment appends exist, because re-choosing the same set of files fires no change
   event at all.
+- The watermark tool's export **Scale** select now changes the size of what you
+  download from a batch (`useWatermarkEditor.ts` + `editorLayerUtils.ts`,
+  `5efd772`). It always applied to a single export and never once to the ZIP,
+  because the batch export built its own option list — format, quality, prefix —
+  and the multiplier was simply not in it. Choosing 4x produced a ZIP at 1x, and
+  the only way to notice was to open it. One helper now sizes the finished
+  composite for both paths, so they cannot disagree about what 2x means, and 1x
+  returns the untouched canvas — the reason the default download is still
+  byte-for-byte the file it was before this existed. The control had no test at
+  all beforehand; it now has two that read the downloaded artifact's own PNG
+  header, one for each path.
 
 ### Performance
 
