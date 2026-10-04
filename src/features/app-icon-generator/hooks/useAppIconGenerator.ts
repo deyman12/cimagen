@@ -27,7 +27,7 @@ export default function useAppIconGenerator() {
   const [zoom, setZoom] = useState(1.0);
   const [backgroundColor, setBackgroundColor] = useState("#ffffff");
   const [androidName, setAndroidName] = useState("ic_launcher");
-  const [appName, setAppName] = useState("[App Name]");
+  const [appName, setAppName] = useState("");
   const [badgeEnabled, setBadgeEnabled] = useState(false);
   const [badgeText, setBadgeText] = useState("NEW");
   const [badgeColor, setBadgeColor] = useState("#ff0000");
@@ -107,6 +107,7 @@ export default function useAppIconGenerator() {
         zoom,
         backgroundColor,
         androidName,
+        appName,
         badge,
       });
       const url = URL.createObjectURL(zipBlob);
@@ -129,7 +130,7 @@ export default function useAppIconGenerator() {
       disabled: !sourceCanvas,
       exportMetadata: [
         ["Android", androidName],
-        ["App", appName],
+        ["App", appName.trim() || "-"],
         ["Badge", badgeEnabled ? badgeText : "Off"],
         ["Background", backgroundColor],
       ] as Array<[string, string]>,

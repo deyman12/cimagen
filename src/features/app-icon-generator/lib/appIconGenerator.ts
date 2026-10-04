@@ -24,6 +24,8 @@ export type AppIconGenerateOptions = {
   zoom?: number;
   backgroundColor?: string;
   androidName?: string;
+  /** Launcher label. Blank means "not supplied" and writes no resource file. */
+  appName?: string;
   badge?: AppIconBadge | null;
 };
 
@@ -192,6 +194,39 @@ function generateAndroidXML(
   return { launcherXML, backgroundXML };
 }
 
+/**
+ * Escape a value for an Android string resource.
+ *
+ * Two passes. The `aapt` pass has an order that matters: backslash first,
+ * because every rule below it writes one. The XML pass is independent of that
+ * order — its entities (`&amp;`, `&lt;`, `&gt;`) introduce no character the
+ * `aapt` rules look for — so swapping the two produces the same bytes, and no
+ * test can tell them apart (measured, arm `E6`).
+ */
+export function escapeAndroidResourceString(value: string): string {
+  const aaptEscaped = value
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"')
+    .replace(/^([@?])/, "\\$1");
+  return aaptEscaped
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * The launcher label lives in a string resource, not in the icon files, so an
+ * app name reaches a project through this file. Blank names write nothing:
+ * `generateAppIcons` omits the resource rather than shipping an empty label.
+ */
+export function generateAndroidStringsXML(appName: string): string {
+  return `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${escapeAndroidResourceString(appName)}</string>
+</resources>`;
+}
+
 type IOSContentsImage = {
   size: string;
   idiom: string;
@@ -338,6 +373,7 @@ export async function generateAppIcons(
     zoom = 1.0,
     backgroundColor = "#ffffff",
     androidName = "ic_launcher",
+    appName = "",
     badge = null,
   } = options;
 
@@ -424,6 +460,13 @@ export async function generateAppIcons(
 
   const valuesFolder = androidFolder.folder("values")!;
   valuesFolder.file("ic_launcher_background.xml", backgroundXML);
+  // The launcher label is a string resource, not an icon, so this is the only
+  // file an app name can reach. Blank writes nothing rather than an empty
+  // label, which would replace the host project's own name with nothing.
+  const trimmedAppName = appName.trim();
+  if (trimmedAppName) {
+    valuesFolder.file("strings.xml", generateAndroidStringsXML(trimmedAppName));
+  }
 
   // Generate iOS icons
   const iosFolder = zip.folder("ios")!;

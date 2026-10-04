@@ -83,6 +83,7 @@ export default function AppIconSettingsCard({
           <input
             type="text"
             value={appName}
+            placeholder="My App"
             onChange={(e) => onAppNameChange(e.target.value)}
             className="w-full px-3 py-2 rounded-lg text-sm border-none"
             style={{
