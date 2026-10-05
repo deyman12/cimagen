@@ -118,6 +118,23 @@ release boundary, because no release has been cut.
   and the first draft of the spec proved the cheaper lesson by selecting the card *by that accessible
   name*, which made its own absence assertions green on every route because the locator matched nothing
   (`tests/unit/related-tools-ledger.test.ts`, `tests/smoke/related-tools.spec.ts`).
+- **A tool can no longer be half-registered.** Three files must agree for a tool to exist:
+  `src/app/routes.ts` declares the path, `src/content/tools.ts` declares the card that links to it, and
+  `src/config/seo-pages.json` declares its metadata. Two of the three were already joined inside
+  `scripts/generateSEO.js`; the third was enforced by a sentence in a comment. The build now refuses any
+  disagreement in either direction across all **three**, and because that script runs inside
+  `npm run build` — which `pretest` runs before the browser suite — a card pointing at a route that does
+  not exist stops the build instead of surfacing as a broken link. Measured before it was written, and
+  the tree was already clean: 29 hrefs against 29 tool routes plus home, **zero headroom** on the old
+  smoke count, so this is prevention. What a count cannot see is exactly what the row was for — a
+  *misspelled* href keeps 29 cards on the page and points one of them at a 404, where the app renders its
+  own not-found panel under the **home page's title** with no error anywhere.
+  `tests/smoke/routes.spec.ts` now names both directions instead of counting, and
+  `tests/unit/registry-drift.test.ts` re-runs the gate's own regexes against the imported data, because
+  the quiet failure of a text-scanning gate is a matcher that stops seeing a row: a check that tests
+  nothing, reporting green. The gate is honest about its one blind spot — widen its home exemption and it
+  will bless a real orphan — which is why the unit layer stands behind it rather than trusting it
+  (`reports/89`).
 
 ### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a
