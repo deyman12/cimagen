@@ -14,7 +14,8 @@ import { uploadImage } from "../helpers/upload";
  * held over time.
  *
  * The census that produced these arms (`reports/88` §1) found that silence is a
- * property of a **verb**, not of a feature: three sentences exist, and a tool
+ * property of a **verb**, not of a feature: four sentences exist — the three
+ * below plus the closer PG-23 gave `processing` — and a tool
  * can be loud about one and mute about the next. Each arm therefore names the
  * verbs *that route owes*, derived from what the built app paints:
  *
@@ -188,6 +189,105 @@ test.describe("the announce verbs, at the routes that owe them", () => {
       expect(realErrors(errors)).toEqual([]);
     });
   }
+});
+
+/**
+ * PG-23 / EV-157. Every other arm in this file asks whether a sentence was
+ * *said*; this one asks whether it was ever **unsaid**. The application pass
+ * found that 16 of 23 driven routes left `Processing...` in the region after the
+ * job had provably finished — a screen-reader user learns a job started and
+ * never learns it stopped, because no owner had a terminal sentence to speak.
+ *
+ * It also carries the coalescing half (EV-159): the same probe measured 12
+ * live-region mutations for 12 slider nudges *before* this fix, so the burst
+ * assertion is what stops the closer from doubling the noise instead of
+ * collapsing it.
+ */
+test("/image-to-line-art closes the sentence it opened, and a burst says it once", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await page.addInitScript(RECORDER_SCRIPT);
+  await page.goto(appUrl("/image-to-line-art"));
+
+  const strip = (texts: string[]): string[] =>
+    texts.map((text) => text.replace(/[\u200B]/g, ""));
+
+  await uploadImage(page, FIXTURES.smallImage);
+  await page.waitForTimeout(2_500);
+
+  const afterUpload = strip(await announced(page));
+  expect(
+    afterUpload.some((text) => text.includes("Processing...")),
+    `the start sentence, saw ${JSON.stringify(afterUpload)}`,
+  ).toBe(true);
+  expect(
+    afterUpload.at(-1),
+    `the region settles on the closer, saw ${JSON.stringify(afterUpload)}`,
+  ).toContain("Processing complete.");
+
+  const slider = page.locator('input[type="range"]').first();
+  await expect(slider).toBeEnabled();
+  const before = (await announced(page)).length;
+  // 300 ms apart: longer than one preview job, shorter than the settle window.
+  // That is the regime EV-159 measured — the pre-fix hook produced a mutation
+  // per nudge here — and pressing back-to-back does not reach it, because the
+  // flag never falls between rises and every design looks coalesced.
+  for (let nudge = 0; nudge < 10; nudge += 1) {
+    await slider.press("ArrowRight");
+    await page.waitForTimeout(300);
+  }
+  await page.waitForTimeout(2_500);
+
+  const burst = strip((await announced(page)).slice(before));
+  const starts = burst.filter((text) => text.includes("Processing..."));
+  console.log(
+    `/image-to-line-art 10 nudges → ${burst.length} mutations, ${JSON.stringify(burst)}`,
+  );
+  expect(
+    starts.length,
+    `one slider session is one episode, saw ${starts.length} start sentences: ${JSON.stringify(burst)}`,
+  ).toBeLessThanOrEqual(2);
+  expect(
+    strip(await announced(page)).at(-1),
+    "the region is not left on a start sentence",
+  ).toContain("Processing complete.");
+
+  expect(realErrors(errors)).toEqual([]);
+});
+
+/**
+ * The `/face-blur` variant of EV-157 said the opposite thing to the strand: the
+ * region held `Processing...` while the tool was *waiting for a click*, so it
+ * misinformed by claiming work that had already finished. That reading was a
+ * claim about a state, not about a sentence, and PG-23's remedy only holds for
+ * it if `isBusy` (`useFaceBlur.ts:305`, `isDetecting || isRendering`) really
+ * drops when detection completes — so this route is driven rather than argued.
+ * If it passes, no third verb was needed: idle-after-job is exactly what the
+ * closer says.
+ */
+test("/face-blur says the job ended when it ends and the tool waits on the user", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await page.addInitScript(RECORDER_SCRIPT);
+  await page.goto(appUrl("/face-blur"));
+
+  await uploadImage(page, FIXTURES.facePhoto);
+  const exportButton = page.getByRole("button", { name: "PNG", exact: true });
+  await expect(exportButton.first(), "detection finished").toBeEnabled({
+    timeout: 60_000,
+  });
+  await page.waitForTimeout(1_500);
+
+  const all = (await announced(page)).map((text) => text.replace(/[\u200B]/g, ""));
+  console.log(`/face-blur sequence: ${JSON.stringify(all)}`);
+  expect(
+    all.at(-1),
+    `waiting on the user is not "processing": ${JSON.stringify(all)}`,
+  ).toContain("Processing complete.");
+
+  expect(realErrors(errors)).toEqual([]);
 });
 
 /**

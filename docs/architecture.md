@@ -86,14 +86,26 @@ One app-shell live region (`shared/ui/StatusAnnouncer.tsx`, a `role="status"`
 Producers call `shared/lib/liveAnnouncer.ts#announce()`; the store alternates a
 zero-width suffix so a repeated sentence still mutates the region.
 
-Three sentences exist, and each has exactly one owner. A feature does not choose
+Four sentences exist, and each has exactly one owner. A feature does not choose
 among them and does not write its own:
 
 | The route performs | Sentence | Owner |
 | --- | --- | --- |
 | work the page paints as busy (`animate-spin`) | `Processing...` | `shared/hooks/useAnnounceStatus(flag, …)`, called where the flag is painted |
+| that work ending | `Processing complete.` | the same hook — it owns both edges of the flag |
 | an export that takes time | `Exporting...` | `shared/hooks/useExportSingleFlight` — `tryBegin()` announces as it claims |
 | a file handed to the browser | `Download started: <filename>` | `shared/lib/exportImage.ts#downloadBlob` |
+
+The store keeps only the newest message and has no `clear()`, so a start sentence
+with no end is a live region stuck on `Processing...` after the job is provably
+over — which is what 16 of 23 driven routes did before PG-23 (`reports/92`).
+Stopping is therefore a **verb the owner speaks**, not something a feature opts
+into: `useAnnounceStatus` says the closer once the flag has stayed down for
+600 ms, and a flag that rises again in that window cancels the closer instead of
+starting a second `Processing...`. That coalescing is not decoration. A preview
+flag toggles per slider nudge — measured at 12 value changes and **12 live-region
+mutations** on one route (`reports/93`) — so adding the closer without collapsing
+the burst would have doubled how often the app interrupts the user.
 
 The boundary is the **verb**, not the feature. IN-08 opened as "five features
 never call `useAnnounceStatus`"; measuring the built app instead of the imports
@@ -102,7 +114,9 @@ next — `lowres-generator` announced the export start and swallowed the filenam
 while `ico-converter` announced nothing at all across six downloads. So the rule
 is "reach the owner that speaks your verb", and the way to fail it is to bypass
 it: a hand-rolled `document.createElement("a")` download works and says nothing,
-which is why seven of them were folded into `downloadBlob`.
+which is why seven of them were folded into `downloadBlob`. PG-23 is the same
+lesson from the other side: IN-08 fixed *which* verbs speak and could not fix
+*when* they stop, because stopping was not a sentence anyone owned.
 
 Two corollaries the same measurement produced:
 
@@ -117,9 +131,11 @@ Two corollaries the same measurement produced:
 
 Enforcement is layered by what each layer can see:
 `tests/unit/announce-ownership.test.ts` refuses a new anchor, a feature with no
-owner at all, an async export without the funnel, and a fourth sentence.
-`tests/tools/announce-coverage.spec.ts` drives the real routes and reads the
-region, which is the only way to catch an owner that exists but never fires.
+owner at all, an async export without the funnel, a fifth sentence and a feature
+that copies the closer. `tests/tools/announce-coverage.spec.ts` drives the real
+routes and reads the region, which is the only way to catch an owner that exists
+but never fires — and the only way to see whether the region is left *on* a start
+sentence, which no source read can tell you.
 
 ## Edit history
 

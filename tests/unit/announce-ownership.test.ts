@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
  * a feature, and three owners already cover the verbs a tool can perform —
  *
  *   preview/processing busy  → `useAnnounceStatus(flag, "Processing...")`
+ *   processing finished      → the same hook's `SETTLE_MS` closer (PG-23)
  *   export started           → `useExportSingleFlight.tryBegin()` → "Exporting..."
  *   artifact handed over     → `downloadBlob()` → "Download started: <file>"
  *
@@ -264,8 +265,8 @@ describe("the announcement text has owners", () => {
       .toEqual(ALLOWED.filter((rel) => rel !== "src/shared/lib/liveAnnouncer.ts"));
   });
 
-  /** The three sentences, as the browser layer will observe them. */
-  it("the owners say the three sentences and no more", () => {
+  /** The four sentences, as the browser layer will observe them. */
+  it("the owners say the four sentences and no more", () => {
     expect(read("src/shared/hooks/useAnnounceStatus.ts")).toContain(
       "announce(message)",
     );
@@ -273,5 +274,36 @@ describe("the announcement text has owners", () => {
       'announce("Exporting...")',
     );
     expect(read("src/shared/lib/exportImage.ts")).toContain("Download started:");
+    expect(read("src/shared/hooks/useAnnounceStatus.ts")).toContain(
+      'DEFAULT_DONE_MESSAGE = "Processing complete."',
+    );
+  });
+
+  /**
+   * PG-23's terminal sentence is the hook's, not the features'. This arm is the
+   * narrow version of that claim: no feature may *copy* the closer, since that
+   * is how a hand-written one starts (`announce()` itself is already refused by
+   * the arm above). Only the shared owner re-arms the cancel-on-next-start that
+   * keeps a slider burst from shouting (EV-159), so a copied sentence is a tool
+   * that silently does not coalesce.
+   */
+  it("no feature words its own completion", () => {
+    const offenders = srcFiles(join("src", "features"))
+      .map(relOf)
+      .filter((rel) => contains(rel, "Processing complete."))
+      .sort();
+    expect(offenders, "feature files that say the owner's closer").toEqual([]);
+  });
+
+  /**
+   * The coalescing is a property of the owner, so the owner must keep both
+   * halves: a cancel that only clears a timer without re-arming would strand
+   * the region on "Processing..." exactly as the missing sentence did.
+   */
+  it("the completion is cancelled by the next start, not merely timed", () => {
+    const text = read("src/shared/hooks/useAnnounceStatus.ts");
+    expect(text).toContain("clearTimeout(pending.current)");
+    expect(text).toContain("if (!started.current)");
+    expect(text).toMatch(/started\.current = false;\s*announce\(doneMessage\)/);
   });
 });

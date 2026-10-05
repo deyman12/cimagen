@@ -293,9 +293,20 @@ describe("every busy-overlay site announces Processing...", () => {
     expect(new Set(messages)).toEqual(new Set(["Processing..."]));
   });
 
+  /**
+   * PG-23 moved this pin. It used to read the whole hook as one line
+   * (`if (active) announce(message);`), so the shape and the claim were the same
+   * text — the claim being that an idle mount says nothing. That claim still
+   * holds and still needs pinning; what changed is that the hook now owns the
+   * falling edge too, which one regex could only preserve by deleting the new
+   * half. Split into the two facts the arm guards: the start sits inside an
+   * `active` branch, and a fall with no open episode returns before either
+   * sentence is spoken.
+   */
   it("is edge-triggered on active, so an idle mount stays silent", () => {
     const text = textOf("src/shared/hooks/useAnnounceStatus.ts");
-    expect(text).toMatch(/if \(active\) announce\(message\);/);
-    expect(text).toMatch(/\[active, message\]/);
+    expect(text).toMatch(/if \(active\) \{[\s\S]*?announce\(message\);/);
+    expect(text).toMatch(/if \(!started\.current\) return;/);
+    expect(text).toMatch(/\[active, message, doneMessage\]/);
   });
 });
