@@ -184,6 +184,22 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Two upload pickers stopped accepting files the rest of the app rejects, and a deleted
+  watermark can be re-picked.** `background-remover`'s replacement-background input took a
+  20 MiB + 1 byte image that the input next to it refused, and `watermark-tool`'s
+  image-layer input ran **no check at all** — a `text/plain` file became a layer. Both are
+  now instances of the shared single-image chooser that already has 24 call sites in the
+  product, so they reject with the product's two sentences (`Image is too large. Please use
+  an image under 20 MB.`, `Please select a valid image file.`) while the replacement picker
+  keeps its own wording for a non-image. The layer input also gained the element reset every
+  other picker has, so choosing the same watermark file again after deleting its layer works
+  instead of doing nothing. **This is deliberately stricter**: the census found no product
+  reason for the difference — both pickers already offered the identical seven-format list,
+  and both pages already advertised "max 20 MB" in their own copy, so the clones were the
+  thing contradicting the app. Measurement and the class-A decision: `reports/85`; the fold,
+  its three behaviour changes and a six-leg mutation battery with an inert control:
+  `reports/86`.
+
 - **The phone screens are now measured, not assumed.** Every tool page is driven at
   390×844 and 768×1024 against the built app, and what that census found was not a page
   that scrolls sideways — it was **text and targets getting no room**. Three things
