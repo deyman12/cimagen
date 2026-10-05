@@ -12,6 +12,7 @@ import {
   buildProbeGif,
   buildProbePng,
   buildProbeSvg,
+  buildProbeTiff,
   crc32,
   probeColorIndex,
   probeFixture,
@@ -328,5 +329,121 @@ describe("format fixtures: SVG and the registry", () => {
       bmp: "4dcd02728c02c23f",
       svg: "c0344952d9749cc8",
     });
+  });
+});
+
+/**
+ * The TIFF is a different kind of fixture: `metadata-viewer` promises TIFF in
+ * its dropzone sentence and the repo had no TIFF to hold it to that. What makes
+ * that promise testable is a container whose tags are really there, so this
+ * walks the IFD independently of the builder — offsets, entry order, the two
+ * strings the tool is supposed to find.
+ *
+ * Interoperability is proved where it belongs: `format-matrix.spec.ts` hands the
+ * same bytes to `exifr` through the running app. A node-side parse of one's own
+ * encoding proves the arithmetic, not the product.
+ */
+describe("probe TIFF", () => {
+  const tiff = () => buildProbeTiff();
+
+  it("is a classic little-endian TIFF whose IFD walks clean", () => {
+    const bytes = tiff();
+    const dv = view(bytes);
+    expect([dv[0], dv[1]]).toEqual([0x49, 0x49]); // "II"
+    expect(dv.readUInt16LE(2)).toBe(42);
+
+    const ifd = dv.readUInt32LE(4);
+    const count = dv.readUInt16LE(ifd);
+    expect(count).toBe(11);
+
+    const tags: number[] = [];
+    for (let i = 0; i < count; i += 1) {
+      tags.push(dv.readUInt16LE(ifd + 2 + i * 12));
+    }
+    expect(tags, "IFD entries are in ascending tag order").toEqual(
+      [...tags].sort((a, b) => a - b)
+    );
+    expect(dv.readUInt32LE(ifd + 2 + count * 12), "no further IFD").toBe(0);
+    expect(ifd + 2 + count * 12 + 4, "the file ends at the IFD link").toBe(bytes.length);
+  });
+
+  it("carries Make and Model as real NUL-terminated strings", () => {
+    const dv = view(tiff());
+    const bytes = tiff();
+    const ifd = dv.readUInt32LE(4);
+    const entry = (tag: number) => {
+      for (let i = 0; i < dv.readUInt16LE(ifd); i += 1) {
+        const o = ifd + 2 + i * 12;
+        if (dv.readUInt16LE(o) === tag) {
+          return {
+            type: dv.readUInt16LE(o + 2),
+            count: dv.readUInt32LE(o + 4),
+            offset: dv.readUInt32LE(o + 8),
+          };
+        }
+      }
+      throw new Error(`tag ${tag} not written`);
+    };
+
+    for (const [tag, text] of [
+      [271, "CimaGen"],
+      [272, "probe-tiff"],
+    ] as const) {
+      const e = entry(tag);
+      expect(e.type, `tag ${tag} is ASCII`).toBe(2);
+      expect(e.count, `tag ${tag} counts its NUL`).toBe(text.length + 1);
+      expect(
+        Buffer.from(bytes.subarray(e.offset, e.offset + e.count)).toString("latin1"),
+        `tag ${tag} payload`
+      ).toBe(`${text}\0`);
+    }
+
+    // The trap, pinned. 270 is ImageDescription: a fixture that writes the maker
+    // there is still a valid TIFF, and the app still reads a field count off it —
+    // it just reports the wrong tag name. Nothing but an explicit absence check
+    // keeps that from coming back as "Make: probe-tiff".
+    expect(
+      () => entry(270),
+      "ImageDescription is not written, so Make really is the 271 entry"
+    ).toThrow(/tag 270 not written/);
+  });
+
+  it("describes exactly the 22x22 strip the other encodings draw", () => {
+    const dv = view(tiff());
+    const ifd = dv.readUInt32LE(4);
+    const count = dv.readUInt16LE(ifd);
+    const value = (tag: number) => {
+      for (let i = 0; i < count; i += 1) {
+        const o = ifd + 2 + i * 12;
+        if (dv.readUInt16LE(o) === tag) {
+          const type = dv.readUInt16LE(o + 2);
+          const n = dv.readUInt32LE(o + 4);
+          return type === 3 && n === 1
+            ? dv.readUInt16LE(o + 8)
+            : dv.readUInt32LE(o + 8);
+        }
+      }
+      throw new Error(`tag ${tag} not written`);
+    };
+
+    expect(value(256)).toBe(PROBE_SIZE);
+    expect(value(257)).toBe(PROBE_SIZE);
+    expect(value(259), "uncompressed").toBe(1);
+    expect(value(262), "RGB").toBe(2);
+    expect(value(277)).toBe(3);
+    expect(value(278), "one strip").toBe(PROBE_SIZE);
+    expect(value(279)).toBe(PROBE_SIZE * PROBE_SIZE * 3);
+
+    // Top-left quadrant pixel, read straight out of the strip.
+    const strip = value(273);
+    expect([dv[strip], dv[strip + 1], dv[strip + 2]]).toEqual([
+      0xe6, 0x39, 0x46,
+    ]);
+  });
+
+  it("is deterministic and digest-pinned", () => {
+    expect(Array.from(tiff())).toEqual(Array.from(buildProbeTiff()));
+    expect(digest(tiff())).toBe("0babafbac9423368");
+    expect(tiff().length).toBe(1623);
   });
 });

@@ -98,19 +98,61 @@ and no conjunction, so the fold keeps that and the ledger pins both shapes
   be cosmetic.
 - **No new prop, no new component.** `invalidMessage` already existed; this
   phase deleted four uses of it rather than adding a knob to keep them.
-- **No broadened promise without runtime proof.** See the open item below.
+- **No broadened promise without runtime proof.** Nothing here widened a format
+  list; what changed is that the two lists wider than the trio are now measured
+  at their own routes. See the measured section below.
 
-## Open item this census created
+## The format sentence, measured
 
-`getImageAcceptAttribute()` publishes seven MIME types (`jpeg, jpg, png, webp,
-gif, bmp, svg+xml`) to the OS picker and `isValidImage()` accepts all seven, yet
-**ten** user-facing sentences advertise three formats (`uploadFormatsHint()` ×7
-plus `DROPZONE_CLICK_HINT` ×3), **one** advertises six (`lowres-generator`, the
-validator's own list) and **one** advertises seven (`metadata-viewer`, whose
-picker is deliberately wider than the image allow-list because EXIF has to reach
-TIFF/HEIC/AVIF). Both cannot be right. Aligning them is **not** a wording change:
-making the dropzone claim `JPEG, PNG, WebP, GIF, BMP, or SVG` promises that a GIF
-or an SVG renders, and no fixture, test or screenshot in this repo has ever
-uploaded a GIF/BMP/SVG through a tool. So the claims are now spelled canonically
-and their *content* is untouched. Proving it needs per-format fixtures driven at
-the browser surface first — recorded as a follow-up, not silently assumed.
+IN-11's census left this open and refused to close it on wording. It is now
+settled at the browser surface: `reports/85` proved six formats through
+`/color-palette-extractor`, `reports/87` proved them through `/lowres-generator`
+and five of the seven names through `/metadata-viewer`.
+
+**The twelve dropzone sentences are not all making the same promise, and the
+difference is the reason none of them was widened.** Three kinds of claim wear
+the words "supported":
+
+| Kind | What it asserts | Who owns it | Sites | Proof |
+| --- | --- | --- | --- | --- |
+| **Product support** | this tool decodes, processes and exports this format | `uploadFormatsHint(list)` | 10 × `PNG, JPG, WebP` · 1 × six formats (`lowres-generator`) | per-route browser matrix; the six-format site is proved **at its own route**, not borrowed |
+| **Acceptance** | the validator lets this file through the picker | `ACCEPTED_IMAGE_FORMATS`, derived from `VALID_IMAGE_MIME_TYPES` | 1 (`validateImageFiles`, live only in `pdf-converter`'s batch rejection) | true by construction: the list *is* the predicate's allow-list, and `terminology-single-source.test.ts` pins the derivation |
+| **Container reach** | this feature reads a file the shared allow-list rejects | `METADATA_IMAGE_FORMATS` + `METADATA_IMAGE_ACCEPT_ATTRIBUTE` | 1 (`metadata-viewer`) | 5 of 7 names proved; **HEIC and AVIF are unmeasured** — see below |
+
+So the ten three-format sentences and the one six-format sentence are not a
+contradiction in one claim: the trio is an under-promise about product support,
+the six-name line is the validator's boundary quoted as support, and only the
+measurement decides whether those are the same statement for a given route.
+After `reports/87` they are for `lowres-generator`, where all six pass decode →
+degrade → readable canvas → export. The other ten keep the trio, because a
+format that renders at one tool does not owe its promise to any other: each
+widening still needs its own per-tool claim, and `§9` forbids reading one off a
+MIME list.
+
+### What measurement refused
+
+- **HEIC and AVIF stay unmeasured.** Naming them is what the *picker* offers
+  (`.heic,.heif,.avif` in that page's `accept`), and `exifr` parses those
+  containers, but this repo can neither commit nor synthesise one: a HEIC needs
+  an HEVC coder and an AVIF an AV1 coder, so a hand-built box would only prove
+  that a file written to match a specification parses as itself. The names stay
+  in the sentence — deleting a claim because it could not be tested would be an
+  unmeasured change of the same kind that adding one would be — and they are
+  recorded here as **not runtime-proved**, so no later phase reads the row as
+  six-of-seven or seven-of-seven.
+- **TIFF is proved, and the proof is narrower than the sentence.** The
+  hand-encoded `probe.tiff` yields 24 fields with `Make`/`Model` read back by
+  name from the exported JSON, so the tool's actual job works on a container the
+  shared allow-list rejects. Its *preview* does not: Chromium has no TIFF image
+  decoder, `naturalWidth` is `0`, and nothing on the page says so. Recorded as
+  **EV-147**, not fixed here — the fix is a preview state, not a wording change.
+- **One format, two spellings, deliberately.** `BASIC_IMAGE_FORMATS` says `JPG`
+  and the derived `ACCEPTED_IMAGE_FORMATS` says `JPEG`. They are not on any
+  single page together — the six-name list appears as a hint on
+  `lowres-generator` and as a batch rejection in `pdf-converter`, the trio
+  everywhere else — so unifying them would change ten visible sentences for a
+  distinction no user can see on one screen, which is the same call
+  `exportTypes.ts:25` records for the export labels ("consolidation must not
+  change visible text"). Written down instead of renamed: `JPG` is
+  file-extension spelling for a choice the user makes, `JPEG` is the MIME-derived
+  name of the same format in a list generated from the allow-list.

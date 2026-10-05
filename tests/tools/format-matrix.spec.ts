@@ -7,6 +7,7 @@ import {
   PROBE_COLORS,
   PROBE_SIZE,
   boundaryFile,
+  metadataProbeTiff,
   nonImageFile,
   oversizedFile,
   probeFixture,
@@ -450,5 +451,265 @@ test.describe("picker clones: post-fold contract", () => {
       await inputState(page, LAYER_INPUT),
       "the element holds nothing, which is what makes an unchanged re-pick fire"
     ).toEqual({ value: "", files: 0 });
+  });
+});
+
+/**
+ * IN-11 §9 — the copy that already claims six formats.
+ *
+ * `docs/terminology.md`'s open item counts the format sentences in the product:
+ * ten advertise three, one advertises six, one advertises seven. The six-format
+ * site is `lowres-generator`, whose line is `ACCEPTED_IMAGE_FORMATS` — the
+ * validator's own list, restated to the user. `reports/85` proved all six at
+ * `/color-palette-extractor`, which advertises three, so the site carrying the
+ * widest input claim is *not* the site with the evidence. That gap is what this
+ * block closes, at lowres's own surface.
+ *
+ * The claims here are lowres's own, not the palette's:
+ *   1. the picker publishes the same MIME list the sentence is derived from
+ *   2. the app decodes the file at this route
+ *   3. the degrade pipeline produces a canvas at the source dimensions
+ *   4. that canvas is *readable* — `getImageData` does not throw — which is the
+ *      claim a MIME list cannot make: an SVG that draws but taints the canvas
+ *      would pass 1-3 and break every export here
+ *   5. a real export hands over bytes
+ *
+ * Colour equality is deliberately not asserted: `level 5` with JPEG artifacts
+ * and blur on by default rewrites the pixels, so "the four quadrant colours
+ * survive" would be a false claim about this tool even when it works.
+ */
+test.describe("the six-format copy site: lowres-generator", () => {
+  const openLowRes = (page: Page) => openRoute(page, "/lowres-generator");
+
+  /** The processed canvas is the second one in the comparison slider. */
+  const processedCanvas = (page: Page) => page.locator("canvas").nth(1);
+
+  test("the picker publishes exactly the six-format MIME list", async ({ page }) => {
+    await openLowRes(page);
+    const accept = await page
+      .locator('input[type="file"]')
+      .first()
+      .getAttribute("accept");
+    expect(accept).toBe(ACCEPT_MIME_LIST);
+  });
+
+  for (const row of ROWS) {
+    test(`${row.label}: decode -> degrade -> readable canvas -> export`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      const errors = trackErrors(page);
+      await openLowRes(page);
+      await uploadFile(page, row.file());
+
+      // Claims 2 + 3: the pipeline ran and reported the size it processed.
+      await expect(
+        page.getByText(`Preview ${row.width} x ${row.height}`),
+        `${row.label} degrades at its own dimensions`
+      ).toBeVisible({ timeout: 60_000 });
+
+      // Claim 4, and the one that can only be earned here: an opaque pixel
+      // exists, so the canvas was painted *and* is not tainted. A SecurityError
+      // would make this evaluate reject, which is a red test, not a pass.
+      const read = await processedCanvas(page).evaluate((el) => {
+        const canvas = el as HTMLCanvasElement;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return { error: "no 2d context" };
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let opaque = 0;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] === 255) opaque += 1;
+        }
+        return { width: canvas.width, height: canvas.height, opaque };
+      });
+      expect(read, `${row.label} processed canvas is readable`).toEqual({
+        width: row.width,
+        height: row.height,
+        opaque: expect.any(Number),
+      });
+      expect(
+        (read as { opaque: number }).opaque,
+        `${row.label} painted something onto the export canvas`
+      ).toBeGreaterThan(0);
+
+      // Claim 5: the format the card names, through the real download path.
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 60_000 }),
+        page.getByRole("button", { name: "PNG", exact: true }).click(),
+      ]);
+      const exported = await download.path();
+      expect(exported, `${row.label} export persisted`).not.toBeNull();
+      expect(
+        fs.statSync(exported!).size,
+        `${row.label} export has bytes`
+      ).toBeGreaterThan(0);
+
+      expect(realErrors(errors), `${row.label} ran without app errors`).toEqual([]);
+    });
+  }
+});
+
+/**
+ * IN-11 §9 — the copy that already claims seven formats.
+ *
+ * `metadata-viewer` names TIFF, HEIC and AVIF, which the shared image allow-list
+ * rejects: its own `validate` is `file.type.startsWith("image/")` and its `accept`
+ * is an extension list (`.tif,.tiff,.heic,.heif,.avif`), because EXIF has to reach
+ * containers the app cannot draw. Nothing in the repo had a file of any of those
+ * types, so the sentence was a restatement of what the picker offers.
+ *
+ * What can be earned here, and what cannot:
+ *  - TIFF is encodable from constants (`buildProbeTiff`), so the claim gets a real
+ *    test — and the test is where the interesting half of it showed up.
+ *  - HEIC and AVIF are not. They need an HEVC/AV1 coder, none is committed, and a
+ *    hand-built container would only prove that a box written to match a
+ *    specification parses. `reports/87` records those two as unmeasured rather
+ *    than letting five green rows imply seven proved names.
+ *
+ * The field counts below are measurements, read off the running app, not
+ * expectations about what a format "should" carry. `0 fields` is a pass: the tool
+ * accepted the file, parsed it and reported honestly that there is nothing in it.
+ * The one row that does *not* fully pass is TIFF's preview, recorded as a finding
+ * in the assertion below rather than softened into a green.
+ */
+test.describe("the seven-name copy site: metadata-viewer", () => {
+  type ClaimRow = {
+    label: string;
+    file: () => ReturnType<typeof probeFixture> | string;
+    /** Measured field count for this exact file at this exact surface. */
+    fields: number;
+    /** Measured preview decode: Chromium draws this container or it does not. */
+    decodes: boolean;
+    naturalWidth: number;
+  };
+
+  const ROWS_META: ClaimRow[] = [
+    { label: "JPG", file: () => FIXTURES.gpsImage, fields: 259, decodes: true, naturalWidth: 958 },
+    { label: "PNG", file: () => probeFixture("png"), fields: 14, decodes: true, naturalWidth: PROBE_SIZE },
+    { label: "WebP", file: () => FIXTURES.sampleOcr, fields: 0, decodes: true, naturalWidth: 1197 },
+    { label: "GIF", file: () => probeFixture("gif"), fields: 0, decodes: true, naturalWidth: PROBE_SIZE },
+    { label: "TIFF", file: () => metadataProbeTiff(), fields: 24, decodes: false, naturalWidth: 0 },
+  ];
+
+  const fieldCount = async (page: Page): Promise<number> => {
+    const text = await page.getByText(/\d+ fields/).first().textContent();
+    return Number.parseInt(text ?? "-1", 10);
+  };
+
+  /**
+   * The badge renders from the first keystroke of the parse, so it reads `0 fields`
+   * while the extractor is still running — measured on the TIFF row, which settled
+   * at 24. Reading once is reading a mid-state; the wait is the tool's own
+   * "Extracting metadata with…" line leaving the page, then the number holding.
+   */
+  async function settledFieldCount(page: Page, expected: number): Promise<number> {
+    await expect(page.getByText(/Extracting metadata with/)).toHaveCount(0, {
+      timeout: 60_000,
+    });
+    await expect
+      .poll(() => fieldCount(page), {
+        message: `metadata settles at ${expected} field(s)`,
+        timeout: 60_000,
+      })
+      .toBe(expected);
+    return fieldCount(page);
+  }
+
+  test("the picker offers the containers its sentence names, and none of the allow-list's", async ({
+    page,
+  }) => {
+    // Claim 1's filter, and the reason this page is not comparable to the others:
+    // its `accept` is an extension list owned by the feature, not the shared MIME
+    // string. `metadataFormatting.ts:106`.
+    await openRoute(page, "/metadata-viewer");
+    const accept = await page
+      .locator('input[type="file"]')
+      .first()
+      .getAttribute("accept");
+    expect(accept).toBe(".jpg,.jpeg,.png,.webp,.gif,.tif,.tiff,.heic,.heif,.avif");
+    expect(accept, "BMP and SVG are not offered here, whatever the validator would take")
+      .not.toContain("bmp");
+  });
+
+  for (const row of ROWS_META) {
+    test(`${row.label}: parses ${row.fields} field(s), preview ${row.decodes ? "draws" : "does not draw"}`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      const errors = trackErrors(page);
+      await openRoute(page, "/metadata-viewer");
+      await uploadFile(page, row.file());
+
+      // Claim 2: the tool read the file and reported a number the user can see.
+      expect(
+        await settledFieldCount(page, row.fields),
+        `${row.label} parses to the measured field count`
+      ).toBe(row.fields);
+
+      // Claim 3: the preview is this tool's other half, and it is format-bound.
+      const img = await page.locator("main img").first().evaluate((el) => ({
+        complete: (el as HTMLImageElement).complete,
+        naturalWidth: (el as HTMLImageElement).naturalWidth,
+      }));
+      expect(img.naturalWidth, `${row.label} preview natural width`).toBe(row.naturalWidth);
+
+      // Claim 4: the artifact the tool exists to produce — or the reason it does
+      // not. `MetadataExportCard.tsx:67` locks every export on `hasMetadata`, so a
+      // file that genuinely carries nothing leaves the button disabled. That is
+      // asserted as state, never by clicking it: a disabled control fires no event
+      // (EV-140), which is exactly how this leg first failed — a 60 s download
+      // timeout that looked like a broken export and was an honest empty result.
+      const jsonButton = page.getByRole("button", { name: "Download JSON" });
+      if (row.fields > 0) {
+        await expect(jsonButton, `${row.label} export unlocks`).toBeEnabled();
+        const [download] = await Promise.all([
+          page.waitForEvent("download", { timeout: 60_000 }),
+          jsonButton.click(),
+        ]);
+        const path = await download.path();
+        expect(path, `${row.label} JSON export persisted`).not.toBeNull();
+        const json = JSON.parse(fs.readFileSync(path!, "utf8")) as Record<string, unknown>;
+        expect(
+          Object.keys(json).length,
+          `${row.label} exports the metadata it found`
+        ).toBeGreaterThan(0);
+      } else {
+        await expect(
+          jsonButton,
+          `${row.label} has no metadata, so there is nothing to export`
+        ).toBeDisabled();
+        await expect(
+          page.getByText(/activates once the current method returns readable fields/),
+          `${row.label} says why the export is locked`
+        ).toBeVisible();
+      }
+
+      expect(
+        realErrors(errors),
+        `${row.label} ran without app errors — an undecodable preview is not a crash`
+      ).toEqual([]);
+    });
+  }
+
+  test("TIFF: the metadata is real Make/Model, read from a file the repo wrote", async ({
+    page,
+  }) => {
+    // The single most load-bearing row: `exifr` finding 24 fields in a hand-built
+    // container could equally mean "it parsed" or "it found nothing and counted
+    // its own defaults". Reading the two tags the fixture actually wrote settles
+    // which, and makes the TIFF name in that dropzone sentence a proved one.
+    test.setTimeout(180_000);
+    await openRoute(page, "/metadata-viewer");
+    await uploadFile(page, metadataProbeTiff());
+    await expect(page.getByText("24 fields").first()).toBeVisible({ timeout: 45_000 });
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 60_000 }),
+      page.getByRole("button", { name: "Download JSON" }).click(),
+    ]);
+    const path = await download.path();
+    const json = JSON.parse(fs.readFileSync(path!, "utf8")) as Record<string, string>;
+    expect(json.Make, "the tag the fixture wrote").toBe("CimaGen");
+    expect(json.Model, "and its second tag").toBe("probe-tiff");
   });
 });

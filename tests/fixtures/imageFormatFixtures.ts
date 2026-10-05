@@ -344,3 +344,108 @@ export function nonImageFile(mimeType: string, name: string): BufferFile {
     buffer: Uint8Array.from(new TextEncoder().encode("not an image\n")),
   };
 }
+
+// ---------------------------------------------------------------- TIFF
+
+/**
+ * A real, decodable TIFF that carries EXIF tags — `metadata-viewer`'s seven-name
+ * sentence names TIFF and nothing in this repo had ever been read by it.
+ *
+ * Unlike the four `ProbeFormat` encodings this file is not here to prove pixel
+ * fidelity: Chromium has no TIFF image decoder, so whether the *preview* renders
+ * is itself a measurement, not an assumption to bake into the fixture. What the
+ * file must guarantee is that the container and its tags are valid, because
+ * "the tool read no metadata from it" is only interesting when the file really
+ * has some.
+ *
+ * Little-endian, one IFD, uncompressed RGB, same 22x22 quadrant picture, plus
+ * the two tags every camera writes (`Make`, `Model`) as the thing to look for.
+ * Offsets are computed, not hand-counted, so adding a tag cannot silently
+ * invalidate the file.
+ *
+ * The tag numbers are the trap this fixture nearly shipped with: `Make` is
+ * 0x010F (271) and `Model` 0x0110 (272). 270 is `ImageDescription`, so writing
+ * "CimaGen" at 270 and "probe-tiff" at 271 produces a *structurally perfect*
+ * TIFF that exifr happily reads — and reports the camera maker as `probe-tiff`.
+ * A field count cannot see that; only reading the tag names back can, which is
+ * why the browser leg asserts `Make`/`Model` by name.
+ */
+const TIFF_TAG_VALUES: Array<{ tag: number; type: number; count: number; value: number }> = [
+  { tag: 256, type: 3, count: 1, value: PROBE_SIZE }, // ImageWidth
+  { tag: 257, type: 3, count: 1, value: PROBE_SIZE }, // ImageLength
+  { tag: 259, type: 3, count: 1, value: 1 }, // Compression: none
+  { tag: 262, type: 3, count: 1, value: 2 }, // PhotometricInterpretation: RGB
+  { tag: 277, type: 3, count: 1, value: 3 }, // SamplesPerPixel
+  { tag: 278, type: 3, count: 1, value: PROBE_SIZE }, // RowsPerStrip: one strip
+];
+
+const TIFF_MAKE = "CimaGen\0";
+const TIFF_MODEL = "probe-tiff\0";
+export function buildProbeTiff(): Uint8Array {
+  const pixelBytes = PROBE_SIZE * PROBE_SIZE * 3;
+  const bitsPerSample = new Uint8Array([8, 0, 8, 0, 8, 0]); // three SHORTs
+
+  // Header(8) | strip | BitsPerSample(6) | Make | Model | IFD
+  const stripOffset = 8;
+  const bitsOffset = stripOffset + pixelBytes;
+  const makeOffset = bitsOffset + bitsPerSample.length;
+  const modelOffset = makeOffset + TIFF_MAKE.length;
+  const ifdOffset = modelOffset + TIFF_MODEL.length;
+
+  // 12-byte entries: the six inline tags, three string/short values by offset,
+  // and the two LONGs that describe the strip.
+  const entries = [
+    ...TIFF_TAG_VALUES,
+    { tag: 258, type: 3, count: 3, value: bitsOffset }, // BitsPerSample
+    { tag: 271, type: 2, count: TIFF_MAKE.length, value: makeOffset }, // Make
+    { tag: 272, type: 2, count: TIFF_MODEL.length, value: modelOffset }, // Model
+    { tag: 273, type: 4, count: 1, value: stripOffset }, // StripOffsets
+    { tag: 279, type: 4, count: 1, value: pixelBytes }, // StripByteCounts
+  ].sort((a, b) => a.tag - b.tag);
+
+  const out = new Uint8Array(ifdOffset + 2 + entries.length * 12 + 4);
+  const view = new DataView(out.buffer);
+  const putU16 = (o: number, v: number) => view.setUint16(o, v, true);
+  const putU32 = (o: number, v: number) => view.setUint32(o, v, true);
+
+  putU16(0, 0x4949); // "II": little-endian
+  putU16(2, 42); // classic TIFF magic
+  putU32(4, ifdOffset);
+
+  for (let row = 0; row < PROBE_SIZE; row += 1) {
+    for (let x = 0; x < PROBE_SIZE; x += 1) {
+      const [r, g, b] = hexToRgb(probeHex(probeColorIndex(x, row)));
+      const o = stripOffset + (row * PROBE_SIZE + x) * 3;
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+    }
+  }
+  out.set(bitsPerSample, bitsOffset);
+  out.set(new TextEncoder().encode(TIFF_MAKE), makeOffset);
+  out.set(new TextEncoder().encode(TIFF_MODEL), modelOffset);
+
+  putU16(ifdOffset, entries.length);
+  entries.forEach((entry, i) => {
+    const o = ifdOffset + 2 + i * 12;
+    putU16(o, entry.tag);
+    putU16(o + 2, entry.type);
+    putU32(o + 4, entry.count);
+    // Type 3 with count 1 is a SHORT written in the low two bytes of the field;
+    // an offset (types 2/4, or type 3 with count > 1) is the field itself.
+    if (entry.type === 3 && entry.count === 1) {
+      putU16(o + 8, entry.value);
+      putU16(o + 10, 0);
+    } else {
+      putU32(o + 8, entry.value);
+    }
+  });
+  putU32(ifdOffset + 2 + entries.length * 12, 0); // no further IFD
+
+  return out;
+}
+
+/** The TIFF as the file input sees it: the MIME `accept` offers but `isValidImage` rejects. */
+export function metadataProbeTiff(): BufferFile {
+  return { name: "probe.tiff", mimeType: "image/tiff", buffer: buildProbeTiff() };
+}
