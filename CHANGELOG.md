@@ -544,6 +544,25 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The word "supported" now has three meanings, and they are written down.** The
+  vocabulary census left one question open: the picker offers seven MIME types while the
+  copy advertises three (×10), six (×1) or seven names (×1). Nothing was widened. What
+  changed is that the two sentences wider than the trio are now measured *at their own
+  routes* — `lowres-generator`'s six, including the claim a format list cannot express
+  (its export canvas is readable, not tainted: an SVG can draw and still poison every
+  export), and `metadata-viewer`'s seven names, five of which are now backed by a real
+  file: `probe.tiff`, hand-encoded from constants, yields 24 EXIF fields with `Make` and
+  `Model` read back **by name** from the exported JSON. HEIC and AVIF stay named but
+  unmeasured — this repo has no HEVC or AV1 coder, and a hand-built container would only
+  prove that a file written to match a specification parses as itself. `JPG` vs `JPEG` is
+  recorded as a decision rather than merged, because unifying them rewrites ten visible
+  sentences for a distinction no single page shows. One genuine gap came out of the
+  measurement and is **not** fixed by editing copy: a TIFF's metadata reads while Chromium
+  cannot draw it, so the preview is empty and the page says nothing (**EV-147**).
+  Enforcement is `tests/unit/format-claim-sites.test.ts`, whose wide-site inventory is
+  derived from the components rather than listed, so a third unmeasured promise fails a
+  test instead of shipping a sentence (`reports/87`).
+
 - Browser testing documented for contributors, alongside the Gen 2.x roadmap
   record (`98b7a91`, `7ac7cbf`).
 
