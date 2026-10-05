@@ -1,3 +1,4 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import HtmlSelect from "./HtmlSelect.tsx";
 import type {
   HtmlSelectOption,
@@ -30,32 +31,13 @@ export default function HtmlThemeControls({
         onChange={onThemeChange}
       />
 
-      <div>
-        <label
-          className="block text-sm font-medium mb-2"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Background canvas
-        </label>
-        <input
-          type="color"
-          value={backgroundColor}
-          onChange={(event) => onBackgroundColorChange(event.target.value)}
-          disabled={fullPage}
-          className="w-full h-10 rounded-lg border outline-none disabled:opacity-50"
-          style={{
-            borderColor: "var(--border-color)",
-            backgroundColor: "var(--input-bg)",
-          }}
-        />
-        <p
-          className="text-xs mt-2 m-0"
-          style={{ color: "var(--text-tertiary)" }}
-        >
-          Full Page capture ignores this canvas background and renders the page
-          as-is.
-        </p>
-      </div>
+      <ColorField
+        label="Background canvas"
+        value={backgroundColor}
+        disabled={fullPage}
+        onChange={onBackgroundColorChange}
+        hint="Full Page capture ignores this canvas background and renders the page as-is."
+      />
     </div>
   );
 }

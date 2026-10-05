@@ -1,3 +1,4 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import AnsiSelect from "./AnsiSelect.tsx";
 import type { AnsiSettingsCardProps } from "../hooks/useImageToAnsiArt.js";
 import type { AnsiSettings } from "../lib/ansiConstants.js";
@@ -37,26 +38,11 @@ export default function AnsiColorControls({
       />
 
       {settings.background === "custom" && (
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Custom Background
-          </label>
-          <input
-            type="color"
-            value={settings.customBackground}
-            onChange={(event) =>
-              onUpdateSetting("customBackground", event.target.value)
-            }
-            className="w-full h-11 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Custom Background"
+          value={settings.customBackground}
+          onChange={(value) => onUpdateSetting("customBackground", value)}
+        />
       )}
     </div>
   );

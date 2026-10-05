@@ -252,6 +252,52 @@ any permission prompt a real paste raises stay outside the suite. Everything aft
 the payload is read is the app's own path. (Census, refusals and the 8-mutant
 battery: `reports/95`, **PG-06**; the write half is **PG-22**, `clipboard.ts`.)
 
+## Choosing a colour
+
+`shared/ui/ColorField.tsx` is the only file in `src` that renders
+`input[type="color"]`, and it is the only thing that decides what an unparseable
+colour value paints. The product's nineteen swatches were hand-written label-plus-input
+pairs with **no** programmatic association of any kind — **0 of 19** had `htmlFor`, a
+wrapping `label`, `aria-label` or `title`; **13** had an unattached sibling caption and
+**3** had no caption at all — so Chromium named every one of them by its own value
+(`- textbox: "#ffffff"`), which is a hexadecimal number where a sentence should be. The
+owner exists for that name first and for the deduplication second.
+
+Its API is census-derived, not designed: `label` + `useId` (**18** sites), `fallback`
+(**4** declare a non-default; the rest take the `#000000` the browser already paints for
+an invalid value, so the fallback is what the field already showed), `disabled` (**1**),
+`hint` (**1**), and `children` (**2** — app-icon's swatch-plus-hex-box row keeps its own
+arm, because a `w-full` swatch beside a `flex-1` text box is a different control). The
+normaliser is exported because a *display* fact and a *state* fact must not be argued
+about separately: `toColorInputValue` accepts `#rrggbb`, folds `rgb()/rgba()` to hex and
+falls back for anything else, which is what let watermark's `getColorInputValue` be
+**deleted** instead of re-exported — its four call sites became four props, and a swatch
+can no longer disagree with the fallback it declares.
+
+`thumbnail-creator`'s palette swatch is the single enumerated exemption, and the
+guard's allow-list is exactly that one entry. It is exempt by measurement, not by
+convenience: its caption heads a group whose first child is a preset grid, so the
+label is already correct for the group — it is associated in place instead of being
+handed invented copy.
+
+Both layers are enforced. `tests/unit/color-field-single-source.test.ts` pins the census
+with `toEqual` so a 20th raw input and an unargued second exemption both fail, counts the
+sites per file so none can be deleted rather than migrated, re-verifies every site's
+caption, state expression and write target, and refuses the retired `h-11` shape, a
+feature-local `ColorField.tsx` and a pass-through wrapper. `tests/tools/shared-color-field.spec.ts`
+proves what no grep can — that the name reaches the accessibility tree — across the four
+shapes the census found: a swatch that must *disappear* (cropper's transparent
+background), two swatches in one row, three captions that did not exist before, and
+names surviving watermark's `<fieldset disabled>` → enabled transition.
+
+Two things this phase opened rather than absorbed: the companion **hex text boxes**
+(app-icon ×2, thumbnail ×1) still write their draft raw into state, which is a commit
+rule for whoever holds the value and not another prop on the colour owner (**PG-28**); and
+a `CreatorSelect` panel stays mounted while hidden (`opacity-0`, `pointer-events-none`),
+so its trigger and its selected option are one accessible name — the test scopes by the
+field's own caption (**PG-25**). (Census, the corrected rendered counts and the deliberate
+deltas: `reports/96`, **PG-21 + PG-24**.)
+
 ## Edit history
 
 `useEditHistory(toolId)` persists up to 20 entries per tool under the

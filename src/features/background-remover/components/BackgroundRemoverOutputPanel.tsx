@@ -1,4 +1,5 @@
 import { Download, Loader2, Upload, X } from "lucide-react";
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackgroundRemover.js";
@@ -39,45 +40,24 @@ export default function BackgroundRemoverOutputPanel({
       />
 
       {settings.backgroundMode === "color" && (
-        <input
-          type="color"
+        <ColorField
+          label="Solid color"
           value={settings.backgroundColor}
-          onChange={(event) =>
-            onUpdateSetting("backgroundColor", event.target.value)
-          }
-          className="w-full h-10 rounded-lg border outline-none"
-          style={{
-            borderColor: "var(--border-color)",
-            backgroundColor: "var(--input-bg)",
-          }}
+          onChange={(value) => onUpdateSetting("backgroundColor", value)}
         />
       )}
 
       {settings.backgroundMode === "gradient" && (
         <div className="grid grid-cols-2 gap-4">
-          <input
-            type="color"
+          <ColorField
+            label="Gradient start"
             value={settings.gradientFrom}
-            onChange={(event) =>
-              onUpdateSetting("gradientFrom", event.target.value)
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
+            onChange={(value) => onUpdateSetting("gradientFrom", value)}
           />
-          <input
-            type="color"
+          <ColorField
+            label="Gradient end"
             value={settings.gradientTo}
-            onChange={(event) =>
-              onUpdateSetting("gradientTo", event.target.value)
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
+            onChange={(value) => onUpdateSetting("gradientTo", value)}
           />
         </div>
       )}

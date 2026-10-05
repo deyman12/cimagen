@@ -1,3 +1,4 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import type { AppIconSettingsCardProps } from "../hooks/useAppIconGenerator.js";
 
@@ -46,33 +47,22 @@ export default function AppIconSettingsCard({
           value={zoom}
           onChange={onZoomChange}
         />
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Background Color
-          </label>
-          <div className="flex items-center gap-3">
-            <input
-              type="color"
-              value={backgroundColor}
-              onChange={(e) => onBackgroundColorChange(e.target.value)}
-              className="w-16 h-10 rounded-lg cursor-pointer border"
-              style={{ borderColor: "var(--border-color)" }}
-            />
-            <input
-              type="text"
-              value={backgroundColor}
-              onChange={(e) => onBackgroundColorChange(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-lg text-sm border-none"
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                color: "var(--text-primary)",
-              }}
-            />
-          </div>
-        </div>
+        <ColorField
+          label="Background Color"
+          value={backgroundColor}
+          onChange={onBackgroundColorChange}
+        >
+          <input
+            type="text"
+            value={backgroundColor}
+            onChange={(e) => onBackgroundColorChange(e.target.value)}
+            className="flex-1 px-3 py-2 rounded-lg text-sm border-none"
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              color: "var(--text-primary)",
+            }}
+          />
+        </ColorField>
         <div>
           <label
             className="block text-sm font-medium mb-2"
@@ -154,33 +144,22 @@ export default function AppIconSettingsCard({
                   }}
                 />
               </div>
-              <div>
-                <label
-                  className="block text-sm font-medium mb-2"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  Badge Color
-                </label>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="color"
-                    value={badgeColor}
-                    onChange={(e) => onBadgeColorChange(e.target.value)}
-                    className="w-16 h-10 rounded-lg cursor-pointer border"
-                    style={{ borderColor: "var(--border-color)" }}
-                  />
-                  <input
-                    type="text"
-                    value={badgeColor}
-                    onChange={(e) => onBadgeColorChange(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-lg text-sm border-none"
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      color: "var(--text-primary)",
-                    }}
-                  />
-                </div>
-              </div>
+              <ColorField
+                label="Badge Color"
+                value={badgeColor}
+                onChange={onBadgeColorChange}
+              >
+                <input
+                  type="text"
+                  value={badgeColor}
+                  onChange={(e) => onBadgeColorChange(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-lg text-sm border-none"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </ColorField>
             </div>
           )}
         </div>

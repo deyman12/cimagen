@@ -1,4 +1,5 @@
 import type { PixelSettingsCardProps } from "../hooks/useImageToPixel.js";
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import PixelQuickControls from "./PixelQuickControls.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
@@ -130,26 +131,11 @@ export default function PixelSettingsCard({
         </div>
 
         {settings.background === "custom" && (
-          <div>
-            <label
-              className="block text-sm font-medium mb-2"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Custom Background
-            </label>
-            <input
-              type="color"
-              value={settings.customBackground}
-              onChange={(event) =>
-                onUpdateSetting("customBackground", event.target.value)
-              }
-              className="w-full h-11 rounded-lg border outline-none"
-              style={{
-                borderColor: "var(--border-color)",
-                backgroundColor: "var(--input-bg)",
-              }}
-            />
-          </div>
+          <ColorField
+            label="Custom Background"
+            value={settings.customBackground}
+            onChange={(value) => onUpdateSetting("customBackground", value)}
+          />
         )}
 
         <RangeField

@@ -1,3 +1,4 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import { MEME_FONTS, type MemeLayer } from "../lib/index.js";
@@ -57,48 +58,18 @@ export default function MemeTextControls({
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Text Color
-          </label>
-          <input
-            type="color"
-            value={layer.color ?? "#ffffff"}
-            onChange={(event) =>
-              updateCurrentLayer({ color: event.target.value })
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-              color: "var(--text-primary)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Text Color"
+          value={layer.color}
+          fallback="#ffffff"
+          onChange={(value) => updateCurrentLayer({ color: value })}
+        />
 
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Stroke Color
-          </label>
-          <input
-            type="color"
-            value={layer.strokeColor || "#000000"}
-            onChange={(event) =>
-              updateCurrentLayer({ strokeColor: event.target.value })
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Stroke Color"
+          value={layer.strokeColor}
+          onChange={(value) => updateCurrentLayer({ strokeColor: value })}
+        />
       </div>
 
       <CreatorCheckbox

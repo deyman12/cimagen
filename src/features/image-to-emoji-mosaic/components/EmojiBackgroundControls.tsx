@@ -1,3 +1,4 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import EmojiSelect from "./EmojiSelect.tsx";
@@ -26,26 +27,11 @@ export default function EmojiBackgroundControls({
       />
 
       {settings.background === "custom" && (
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Custom Background
-          </label>
-          <input
-            type="color"
-            value={settings.customBackground}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-              onUpdateSetting("customBackground", event.target.value)
-            }
-            className="w-full h-11 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Custom Background"
+          value={settings.customBackground}
+          onChange={(value) => onUpdateSetting("customBackground", value)}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-3">

@@ -8,7 +8,6 @@ export {
   createTextLayer,
   drawCanvas,
   formatFileSize,
-  getColorInputValue,
   getTimestamp,
   nudgeRangeInput,
   scaleCanvas,

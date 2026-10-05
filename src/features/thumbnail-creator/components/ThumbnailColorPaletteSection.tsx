@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ThumbnailSettingsCardProps } from "../hooks/useThumbnailCreator.js";
 
 type ThumbnailColorPaletteSectionProps = Pick<
@@ -10,9 +11,15 @@ export default function ThumbnailColorPaletteSection({
   onBackgroundChange,
   presetColors,
 }: ThumbnailColorPaletteSectionProps) {
+  // PG-21 exemption: this caption names the whole palette group — the preset
+  // grid is its first child — so the swatch cannot become a labelled field. The
+  // association below is the only thing it lacked; nothing else moved.
+  const swatchId = useId();
+
   return (
     <div className="space-y-3">
       <label
+        htmlFor={swatchId}
         className="block text-sm font-medium"
         style={{ color: "var(--text-secondary)" }}
       >
@@ -39,6 +46,7 @@ export default function ThumbnailColorPaletteSection({
       </div>
       <div className="flex items-center gap-3">
         <input
+          id={swatchId}
           type="color"
           value={bgColor}
           onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

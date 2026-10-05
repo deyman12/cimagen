@@ -43,30 +43,6 @@ export function scaleCanvas(
   return scaled;
 }
 
-function toHexChannel(value: number): string {
-  return Math.max(0, Math.min(255, value)).toString(16).padStart(2, "0");
-}
-
-export function getColorInputValue(
-  value: string | null | undefined,
-  fallback = "#000000",
-): string {
-  if (typeof value !== "string") {
-    return fallback;
-  }
-
-  if (/^#[0-9a-fA-F]{6}$/.test(value)) {
-    return value;
-  }
-
-  const rgbaMatch = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
-  if (rgbaMatch) {
-    return `#${toHexChannel(Number(rgbaMatch[1]))}${toHexChannel(Number(rgbaMatch[2]))}${toHexChannel(Number(rgbaMatch[3]))}`;
-  }
-
-  return fallback;
-}
-
 export function formatFileSize(bytes = 0): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

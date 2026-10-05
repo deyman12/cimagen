@@ -1,3 +1,4 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import CropToolbar from "./CropToolbar.tsx";
@@ -127,26 +128,11 @@ export default function CropSettingsCard({
       </div>
 
       {!settings.transparentBackground && (
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Background
-          </label>
-          <input
-            type="color"
-            value={settings.backgroundColor}
-            onChange={(event) =>
-              onUpdateSetting("backgroundColor", event.target.value)
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Background"
+          value={settings.backgroundColor}
+          onChange={(value) => onUpdateSetting("backgroundColor", value)}
+        />
       )}
     </div>
   );

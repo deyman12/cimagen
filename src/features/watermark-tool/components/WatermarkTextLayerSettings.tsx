@@ -1,7 +1,7 @@
+import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
-import { getColorInputValue } from "../lib/index.js";
 import type { WatermarkLayer } from "../lib/index.js";
 
 export type WatermarkTextLayerSettingsProps = {
@@ -130,94 +130,39 @@ export default function WatermarkTextLayerSettings({
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Text Color
-          </label>
-          <input
-            type="color"
-            value={getColorInputValue(layer.textColor || layer.color, "#ffffff")}
-            onChange={(event) =>
-              onChange({
-                textColor: event.target.value,
-                color: event.target.value,
-              })
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Stroke Color
-          </label>
-          <input
-            type="color"
-            value={getColorInputValue(layer.strokeColor, "#000000")}
-            onChange={(event) => onChange({ strokeColor: event.target.value })}
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Text Color"
+          value={layer.textColor || layer.color}
+          fallback="#ffffff"
+          onChange={(value) => onChange({ textColor: value, color: value })}
+        />
+        <ColorField
+          label="Stroke Color"
+          value={layer.strokeColor}
+          onChange={(value) => onChange({ strokeColor: value })}
+        />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Background Color
-          </label>
-          <input
-            type="color"
-            value={getColorInputValue(layer.backgroundColor, "#ffffff")}
-            onChange={(event) => onChange({ backgroundColor: event.target.value })}
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
-        <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Accent / Border
-          </label>
-          <input
-            type="color"
-            value={getColorInputValue(
-              layer.accentColor || layer.borderColor || layer.stampColor,
-              "#5c7cfa",
-            )}
-            onChange={(event) =>
-              onChange({
-                accentColor: event.target.value,
-                borderColor: event.target.value,
-                stampColor: event.target.value,
-              })
-            }
-            className="w-full h-10 rounded-lg border outline-none"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "var(--input-bg)",
-            }}
-          />
-        </div>
+        <ColorField
+          label="Background Color"
+          value={layer.backgroundColor}
+          fallback="#ffffff"
+          onChange={(value) => onChange({ backgroundColor: value })}
+        />
+        <ColorField
+          label="Accent / Border"
+          value={
+            layer.accentColor || layer.borderColor || layer.stampColor
+          }
+          fallback="#5c7cfa"
+          onChange={(value) =>
+            onChange({
+              accentColor: value,
+              borderColor: value,
+              stampColor: value,
+            })
+          }
+        />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <CreatorCheckbox
