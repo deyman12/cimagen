@@ -1,5 +1,6 @@
 import { Download, Loader2 } from "lucide-react";
 import type { ExportCardProps } from "../hooks/useAdvancedCropper.js";
+import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
 
 export default function ExportCard({
   exportFormats,
@@ -8,22 +9,7 @@ export default function ExportCard({
   onExport,
 }: ExportCardProps) {
   return (
-    <div
-      className="rounded-xl border p-4"
-      style={{
-        borderColor: "var(--border-color)",
-        backgroundColor: "var(--card-bg)",
-      }}
-    >
-      <div className="mb-4">
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Export
-        </h2>
-      </div>
-
+    <CreatorExportCardShell>
       <div className="flex flex-wrap gap-3">
         {exportFormats.map(([format, label]) => (
           <button
@@ -43,6 +29,6 @@ export default function ExportCard({
           </button>
         ))}
       </div>
-    </div>
+    </CreatorExportCardShell>
   );
 }

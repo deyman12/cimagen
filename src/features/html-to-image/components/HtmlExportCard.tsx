@@ -1,5 +1,6 @@
 import { AlertTriangle, Download } from "lucide-react";
 import type { HtmlExportCardProps } from "../hooks/useHtmlToImage.js";
+import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
 
 export default function HtmlExportCard({
   assetIssueNotice,
@@ -9,52 +10,11 @@ export default function HtmlExportCard({
   onExport,
 }: HtmlExportCardProps) {
   return (
-    <div
-      className="rounded-xl border p-4 space-y-4"
-      style={{
-        borderColor: "var(--border-color)",
-        backgroundColor: "var(--card-bg)",
-      }}
+    <CreatorExportCardShell
+      title="Export Image"
+      description="Download the currently rendered capture using the active viewport, scale, and presentation settings."
+      metadata={metadata}
     >
-      <div>
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Export Image
-        </h2>
-        <p
-          className="text-xs mt-1 m-0"
-          style={{ color: "var(--text-tertiary)" }}
-        >
-          Download the currently rendered capture using the active viewport,
-          scale, and presentation settings.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {metadata.map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-lg border px-3 py-3"
-            style={{ borderColor: "var(--border-color)" }}
-          >
-            <p
-              className="text-xs m-0 mb-1"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              {label}
-            </p>
-            <p
-              className="text-sm font-semibold m-0 break-all"
-              style={{ color: "var(--text-primary)" }}
-            >
-              {value}
-            </p>
-          </div>
-        ))}
-      </div>
-
       {assetIssueNotice && (
         <div
           className="flex items-start gap-2 rounded-lg border px-3 py-3 text-xs"
@@ -84,6 +44,6 @@ export default function HtmlExportCard({
           </button>
         ))}
       </div>
-    </div>
+    </CreatorExportCardShell>
   );
 }

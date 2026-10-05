@@ -1,5 +1,6 @@
 import { Check, Copy, Download, Loader2 } from "lucide-react";
 import type { AsciiExportCardProps } from "../hooks/useImageToAscii.js";
+import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
 
 export default function AsciiExportCard({
   asciiMeta,
@@ -20,53 +21,10 @@ export default function AsciiExportCard({
   ];
 
   return (
-    <div
-      className="rounded-xl border p-5 space-y-4"
-      style={{
-        borderColor: "var(--border-color)",
-        backgroundColor: "var(--card-bg)",
-        boxShadow: "var(--card-shadow)",
-      }}
+    <CreatorExportCardShell
+      description="Export the current ASCII result directly as text or rendered image output. No extra create step required."
+      metadata={statRows}
     >
-      <div>
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Export
-        </h2>
-        <p
-          className="text-xs mt-1 m-0"
-          style={{ color: "var(--text-tertiary)" }}
-        >
-          Export the current ASCII result directly as text or rendered image
-          output. No extra create step required.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        {statRows.map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-lg border px-3 py-3"
-            style={{ borderColor: "var(--border-color)" }}
-          >
-            <p
-              className="text-xs m-0 mb-1"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              {label}
-            </p>
-            <p
-              className="text-sm font-semibold m-0 break-all"
-              style={{ color: "var(--text-primary)" }}
-            >
-              {value}
-            </p>
-          </div>
-        ))}
-      </div>
-
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
@@ -111,6 +69,6 @@ export default function AsciiExportCard({
             </button>
           ))}
       </div>
-    </div>
+    </CreatorExportCardShell>
   );
 }

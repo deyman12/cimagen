@@ -298,6 +298,52 @@ so its trigger and its selected option are one accessible name — the test scop
 field's own caption (**PG-25**). (Census, the corrected rendered counts and the deliberate
 deltas: `reports/96`, **PG-21 + PG-24**.)
 
+## Choosing an export card
+
+`shared/ui/CreatorExportCardShell.tsx` owns the export card's **chrome** and
+nothing else: the `rounded-xl border p-5 space-y-4` box, the `<h2>` heading, the
+optional caption, and the metadata grid. All **24** `*ExportCard.tsx` components
+compose it. Eight of them used to re-author that same box, heading, caption and
+grid inline, in two box paddings and two grid classes, and nothing refused a ninth.
+
+The API is census-derived and deliberately not wider than the census. `title`
+defaults to `"Export"` and has exactly **1** user — `html-to-image`, which keeps
+its own wording through the prop rather than by hand-writing an `<h2>`.
+`description` has **23** users; the exception is `advanced-cropper`, which never
+had a caption, and the fold did not invent one for it. `metadata` has **23** users
+and the empty arm is load-bearing for the same reason. The two shapes that
+disagreed were measured before anyone was given a prop to keep them: the 4-up
+metadata grid was **4** cards declaring `grid-cols-2 md:grid-cols-4` against **20**
+declaring 2-up **for the same four items**, and all 24 were already 2-up at 390 —
+mobile never had four columns anywhere in the family, so four-up was a local shape
+and not an intent. It folded, and the change is recorded as a delta (one extra
+metadata row at desktop) instead of absorbed as a `columns` prop. The same reasoning
+retired the flat `p-4` box on two cards. Wording itself is **HD-07**'s, so no card's
+text was rewritten here.
+
+Everything inside the card stays the card's: button rows, the asset-issue notice
+(`html-to-image`, between the grid and the buttons — which is why `{children}` is
+last), and `bluearchive-logo`'s format explainer grid. **The export *button* is not
+owned**: 16 cards write `px-4 py-2 rounded-lg`, 5 write `px-4 py-2.5 rounded-lg`
+in six distinct class strings, 3 write a full-width `px-6 py-3 rounded-xl`
+semibold control, and two features gave up and extracted a local
+`ExportButton`/`ActionButton`. That is **PG-29**.
+
+Both layers are enforced. `tests/unit/export-card-single-source.test.ts` pins the
+census with `toEqual` — 24 cards, one shell each, per-card caption/heading/metadata
+expression, the measured prop adoption (1 / 23 / 23), and the retired shapes — and
+its hand-roll detector is proven against the verbatim pre-fold chrome, because a
+refusal that matches nothing is indistinguishable from a clean product.
+`tests/tools/shared-export-card.spec.ts` holds the rendered table for all 24 routes
+at 1280 and 390: box class, computed padding and shadow, heading, caption or its
+absence, the four cell captions, **track count read from the browser's own CSSOM**,
+and the full button list. It also carries a warning about sampling a route that
+renders itself: `html-to-image` paints its built-in document unprompted, so its
+`disabled={!capturedCanvas}` is only stable *after* that lands — read early, the
+route states the opposite of the truth (**PG-25**).
+
+(Measurement, the three recorded deltas and the guard design: `reports/97`, **PG-09**.)
+
 ## Edit history
 
 `useEditHistory(toolId)` persists up to 20 entries per tool under the

@@ -1,5 +1,6 @@
 import { Download, Loader2 } from "lucide-react";
 import type { PixelExportCardProps } from "../hooks/useImageToPixel.js";
+import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
 
 export default function PixelExportCard({
   exportFormats,
@@ -9,53 +10,10 @@ export default function PixelExportCard({
   onExport,
 }: PixelExportCardProps) {
   return (
-    <div
-      className="rounded-xl border p-5 space-y-4"
-      style={{
-        borderColor: "var(--border-color)",
-        backgroundColor: "var(--card-bg)",
-        boxShadow: "var(--card-shadow)",
-      }}
+    <CreatorExportCardShell
+      description="Download the current pixel-art result in raster, SVG, or raw JSON tile data."
+      metadata={metadata}
     >
-      <div>
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Export
-        </h2>
-        <p
-          className="text-xs mt-1 m-0"
-          style={{ color: "var(--text-tertiary)" }}
-        >
-          Download the current pixel-art result in raster, SVG, or raw JSON tile
-          data.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        {metadata.map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-lg border px-3 py-3"
-            style={{ borderColor: "var(--border-color)" }}
-          >
-            <p
-              className="text-xs m-0 mb-1"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              {label}
-            </p>
-            <p
-              className="text-sm font-semibold m-0 break-all"
-              style={{ color: "var(--text-primary)" }}
-            >
-              {value}
-            </p>
-          </div>
-        ))}
-      </div>
-
       <div className="grid grid-cols-2 gap-3">
         {exportFormats.map((format) => (
           <button
@@ -75,6 +33,6 @@ export default function PixelExportCard({
           </button>
         ))}
       </div>
-    </div>
+    </CreatorExportCardShell>
   );
 }
