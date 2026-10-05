@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   downloadAsciiImage,
   downloadAsciiText,
@@ -6,6 +5,7 @@ import {
   type AsciiResult,
   type AsciiSettings,
 } from "../lib/index.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag, {
   type PerFormatExportFlags,
@@ -29,7 +29,10 @@ export default function useAsciiExport({
   settings: AsciiSettings;
   textColor: string;
 }) {
-  const [copyState, setCopyState] = useState(false);
+  const { copiedKey, copyText: writeClipboard } = useClipboardCopy({
+    onError,
+    resetMs: 1400,
+  });
   const {
     exportingFormats,
     beginExport,
@@ -37,22 +40,12 @@ export default function useAsciiExport({
   } = usePerFormatExportFlag<AsciiExportFormat>();
   const flight = useExportSingleFlight();
 
-  useEffect(() => {
-    if (!copyState) {
-      return undefined;
-    }
-
-    const timeout = setTimeout(() => setCopyState(false), 1400);
-    return () => clearTimeout(timeout);
-  }, [copyState]);
-
   const copyText = async (): Promise<void> => {
     if (!asciiResult?.text) {
       return;
     }
 
-    await navigator.clipboard.writeText(asciiResult.text);
-    setCopyState(true);
+    await writeClipboard("text", asciiResult.text);
   };
 
   const downloadText = (): void => {
@@ -100,7 +93,7 @@ export default function useAsciiExport({
   };
 
   return {
-    copyState,
+    copyState: copiedKey !== null,
     copyText,
     downloadImage,
     downloadText,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import {
   buildOcrExportMetadata,
@@ -32,7 +33,6 @@ export type OcrResultCardProps = OcrReaderViewModel["resultCard"];
 export type OcrSettingsCardProps = OcrReaderViewModel["settingsCard"];
 
 export default function useOcrReader() {
-  const [copyState, setCopyState] = useState<OcrCopyKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -46,15 +46,10 @@ export default function useOcrReader() {
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState("Preparing OCR");
   const requestRef = useRef(0);
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimeoutRef.current) {
-        clearTimeout(copyTimeoutRef.current);
-      }
-    };
-  }, []);
+  const { copiedKey, copyText } = useClipboardCopy<OcrCopyKey>({
+    onError: setError,
+    resetMs: 1800,
+  });
 
   useEffect(() => {
     if (!imageSrc) {
@@ -143,26 +138,6 @@ export default function useOcrReader() {
     [languageOption.label, ocrText],
   );
 
-  const setCopied = (key: OcrCopyKey): void => {
-    if (copyTimeoutRef.current) {
-      clearTimeout(copyTimeoutRef.current);
-    }
-
-    setCopyState(key);
-    copyTimeoutRef.current = setTimeout(() => {
-      setCopyState(null);
-    }, 1800);
-  };
-
-  const copyText = async (key: OcrCopyKey, value: string): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(key);
-    } catch {
-      setError("Failed to copy text. Please try again.");
-    }
-  };
-
   const fileInput = useImageFileInput({
     onError: setError,
     onFileAccepted: (file) => {
@@ -207,7 +182,7 @@ export default function useOcrReader() {
   return {
     error,
     exportCard: {
-      copiedKey: copyState,
+      copiedKey,
       disabled: !hasImage || !hasText,
       exportMetadata,
       hasImage,

@@ -21,6 +21,7 @@ import type {
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import usePaletteExport from "./usePaletteExport.js";
 import usePaletteImageOverlay from "./usePaletteImageOverlay.js";
 import usePaletteSelection from "./usePaletteSelection.js";
@@ -146,6 +147,7 @@ export default function useColorPaletteExtractor() {
     selectedColorId: selection.selectedColorId,
   });
   const exportActions = usePaletteExport({ onError: setError });
+  const colorCopy = useClipboardCopy({ onError: setError });
 
   const paletteHexList = useMemo(() => buildPaletteHexList(result), [result]);
   const cssVariables = useMemo(
@@ -232,14 +234,8 @@ export default function useColorPaletteExtractor() {
       copiedColorId: selection.copiedColorId,
       onSelectColor: selection.setSelectedColorId,
       onCopyColor: async (hex: string, colorId: string) => {
-        try {
-          await navigator.clipboard.writeText(hex);
+        if (await colorCopy.copyText(colorId, hex)) {
           selection.setCopiedColorId(colorId);
-        } catch (copyError) {
-          console.error(copyError);
-          setError(
-            "Clipboard access failed. You can still use the export actions on the right.",
-          );
         }
       },
       showPercentages: settings.showPercentages,

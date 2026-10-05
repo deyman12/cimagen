@@ -44,6 +44,8 @@ same set and make every "no other site types this sentence" arm mean less.
 | Name a batch rejection | `<file>: Invalid image format. Only <list> are allowed.` | the list hand-typed with `and`, so it could drift from the allow-list | `ACCEPTED_IMAGE_FORMATS`, derived from `VALID_IMAGE_MIME_TYPES` |
 | Write a file to the device | `Download <ARTIFACT>` | 12 buttons said `Download …`, **3 said `Export …`** for the same `downloadCanvas`/`downloadBlob` call | watermark header, batch panel, page CTA |
 | Put a value on the clipboard | `Copy <ARTIFACT>` | already consistent (7 wordings) | unchanged |
+| Say a copy was refused | `Clipboard access failed. Please try again.` | **6 authored sentences across 8 sites, and 2 sites that said nothing** — `/image-to-ascii` and `/image-to-ansi-art` awaited the write with no catch, so a denial was an uncaught `NotAllowedError` behind a still button; `/bluearchive-logo` had a sentence but preferred `copyError.message`, so the user read the browser's word `denied`; OCR's one sentence named the wrong artifact for Copy JSON | `CLIPBOARD_COPY_FAILED_MESSAGE` |
+| Say this browser has no clipboard at all | `Clipboard access is not available in this browser.` | 2 spellings (`Clipboard is not available…`, `Clipboard image export is not available…`) and 6 sites with neither this nor the sentence above | `CLIPBOARD_UNAVAILABLE_MESSAGE` |
 | Name the area that holds those | `Export` | shell default was `Export / Download` (16 pages), OCR overrode it to `Copy / Export / Download`, cropper hand-wrote `Export / Download` | `CreatorExportCardShell` default |
 | Put more items in the queue | `Add <object>`, sentence case | `Add Images` ×1 vs `Add images` ×1 — one action, two casings | `PdfResultToolbar` |
 | Take one item out | `Remove` / `Remove <object>` | 12× `Replace`, 2× `Remove` + 3 qualified names: already one word | unchanged |
@@ -101,6 +103,17 @@ and no conjunction, so the fold keeps that and the ledger pins both shapes
 - **No broadened promise without runtime proof.** Nothing here widened a format
   list; what changed is that the two lists wider than the trio are now measured
   at their own routes. See the measured section below.
+- **No fifth announced sentence.** The clipboard owner reports a refusal through
+  the tool's own `role="alert"` banner, which already exists on every adopting
+  page. The announcer has exactly four sentences (PG-23) and a copy refusal is
+  not a job finishing; adding one there was refused, not forgotten.
+- **No unified confirmation window.** The owner defaults to 1500 ms and four
+  adopters still override it — three at 1800 (`ocr-reader`, `metadata-viewer`,
+  `bluearchive-logo`) and one at 1400 (`image-to-ascii`) — which is exactly the
+  spread they arrived with. Nothing distinguishes those numbers at the surface
+  and no test pinned any of them, so folding them into one constant would be a
+  behaviour change this phase did not measure. The knob stays explicit at those
+  sites rather than pretending the spread is gone.
 
 ## The format sentence, measured
 

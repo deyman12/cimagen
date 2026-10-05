@@ -1,8 +1,8 @@
-import { useState } from "react";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import { downloadPaletteText } from "../lib/index.js";
 
 export type UsePaletteExportArgs = {
-  onError?: (message: string) => void;
+  onError: (message: string) => void;
 };
 
 export type UsePaletteExportResult = {
@@ -14,21 +14,10 @@ export type UsePaletteExportResult = {
 export default function usePaletteExport({
   onError,
 }: UsePaletteExportArgs): UsePaletteExportResult {
-  const [copyState, setCopyState] = useState<string | null>(null);
+  const { copiedKey, copyText: copy } = useClipboardCopy({ onError });
 
   const copyText = async (value: string, label: string): Promise<void> => {
-    if (!value) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopyState(label);
-      setTimeout(() => setCopyState(null), 1500);
-    } catch (copyError) {
-      console.error(copyError);
-      onError?.("Clipboard access failed. You can still download the export.");
-    }
+    await copy(label, value);
   };
 
   const downloadText = (value: string, extension: string): void => {
@@ -40,7 +29,7 @@ export default function usePaletteExport({
   };
 
   return {
-    copyState,
+    copyState: copiedKey,
     copyText,
     downloadText,
   };

@@ -3,13 +3,14 @@ import {
   downloadBlob,
   exportCanvasToBlob,
 } from "../../../shared/lib/exportImage.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useExportSingleFlight, {
   EXPORT_ALL,
 } from "../../../shared/hooks/useExportSingleFlight.js";
 import {
   BLUEARCHIVE_EXPORT_FORMAT_OPTIONS,
+  buildBlueArchiveClipboardBlob,
   buildBlueArchiveFilename,
-  copyBlueArchiveCanvas,
   DEFAULT_HALO_OFFSET,
   prepareBlueArchiveExportCanvas,
   renderBlueArchiveLogo,
@@ -57,7 +58,6 @@ export type BlueArchiveLogoSettingsCardProps =
   BlueArchiveLogoViewModel["settingsCard"];
 
 export default function useBlueArchiveLogo() {
-  const [copyState, setCopyState] = useState<"copied" | null>(null);
   const [exportDimensions, setExportDimensions] = useState({
     width: 0,
     height: 0,
@@ -82,15 +82,15 @@ export default function useBlueArchiveLogo() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { copiedKey, copyImage } = useClipboardCopy<"copied">({
+    onError: setError,
+    resetMs: 1800,
+  });
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
-      }
-      if (copyTimeoutRef.current) {
-        clearTimeout(copyTimeoutRef.current);
       }
     };
   }, []);
@@ -243,23 +243,16 @@ export default function useBlueArchiveLogo() {
     setError(null);
 
     try {
-      await copyBlueArchiveCanvas(exportCanvasRef.current);
-
-      if (copyTimeoutRef.current) {
-        clearTimeout(copyTimeoutRef.current);
-      }
-
-      setCopyState("copied");
-      copyTimeoutRef.current = setTimeout(() => {
-        setCopyState(null);
-      }, 1800);
-    } catch (copyError) {
-      console.error(copyError);
-      setError(
-        copyError instanceof Error && copyError.message
-          ? copyError.message
-          : "Failed to copy PNG to clipboard.",
+      const blob = await buildBlueArchiveClipboardBlob(
+        exportCanvasRef.current,
       );
+      // A refused write arrives as the owner's sentence through onError; only a
+      // failed encode reaches this catch, so this catch may not claim the
+      // clipboard did something wrong.
+      await copyImage("copied", blob);
+    } catch (encodeError) {
+      console.error(encodeError);
+      setError("Failed to prepare the PNG for copying.");
     } finally {
       setExportingKey(null);
     }
@@ -269,7 +262,7 @@ export default function useBlueArchiveLogo() {
     error,
     exportCanvasRef,
     exportCard: {
-      copyState,
+      copyState: copiedKey,
       exportFormat,
       exportFormats: BLUEARCHIVE_EXPORT_FORMAT_OPTIONS,
       exportMetadata,

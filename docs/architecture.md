@@ -181,6 +181,31 @@ bypass and an owner that loses either half of its job.
 panel back, because only the browser can see a control that exists, is enabled,
 and restores the wrong things.
 
+## Putting a value on the clipboard
+
+`shared/lib/clipboard.ts` is the only file in the app that touches
+`navigator.clipboard`, and `shared/hooks/useClipboardCopy.ts` the only thing any
+feature uses it through. The lib returns an outcome — `copied`, `failed`,
+`unavailable` — instead of throwing, because the eight pre-fold sites showed what
+a thrown clipboard refusal becomes at the surface: two tools where the click
+silently did nothing (an uncaught `NotAllowedError`), and one where the browser's
+own exception text was printed to the user. The hook maps both failure outcomes
+to one sentence each and hands it to the feature's existing error channel; the
+copy control's own confirmation is `copiedKey`, named by the caller so a list of
+copy buttons each confirms itself.
+
+`resetMs` is the one deliberate knob: the confirmation window each tool arrived
+with is preserved rather than averaged, because no measurement distinguishes
+them (see `docs/terminology.md`).
+
+Both layers are enforced: `tests/unit/clipboard-single-source.test.ts` refuses a
+hand-written clipboard call, a hand-typed clipboard sentence, a private copy
+timer and an owner that starts throwing again — and tests the outcome mapping
+directly against a stubbed `navigator`, which is the platform boundary, not a
+mock of the app's own logic. `tests/tools/clipboard-copy.spec.ts` drives real
+refusals and real successes at the surface, because only the browser can show
+that the artifact actually landed and that the alert says the one sentence.
+
 ## Edit history
 
 `useEditHistory(toolId)` persists up to 20 entries per tool under the

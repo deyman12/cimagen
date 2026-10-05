@@ -8,7 +8,6 @@ export type {
   MetadataSettingsCardProps,
   MetadataExportCardProps,
 } from "./hooks/useMetadataViewer.js";
-export type { UseMetadataCopyOptions } from "./hooks/useMetadataCopy.js";
 export type {
   UseMetadataExtractionParams,
   MetadataExtractionState,

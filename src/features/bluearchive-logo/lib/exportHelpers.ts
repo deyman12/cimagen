@@ -35,20 +35,13 @@ export function prepareBlueArchiveExportCanvas(
   return exportCanvas;
 }
 
-export async function copyBlueArchiveCanvas(
+/**
+ * The PNG this tool puts on the clipboard. Handing it to the clipboard is
+ * `shared/lib/clipboard.ts`'s job (PG-22); this owns only the canvas→blob step,
+ * whose failure is an encode failure and gets a Blue-Archive-worded message.
+ */
+export async function buildBlueArchiveClipboardBlob(
   canvas: HTMLCanvasElement,
-): Promise<void> {
-  const blob = await exportCanvasToBlob(canvas, "png", 0.92);
-
-  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
-    throw new Error(
-      "Clipboard image export is not available in this browser.",
-    );
-  }
-
-  await navigator.clipboard.write([
-    new ClipboardItem({
-      "image/png": blob,
-    }),
-  ]);
+): Promise<Blob> {
+  return exportCanvasToBlob(canvas, "png", 0.92);
 }

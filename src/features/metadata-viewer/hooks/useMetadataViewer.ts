@@ -12,7 +12,7 @@ import {
   downloadMetadataText,
 } from "../lib/index.js";
 import type { MetadataMethodName } from "../lib/index.js";
-import useMetadataCopy from "./useMetadataCopy.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useMetadataExtraction from "./useMetadataExtraction.js";
 
 export type MetadataViewerViewModel = ReturnType<typeof useMetadataViewer>;
@@ -39,7 +39,7 @@ export default function useMetadataViewer() {
   const cleanInFlightRef = useRef(false);
 
   const extraction = useMetadataExtraction({ file: imageFile, method });
-  const copy = useMetadataCopy({ onError: setActionError });
+  const copy = useClipboardCopy({ onError: setActionError, resetMs: 1800 });
 
   const hasImage = Boolean(imageFile);
   const error = fileError || actionError || extraction.error;

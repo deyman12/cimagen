@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   downloadEmojiImage,
   downloadEmojiJson,
@@ -6,6 +5,7 @@ import {
 } from "../lib/index.js";
 import type { EmojiMosaicResult, EmojiSettings } from "../lib/index.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 
@@ -17,10 +17,10 @@ export default function useEmojiMosaicExport({
 }: {
   backgroundValue: string;
   mosaic: EmojiMosaicResult | null;
-  onError?: ((message: string) => void) | undefined;
+  onError: (message: string) => void;
   settings: EmojiSettings;
 }) {
-  const [copyState, setCopyState] = useState(false);
+  const { copiedKey, copyText: copy } = useClipboardCopy({ onError });
   const {
     exportingFormats,
     beginExport,
@@ -28,29 +28,12 @@ export default function useEmojiMosaicExport({
   } = usePerFormatExportFlag();
   const flight = useExportSingleFlight();
 
-  useEffect(() => {
-    if (!copyState) {
-      return undefined;
-    }
-
-    const timeout = setTimeout(() => setCopyState(false), 1500);
-    return () => clearTimeout(timeout);
-  }, [copyState]);
-
   const copyText = async (): Promise<void> => {
     if (!mosaic?.text) {
       return;
     }
 
-    try {
-      await navigator.clipboard.writeText(mosaic.text);
-      setCopyState(true);
-    } catch (copyError) {
-      console.error(copyError);
-      onError?.(
-        "Clipboard access failed. You can still download the TXT export.",
-      );
-    }
+    await copy("emoji-text", mosaic.text);
   };
 
   const downloadTxt = (): void => {
@@ -102,7 +85,7 @@ export default function useEmojiMosaicExport({
   };
 
   return {
-    copyState,
+    copyState: copiedKey !== null,
     copyText,
     downloadImage,
     downloadJson,

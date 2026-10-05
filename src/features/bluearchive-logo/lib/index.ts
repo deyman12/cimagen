@@ -15,8 +15,8 @@ export type {
   BlueArchiveOffset,
 } from "./constants.js";
 export {
+  buildBlueArchiveClipboardBlob,
   buildBlueArchiveFilename,
-  copyBlueArchiveCanvas,
   prepareBlueArchiveExportCanvas,
 } from "./exportHelpers.js";
 export { renderBlueArchiveLogo } from "./renderBlueArchiveLogo.js";

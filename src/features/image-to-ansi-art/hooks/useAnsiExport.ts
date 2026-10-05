@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   downloadAnsiPreviewImage,
   downloadAnsiText,
@@ -7,6 +6,7 @@ import {
   type AnsiClipboardMode,
 } from "../lib/index.js";
 import type { AnsiTerminalTheme } from "../lib/ansiConstants.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
 export default function useAnsiExport({
@@ -22,26 +22,17 @@ export default function useAnsiExport({
   onError: (message: string | null) => void;
   terminalTheme: AnsiTerminalTheme;
 }) {
-  const [copyState, setCopyState] = useState<AnsiClipboardMode | null>(null);
+  const { copiedKey, copyText: copyToClipboard } = useClipboardCopy<AnsiClipboardMode>({
+    onError,
+  });
   const flight = useExportSingleFlight();
-
-  useEffect(() => {
-    if (!copyState) {
-      return undefined;
-    }
-
-    const timeout = setTimeout(() => setCopyState(null), 1500);
-    return () => clearTimeout(timeout);
-  }, [copyState]);
 
   const copyText = async (mode: AnsiClipboardMode): Promise<void> => {
     if (!ansiResult) {
       return;
     }
 
-    const value = getAnsiClipboardText(ansiResult, mode);
-    await navigator.clipboard.writeText(value);
-    setCopyState(mode);
+    await copyToClipboard(mode, getAnsiClipboardText(ansiResult, mode));
   };
 
   const downloadText = (extension: string): void => {
@@ -85,7 +76,7 @@ export default function useAnsiExport({
   };
 
   return {
-    copyState,
+    copyState: copiedKey,
     copyText,
     downloadPreviewImage,
     downloadText,
