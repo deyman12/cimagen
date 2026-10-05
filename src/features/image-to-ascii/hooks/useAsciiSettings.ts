@@ -1,4 +1,4 @@
-import { useState } from "react";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import {
   DEFAULT_ASCII_SETTINGS,
   DEFAULT_SORTED_CHARSET,
@@ -16,18 +16,13 @@ export type AsciiSettingUpdater = <K extends keyof AsciiSettings>(
 export type AsciiSettingsViewModel = ReturnType<typeof useAsciiSettings>;
 
 export default function useAsciiSettings() {
-  const [settings, setSettings] = useState<AsciiSettings>(DEFAULT_ASCII_SETTINGS);
-
-  const updateSetting: AsciiSettingUpdater = <K extends keyof AsciiSettings>(
-    key: K,
-    value: AsciiSettings[K],
-  ): void => {
-    setSettings(
-      (current) =>
-        // Cast needed: computed generic key widens the inferred object literal.
-        ({ ...current, [key]: value }) as AsciiSettings,
-    );
-  };
+  const {
+    settings,
+    setSettings,
+    updateSetting,
+    resetSettings,
+    isDirty,
+  } = useResettableSettings(DEFAULT_ASCII_SETTINGS);
 
   const updateCharsetPreset = (preset: AsciiCharsetPreset): void => {
     setSettings((current) => ({
@@ -53,5 +48,7 @@ export default function useAsciiSettings() {
     updateCharset,
     updateCharsetPreset,
     updateSetting,
+    resetSettings,
+    isDirty,
   };
 }

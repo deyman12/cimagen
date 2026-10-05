@@ -1,9 +1,17 @@
 import { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { getLineArtQuickModeById, type LineArtSettings } from "../lib/index.js";
 
-export default function useLineArtQuickModes(
-  setSettings: React.Dispatch<React.SetStateAction<LineArtSettings>>,
-) {
+/**
+ * The quick-mode chips are part of the panel, so the panel's reset has to clear
+ * the active one: `DEFAULT_LINE_ART_SETTINGS` is reachable by a preset too, and a
+ * reset that left a chip lit would show "custom" values under a preset's name.
+ */
+export default function useLineArtQuickModes(params: {
+  setSettings: Dispatch<SetStateAction<LineArtSettings>>;
+  resetSettings: () => void;
+}) {
+  const { setSettings, resetSettings } = params;
   const [activeQuickMode, setActiveQuickMode] = useState<string | null>(null);
 
   const updateSetting = <K extends keyof LineArtSettings>(
@@ -32,5 +40,9 @@ export default function useLineArtQuickModes(
     activeQuickMode,
     applyQuickMode,
     updateSetting,
+    onResetSettings: (): void => {
+      setActiveQuickMode(null);
+      resetSettings();
+    },
   };
 }

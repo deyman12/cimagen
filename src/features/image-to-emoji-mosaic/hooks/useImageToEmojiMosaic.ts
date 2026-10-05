@@ -6,10 +6,10 @@ import {
   EMOJI_MATCH_MODE_OPTIONS,
   EMOJI_PREVIEW_MODE_OPTIONS,
   resolveBackgroundValue,
-  type EmojiSettings,
 } from "../lib/index.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useEmojiMosaicExport from "./useEmojiMosaicExport.js";
 import useEmojiPalette from "./useEmojiPalette.js";
 import useEmojiPreviewMode from "./useEmojiPreviewMode.js";
@@ -23,9 +23,8 @@ export type EmojiSettingsCardProps = EmojiMosaicViewModel["settingsCard"];
 export default function useImageToEmojiMosaic() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
-  const [settings, setSettings] = useState<EmojiSettings>(
-    DEFAULT_EMOJI_MOSAIC_SETTINGS,
-  );
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_EMOJI_MOSAIC_SETTINGS);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const { previewMode, setPreviewMode } = useEmojiPreviewMode("mosaic");
@@ -44,16 +43,6 @@ export default function useImageToEmojiMosaic() {
 
   const error = fileError || renderer.error;
 
-  const updateSetting = <K extends keyof EmojiSettings>(
-    key: K,
-    value: EmojiSettings[K],
-  ): void => {
-    setSettings((current) =>
-      // The computed-key spread widens to `EmojiSettings & { [x: string]: … }`,
-      // so the erased `as EmojiSettings` restores the single-key update.
-      ({ ...current, [key]: value }) as EmojiSettings,
-    );
-  };
 
   const fileInput = useImageFileInput({
     onError: setFileError,
@@ -124,6 +113,8 @@ export default function useImageToEmojiMosaic() {
       previewModeOptions: EMOJI_PREVIEW_MODE_OPTIONS,
     },
     settingsCard: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       liveGridSummary: renderer.mosaic
         ? `${renderer.mosaic.columns} x ${renderer.mosaic.rowCount}`
         : `${settings.columns} x ${settings.preserveAspectRatio ? "auto" : settings.rows}`,

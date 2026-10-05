@@ -2,12 +2,15 @@ import type { UpscalerSettingsCardProps } from "../hooks/useImageUpscaler.js";
 import UpscalerModelSelector from "./UpscalerModelSelector.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import Toggle from "../../../shared/ui/Toggle.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 
 export default function UpscalerSettingsCard({
+  canResetSettings,
   hasImage,
   modelState,
   performanceWarning,
   settings,
+  onResetSettings,
   onUpdateSetting,
 }: UpscalerSettingsCardProps) {
   return (
@@ -20,12 +23,18 @@ export default function UpscalerSettingsCard({
       }}
     >
       <div>
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Settings
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Settings
+          </h2>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+          />
+        </div>
         {performanceWarning && (
           <div className="mt-3 flex flex-wrap gap-2">
             <span

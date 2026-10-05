@@ -4,10 +4,11 @@ import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackgroundRemover.js";
 
 /** All settings-panel props except the model selector state, which stays in
- * BackgroundRemoverSettings (same split as the original JSX). */
+ * BackgroundRemoverSettings (same split as the original JSX), and except the
+ * reset control, which sits in that component's card header. */
 export type BackgroundRemoverOutputPanelProps = Omit<
   BackgroundRemoverSettingsPanelProps,
-  "modelState"
+  "modelState" | "canResetSettings" | "onResetSettings"
 >;
 
 export default function BackgroundRemoverOutputPanel({

@@ -12,6 +12,7 @@ import {
 } from "../lib/index.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useLineArtExport from "./useLineArtExport.js";
 import useLineArtPreview from "./useLineArtPreview.js";
 import useLineArtQuickModes from "./useLineArtQuickModes.js";
@@ -30,9 +31,8 @@ export type LineArtSettingsCardProps = LineArtViewModel["settingsCard"];
 export default function useImageToLineArt() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
-  const [settings, setSettings] = useState<LineArtSettings>(
-    DEFAULT_LINE_ART_SETTINGS,
-  );
+  const { settings, setSettings, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_LINE_ART_SETTINGS);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const backgroundValue = useMemo(
@@ -40,7 +40,7 @@ export default function useImageToLineArt() {
     [settings],
   );
   const preview = useLineArtPreview({ backgroundValue, imageSrc, settings });
-  const quickModes = useLineArtQuickModes(setSettings);
+  const quickModes = useLineArtQuickModes({ setSettings, resetSettings });
   const exportActions = useLineArtExport({
     backgroundValue,
     imageSrc,
@@ -128,6 +128,8 @@ export default function useImageToLineArt() {
       settings,
       thicknessOptions: LINE_ART_THICKNESS_OPTIONS,
       onApplyQuickMode: quickModes.applyQuickMode,
+      onResetSettings: quickModes.onResetSettings,
+      canResetSettings: isDirty,
       onUpdateSetting: quickModes.updateSetting,
     },
   };

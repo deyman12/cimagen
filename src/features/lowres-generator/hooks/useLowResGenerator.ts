@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { downloadBlob } from "../../../shared/lib/exportImage.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import useLowResPreview from "./useLowResPreview.js";
@@ -71,25 +72,14 @@ export default function useLowResGenerator() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
   const [imageSrc, setImageSrc] = useState<string | null>(null);
-  const [settings, setSettings] =
-    useState<LowResSettings>(DEFAULT_LOW_RES_SETTINGS);
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings<LowResSettings>(DEFAULT_LOW_RES_SETTINGS);
   const flight = useExportSingleFlight();
   const preview = useLowResPreview({ imageSrc, settings });
 
   const error = fileError || preview.error;
   const hasImage = Boolean(imageSrc);
   const hasProcessedPreview = Boolean(preview.processedCanvas);
-
-  const updateSetting: LowResSettingUpdater = <K extends keyof LowResSettings>(
-    key: K,
-    value: LowResSettings[K],
-  ): void => {
-    setSettings(
-      (currentSettings) =>
-        // Cast needed: computed generic key widens the inferred object literal.
-        ({ ...currentSettings, [key]: value }) as LowResSettings,
-    );
-  };
 
   const fileInput = useImageFileInput({
     onError: setFileError,
@@ -204,8 +194,10 @@ export default function useLowResGenerator() {
       processedCanvasRef: preview.processedCanvasRef,
     },
     settingsCard: {
+      canResetSettings: isDirty,
       previewDimensions: preview.previewDimensions,
       settings,
+      onResetSettings: resetSettings,
       onUpdateSetting: updateSetting,
     },
   };

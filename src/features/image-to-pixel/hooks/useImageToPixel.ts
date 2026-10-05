@@ -30,7 +30,8 @@ export default function useImageToPixel() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const { settings, updateSetting } = usePixelSettings();
+  const { settings, updateSetting, resetSettings, isDirty } =
+    usePixelSettings();
   const backgroundValue = useMemo(
     () =>
       resolveBackgroundValue(settings.background, settings.customBackground),
@@ -146,6 +147,8 @@ export default function useImageToPixel() {
       backgroundOptions: PIXEL_BACKGROUND_OPTIONS,
       outlineOptions: PIXEL_OUTLINE_OPTIONS,
       settings,
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       onUpdateSetting: updateSetting,
     },
   };

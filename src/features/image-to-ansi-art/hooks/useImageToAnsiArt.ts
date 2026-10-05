@@ -13,10 +13,10 @@ import {
 } from "../lib/index.js";
 import type {
   AnsiRenderSettings,
-  AnsiSettings,
 } from "../lib/ansiConstants.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useAnsiExport from "./useAnsiExport.js";
 import useAnsiPreviewMode from "./useAnsiPreviewMode.js";
 import useAnsiRenderer from "./useAnsiRenderer.js";
@@ -30,9 +30,8 @@ export type AnsiSettingsCardProps = ImageToAnsiArtViewModel["settingsCard"];
 export default function useImageToAnsiArt() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
-  const [settings, setSettings] = useState<AnsiSettings>(
-    DEFAULT_ANSI_SETTINGS,
-  );
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_ANSI_SETTINGS);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const { previewMode, setPreviewMode } = useAnsiPreviewMode("ansi");
@@ -62,16 +61,6 @@ export default function useImageToAnsiArt() {
 
   const error = fileError || renderer.error;
 
-  const updateSetting = <K extends keyof AnsiSettings>(
-    key: K,
-    value: AnsiSettings[K],
-  ): void => {
-    setSettings((current) =>
-      // The computed-key spread widens to `AnsiSettings & { [x: string]: … }`,
-      // so the erased `as AnsiSettings` restores the intended single-key update.
-      ({ ...current, [key]: value }) as AnsiSettings,
-    );
-  };
 
   const fileInput = useImageFileInput({
     onError: setFileError,
@@ -140,6 +129,8 @@ export default function useImageToAnsiArt() {
       terminalTheme,
     },
     settingsCard: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       backgroundOptions: ANSI_BACKGROUND_OPTIONS,
       // NOTE (dead props): blockCharacterOptions and columnPresets are
       // forwarded but AnsiSettingsCard ignores them; AnsiRenderControls

@@ -6,7 +6,6 @@ import {
   PREVIEW_MAX_DIMENSION,
   PREVIEW_SEGMENTATION_DIMENSION,
 } from "../lib/backgroundRemovalConstants.js";
-import type { BackgroundRemovalSettings } from "../lib/backgroundRemovalConstants.js";
 import { drawCanvasSurface, loadImageElement } from "../lib/backgroundRemovalHelpers.js";
 import {
   removeBackground,
@@ -15,6 +14,7 @@ import {
 import useBackgroundRemovalExport from "./useBackgroundRemovalExport.js";
 import useBackgroundRemovalModels from "./useBackgroundRemovalModels.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 
@@ -34,9 +34,8 @@ export default function useBackgroundRemover() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BackgroundRemovalPreview | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [settings, setSettings] = useState<BackgroundRemovalSettings>(
-    DEFAULT_BACKGROUND_REMOVAL_SETTINGS,
-  );
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_BACKGROUND_REMOVAL_SETTINGS);
 
   // Two independent instances of the shared single-image chooser (CQ-111,
   // IN-03 item 2b). The replacement background used to hand-roll the same
@@ -142,12 +141,6 @@ export default function useBackgroundRemover() {
 
   const inputAccept = getImageAcceptAttribute();
 
-  const updateSetting = <K extends keyof BackgroundRemovalSettings>(
-    key: K,
-    value: BackgroundRemovalSettings[K],
-  ): void => {
-    setSettings((current) => ({ ...current, [key]: value }));
-  };
 
   const removeImage = (): void => {
     setImageSrc(null);
@@ -204,6 +197,8 @@ export default function useBackgroundRemover() {
       comparisonSlider,
     },
     settingsPanel: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       backgroundFilename,
       backgroundImageSrc,
       backgroundInputRef: backgroundFileInput.inputRef,

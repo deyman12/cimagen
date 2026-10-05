@@ -2,14 +2,17 @@ import type { PdfSettingsCardProps } from "../hooks/usePdfConverter.js";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import PdfSegmentControl from "./PdfSegmentControl.tsx";
 import PdfSelect from "./PdfSelect.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 
 export default function PdfSettingsCard({
   backgroundColor,
   backgroundOptions,
+  canResetSettings,
   filename,
   layout,
   layoutOptions,
   margin,
+  onResetSettings,
   onUpdateSetting,
   orientation,
   orientationOptions,
@@ -25,13 +28,17 @@ export default function PdfSettingsCard({
         boxShadow: "var(--card-shadow)",
       }}
     >
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
           Settings
         </h2>
+        <ResetSettingsButton
+          disabled={!canResetSettings}
+          onReset={onResetSettings}
+        />
       </div>
 
       <div

@@ -5,7 +5,6 @@ import {
   EXPORT_FORMATS,
   FACE_MASK_SHAPE_OPTIONS,
   PREVIEW_MAX_DIMENSION,
-  type FaceBlurSettings,
 } from "../lib/faceBlurConstants.js";
 import {
   detectFaces,
@@ -17,6 +16,7 @@ import {
 import { renderFaceBlurPreview } from "../lib/blurPipeline.js";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useFaceBlurExport from "./useFaceBlurExport.js";
 import useFaceDetectionModels from "./useFaceDetectionModels.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
@@ -53,9 +53,8 @@ export default function useFaceBlur() {
   );
   const [previewSourceCanvas, setPreviewSourceCanvas] =
     useState<HTMLCanvasElement | null>(null);
-  const [settings, setSettings] = useState<FaceBlurSettings>(
-    DEFAULT_FACE_BLUR_SETTINGS,
-  );
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_FACE_BLUR_SETTINGS);
 
   // Behavior freeze: the original handleFileSelect deferred every state write
   // until the read resolved, and a failed read only set the message (it never
@@ -230,16 +229,6 @@ export default function useFaceBlur() {
     };
   }, [imageSrc, previewSourceCanvas, faces, settings]);
 
-  const updateSetting = <K extends keyof FaceBlurSettings>(
-    key: K,
-    value: FaceBlurSettings[K],
-  ): void => {
-    setSettings((current) =>
-      // NOTE: the computed-key spread widens to `FaceBlurSettings & {[x:string]:…}`,
-      // so the erased cast restores the intended single-key update.
-      ({ ...current, [key]: value }) as FaceBlurSettings,
-    );
-  };
 
   const removeImage = (): void => {
     setImageSrc(null);
@@ -313,6 +302,8 @@ export default function useFaceBlur() {
       onToggleFace: toggleFace,
     },
     settingsCard: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       activeFaceCount: faces.filter((face) => face.active).length,
       crowdedHint,
       faceCount: faces.length,

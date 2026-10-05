@@ -4,6 +4,7 @@ import type {
 } from "../hooks/useLowResGenerator.js";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 
 const EFFECT_OPTIONS: ReadonlyArray<{
   key: LowResEffectKey;
@@ -29,8 +30,10 @@ const EFFECT_OPTIONS: ReadonlyArray<{
 ];
 
 export default function LowResSettingsCard({
+  canResetSettings,
   previewDimensions,
   settings,
+  onResetSettings,
   onUpdateSetting,
 }: LowResSettingsCardProps) {
   return (
@@ -43,12 +46,18 @@ export default function LowResSettingsCard({
       }}
     >
       <div className="space-y-3">
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Settings
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Settings
+          </h2>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+          />
+        </div>
 
         {previewDimensions ? (
           <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import BackgroundRemoverModelSelector from "./BackgroundRemoverModelSelector.tsx";
 import BackgroundRemoverOutputPanel from "./BackgroundRemoverOutputPanel.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackgroundRemover.js";
 
 export type BackgroundRemoverSettingsProps =
@@ -11,6 +12,7 @@ export default function BackgroundRemoverSettings({
   backgroundImageSrc,
   backgroundInputRef,
   backgroundModes,
+  canResetSettings,
   exportFormats,
   hasImage,
   inputAccept,
@@ -23,6 +25,7 @@ export default function BackgroundRemoverSettings({
   onClearBackgroundReplacement,
   onExport,
   onOpenBackgroundPicker,
+  onResetSettings,
   onUpdateSetting,
 }: BackgroundRemoverSettingsProps) {
   return (
@@ -34,13 +37,17 @@ export default function BackgroundRemoverSettings({
         boxShadow: "var(--card-shadow)",
       }}
     >
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
           Removal Settings
         </h2>
+        <ResetSettingsButton
+          disabled={!canResetSettings}
+          onReset={onResetSettings}
+        />
       </div>
 
       <BackgroundRemoverModelSelector modelState={modelState} />

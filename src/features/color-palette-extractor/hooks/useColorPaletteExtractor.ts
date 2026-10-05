@@ -15,12 +15,12 @@ import {
 import type {
   PaletteExtractionResult,
   PaletteResult,
-  PaletteSettings,
   PaletteSwatchWithId,
   SampledPixel,
 } from "../lib/index.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import usePaletteExport from "./usePaletteExport.js";
 import usePaletteImageOverlay from "./usePaletteImageOverlay.js";
 import usePaletteSelection from "./usePaletteSelection.js";
@@ -43,9 +43,8 @@ export default function useColorPaletteExtractor() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [rawResult, setRawResult] =
     useState<PaletteExtractionResult | null>(null);
-  const [settings, setSettings] = useState<PaletteSettings>(
-    DEFAULT_PALETTE_SETTINGS,
-  );
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_PALETTE_SETTINGS);
 
   const imageMetaRef = useRef<{ width: number; height: number }>({
     width: 0,
@@ -246,20 +245,13 @@ export default function useColorPaletteExtractor() {
       showPercentages: settings.showPercentages,
     },
     settingsCard: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       averageColor: result?.average?.hex || null,
       selectedColorHex: selectedColor?.hex || null,
       settings,
       sortOptions: PALETTE_SORT_OPTIONS,
-      onUpdateSetting: <K extends keyof PaletteSettings>(
-        key: K,
-        value: PaletteSettings[K],
-      ) => {
-        // Cast keeps the generic computed-key spread from widening; runtime
-        // behavior is the original shallow merge.
-        setSettings(
-          (current) => ({ ...current, [key]: value }) as PaletteSettings,
-        );
-      },
+      onUpdateSetting: updateSetting,
     },
   };
 }

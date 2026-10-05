@@ -1,21 +1,15 @@
-import { useState } from "react";
-import type { PixelSettings } from "../lib/index.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import { DEFAULT_PIXEL_SETTINGS } from "../lib/index.js";
 
 export default function usePixelSettings() {
-  const [settings, setSettings] =
-    useState<PixelSettings>(DEFAULT_PIXEL_SETTINGS);
-
-  const updateSetting = <K extends keyof PixelSettings>(
-    key: K,
-    value: PixelSettings[K],
-  ): void => {
-    setSettings((current) => ({ ...current, [key]: value }));
-  };
+  const { settings, setSettings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_PIXEL_SETTINGS);
 
   return {
     settings,
     setSettings,
     updateSetting,
+    resetSettings,
+    isDirty,
   };
 }

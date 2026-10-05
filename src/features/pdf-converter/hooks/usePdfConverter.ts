@@ -6,6 +6,7 @@ import {
   validateImageFiles,
 } from "../../../shared/lib/fileValidation.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import {
   BACKGROUND_OPTIONS,
   buildPdfExportMetadata,
@@ -18,7 +19,6 @@ import {
   ORIENTATION_OPTIONS,
   PAGE_SIZE_OPTIONS,
   type PdfImageEntry,
-  type PdfSettings,
 } from "../lib/index.js";
 
 export type PdfConverterViewModel = ReturnType<typeof usePdfConverter>;
@@ -33,7 +33,8 @@ export default function usePdfConverter() {
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-  const [settings, setSettings] = useState<PdfSettings>(DEFAULT_PDF_SETTINGS);
+  const { settings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_PDF_SETTINGS);
   const flight = useExportSingleFlight();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -76,16 +77,6 @@ export default function usePdfConverter() {
     }
   };
 
-  const updateSetting = <K extends keyof PdfSettings>(
-    key: K,
-    value: PdfSettings[K],
-  ): void => {
-    setSettings((currentSettings) =>
-      // The computed-key spread widens to `PdfSettings & { [x: string]: … }`,
-      // so the erased `as PdfSettings` restores the intended single-key update.
-      ({ ...currentSettings, [key]: value }) as PdfSettings,
-    );
-  };
 
   const rotateImage = (id: number): void => {
     setImages((currentImages) =>
@@ -198,6 +189,8 @@ export default function usePdfConverter() {
       queueCount: images.length,
     },
     settingsCard: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       backgroundColor: settings.backgroundColor,
       backgroundOptions: BACKGROUND_OPTIONS,
       filename: settings.filename,

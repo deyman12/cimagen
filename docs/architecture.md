@@ -137,6 +137,46 @@ routes and reads the region, which is the only way to catch an owner that exists
 but never fires — and the only way to see whether the region is left *on* a start
 sentence, which no source read can tell you.
 
+## Settings and their defaults
+
+Eleven parameter panels keep their tunables in one `DEFAULT_*_SETTINGS` object.
+`shared/hooks/useResettableSettings.ts` is the only thing in the app that puts
+those values back, and `shared/ui/ResetSettingsButton.tsx` the only thing that
+says the word for it: `{ settings, setSettings, updateSetting, resetSettings,
+isDirty }`. `updateSetting` is the single-key writer too — eight features had
+their own copy of the same computed-key spread and its `as T` cast, which is now
+in the owner once.
+
+`isDirty` is load-bearing, not cosmetic. The live region has four sentences and
+this phase refused a fifth, so the button's enabled state is the only feedback
+saying "there was something to undo". That also fixes what the control means: a
+panel that is already on its defaults cannot be reset, so the button cannot be a
+lie.
+
+The boundary is the **settings object**, not the panel. State that lives beside
+it is untouched by a reset — a vision model's selected tier, face-blur's
+per-face flags, background-remover's replacement image. Line-art is the one
+panel where the view model wraps `onResetSettings`, because a quick mode lights
+a chip that is not in the object and would otherwise keep claiming "Sketch" over
+default values.
+
+Three features own settings and deliberately have no such control, each for a
+measured reason: `advanced-cropper` already renders a button labelled `Reset`
+in the same card — there it means the transform handles, and pressing it leaves
+the crop stuck (`reports/94` §4); `html-to-image` has one defaults object but its
+thirteen settings fields live in sixteen separate `useState` calls across two
+hooks, so there is no single setter to own; `bluearchive-logo` keeps authored
+text in two of its five fields, so a reset there destroys content rather than
+parameters.
+
+Enforcement is layered the same way the announce contract is:
+`tests/unit/reset-single-source.test.ts` refuses a settings-owning feature with
+no way back, a fourth hand-written `Reset` label, a `setSettings(DEFAULT_…)`
+bypass and an owner that loses either half of its job.
+`tests/tools/reset-defaults.spec.ts` drives the eleven routes and reads the
+panel back, because only the browser can see a control that exists, is enabled,
+and restores the wrong things.
+
 ## Edit history
 
 `useEditHistory(toolId)` persists up to 20 entries per tool under the

@@ -9,13 +9,14 @@ import {
   upscaleProgressState,
   UPSCALE_EXPORT_FORMATS,
 } from "../lib/index.js";
-import type { UpscaledResult, UpscalerSettings } from "../lib/index.js";
+import type { UpscaledResult } from "../lib/index.js";
 import { announce } from "../../../shared/lib/liveAnnouncer.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useUpscalerExport from "./useUpscalerExport.js";
 import useUpscalerLoading from "./useUpscalerLoading.js";
 import useUpscalerModels from "./useUpscalerModels.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 
 export type ImageUpscalerViewModel = ReturnType<typeof useImageUpscaler>;
@@ -32,9 +33,8 @@ export default function useImageUpscaler() {
   const [previewResult, setPreviewResult] = useState<UpscaledResult | null>(
     null,
   );
-  const [settings, setSettings] = useState<UpscalerSettings>(
-    DEFAULT_UPSCALER_SETTINGS,
-  );
+  const { settings, setSettings, updateSetting, resetSettings, isDirty } =
+    useResettableSettings(DEFAULT_UPSCALER_SETTINGS);
   const fileInput = useImageFileInput({
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
@@ -168,13 +168,6 @@ export default function useImageUpscaler() {
     settings,
   ]);
 
-  const updateSetting = <K extends keyof UpscalerSettings>(
-    key: K,
-    value: UpscalerSettings[K],
-  ): void => {
-    setSettings((current) => ({ ...current, [key]: value }));
-  };
-
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
@@ -259,6 +252,8 @@ export default function useImageUpscaler() {
       upscaleScale: settings.scale,
     },
     settingsCard: {
+      canResetSettings: isDirty,
+      onResetSettings: resetSettings,
       hasImage: Boolean(imageSrc),
       modelState,
       performanceWarning,

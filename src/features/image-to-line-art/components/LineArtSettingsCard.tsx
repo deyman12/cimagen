@@ -1,18 +1,21 @@
 import LineArtDetectionControls from "./LineArtDetectionControls.tsx";
 import LineArtQuickModes from "./LineArtQuickModes.tsx";
 import LineArtStyleControls from "./LineArtStyleControls.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 import type { LineArtSettingsCardProps } from "../hooks/useImageToLineArt.js";
 
 export default function LineArtSettingsCard({
   edgeCoverage,
   activeQuickMode,
   backgroundOptions,
+  canResetSettings,
   modeOptions,
   outputScaleOptions,
   quickModes,
   settings,
   thicknessOptions,
   onApplyQuickMode,
+  onResetSettings,
   onUpdateSetting,
 }: LineArtSettingsCardProps) {
   return (
@@ -25,12 +28,18 @@ export default function LineArtSettingsCard({
       }}
     >
       <div className="space-y-3">
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Settings
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Settings
+          </h2>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+          />
+        </div>
 
         {edgeCoverage != null && (
           <div className="flex flex-wrap gap-2">

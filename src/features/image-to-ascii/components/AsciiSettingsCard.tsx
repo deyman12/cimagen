@@ -2,14 +2,17 @@ import type { AsciiSettingsCardProps } from "../hooks/useImageToAscii.js";
 import AsciiBackgroundControls from "./AsciiBackgroundControls.tsx";
 import AsciiCharacterControls from "./AsciiCharacterControls.tsx";
 import AsciiRenderControls from "./AsciiRenderControls.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 
 export default function AsciiSettingsCard({
   backgroundOptions,
+  canResetSettings,
   charsetOptions,
   finalAsciiSize,
   settings,
   onUpdateCharset,
   onUpdateCharsetPreset,
+  onResetSettings,
   onUpdateSetting,
 }: AsciiSettingsCardProps) {
   return (
@@ -22,12 +25,18 @@ export default function AsciiSettingsCard({
       }}
     >
       <div className="space-y-3">
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Settings
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Settings
+          </h2>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+          />
+        </div>
         {finalAsciiSize && (
           <div className="flex flex-wrap gap-2">
             <span

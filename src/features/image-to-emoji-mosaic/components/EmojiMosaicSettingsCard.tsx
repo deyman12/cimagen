@@ -1,14 +1,17 @@
 import type { EmojiSettingsCardProps } from "../hooks/useImageToEmojiMosaic.js";
 import EmojiBackgroundControls from "./EmojiBackgroundControls.tsx";
 import EmojiMatchControls from "./EmojiMatchControls.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 
 export default function EmojiMosaicSettingsCard({
   backgroundOptions,
+  canResetSettings,
   liveEmojiCount,
   liveGridSummary,
   matchModeOptions,
   presetOptions,
   settings,
+  onResetSettings,
   onUpdateSetting,
 }: EmojiSettingsCardProps) {
   return (
@@ -21,12 +24,18 @@ export default function EmojiMosaicSettingsCard({
       }}
     >
       <div className="space-y-3">
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Settings
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Settings
+          </h2>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-2">
           <span

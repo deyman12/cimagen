@@ -2,17 +2,20 @@ import AnsiBackgroundControls from "./AnsiBackgroundControls.tsx";
 import AnsiColorControls from "./AnsiColorControls.tsx";
 import AnsiRenderControls from "./AnsiRenderControls.tsx";
 import AnsiThemeSwitch from "./AnsiThemeSwitch.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 import type { AnsiSettingsCardProps } from "../hooks/useImageToAnsiArt.js";
 
 // NOTE (behavior freeze): the view model also provides blockCharacterOptions
 // and columnPresets, which this card intentionally ignores (see hook NOTE).
 export default function AnsiSettingsCard({
   backgroundOptions,
+  canResetSettings,
   colorModeOptions,
   charsetPresetOptions,
   outputFormatOptions,
   renderModeOptions,
   settings,
+  onResetSettings,
   onUpdateSetting,
 }: AnsiSettingsCardProps) {
   return (
@@ -24,13 +27,17 @@ export default function AnsiSettingsCard({
         boxShadow: "var(--card-shadow)",
       }}
     >
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
           Settings
         </h2>
+        <ResetSettingsButton
+          disabled={!canResetSettings}
+          onReset={onResetSettings}
+        />
       </div>
 
       <div

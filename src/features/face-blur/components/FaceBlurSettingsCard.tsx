@@ -3,9 +3,11 @@ import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import type { FaceBlurSettingsCardProps } from "../hooks/useFaceBlur.js";
 import FaceBlurModelSelector from "./FaceBlurModelSelector.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 
 export default function FaceBlurSettingsCard({
   activeFaceCount,
+  canResetSettings,
   crowdedHint,
   faceCount,
   hasImage,
@@ -14,6 +16,7 @@ export default function FaceBlurSettingsCard({
   effectOptions,
   shapeOptions,
   settings,
+  onResetSettings,
   onSetAllFacesActive,
   onUpdateSetting,
 }: FaceBlurSettingsCardProps) {
@@ -27,12 +30,18 @@ export default function FaceBlurSettingsCard({
       }}
     >
       <div className="space-y-3">
-        <h2
-          className="text-sm font-medium m-0"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Settings
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Settings
+          </h2>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+          />
+        </div>
 
         {hasImage && (
           <div className="flex flex-wrap gap-2">

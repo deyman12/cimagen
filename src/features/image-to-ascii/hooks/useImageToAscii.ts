@@ -25,8 +25,14 @@ export default function useImageToAscii() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const { settings, updateCharset, updateCharsetPreset, updateSetting } =
-    useAsciiSettings();
+  const {
+    settings,
+    updateCharset,
+    updateCharsetPreset,
+    updateSetting,
+    resetSettings,
+    isDirty,
+  } = useAsciiSettings();
   const renderer = useAsciiRenderer({ imageSrc, settings });
   const { previewMode, setPreviewMode } = useAsciiPreviewMode("ascii");
   const backgroundValue = useMemo(
@@ -116,8 +122,10 @@ export default function useImageToAscii() {
         ? `${renderer.asciiMeta.columns} x ${renderer.asciiMeta.lines}`
         : null,
       settings,
+      canResetSettings: isDirty,
       onUpdateCharset: updateCharset,
       onUpdateCharsetPreset: updateCharsetPreset,
+      onResetSettings: resetSettings,
       onUpdateSetting: updateSetting,
     },
   };
