@@ -201,6 +201,29 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Every tool now says when its job is over, and says it once.** A screen reader on **16 of 23** driven
+  routes was left holding `Processing...` after the job had provably finished — export controls enabled,
+  `aria-busy` released, no progressbar in the DOM — because the owner that speaks that sentence had only one
+  edge: `useAnnounceStatus` announced when the busy flag rose and had nothing to say when it fell. Not 16
+  bugs: **26 call sites, every one passing the literal `Processing...`**, so the completion sentence did not
+  exist as a construct anywhere and the fix was one file at the owner. The hook now owns both edges and
+  speaks `Processing complete.` once the flag has stayed down for 600 ms. Coalescing arrived as a
+  measurement, not a refinement — re-probing the same surface first found **12 slider value changes
+  producing 12 live-region mutations**, so a naive closer would have doubled how often the app interrupts
+  the user for one drag; a fall now opens a settle window that the next rise cancels, and the same 10-nudge
+  burst measures **2 mutations**. `/face-blur`, the variant that claimed work while the tool was actually
+  waiting for a click, was driven rather than argued and needed no third verb. Refused: a `clear()` on the
+  store (quieter, and still mute about the event the user asked about), edits to the 26 feature sites, and
+  presenting the chosen 600 ms as if it had been measured. Enforcement: `announce-ownership.test.ts` pins
+  **four** sentences and refuses a feature that copies the closer; `a11y-floor.test.ts`'s "idle mount stays
+  silent" arm had pinned the hook's *entire body* as one regex and was split into the two facts it actually
+  claims; `announce-coverage.spec.ts` now reads the region's **final** state, which no source inspection can
+  show. Four-leg battery, and its most useful result condemned its own first draft: the burst assertion
+  originally pressed keys back-to-back, which never lets the flag fall between rises, so it stayed green
+  against a deliberately un-coalesced hook — re-spaced at 300 ms the same mutant produces **10 start
+  sentences** and dies. Census, fix, `docs/architecture.md` and the battery: `reports/93` (**EV-157**,
+  **EV-159**, roadmap **PG-23**).
+
 - **Screen-reader users now hear every export arrive, and six tools stopped
   swallowing their own progress.** The item read "five features never call
   `useAnnounceStatus`". Measuring the built app — driving each route and recording
