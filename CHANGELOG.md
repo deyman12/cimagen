@@ -201,6 +201,39 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Every export card in the product is one file's box now — and the fold needed no new prop.** The
+  rendered census (**24** routes driven, one card per feature) found **24** export cards, of which **8**
+  hand-rolled the same card the `shared/ui/CreatorExportCardShell.tsx` owner already ships: **23** headed
+  "Export", **23** carried a four-cell metadata grid, **20** used the `grid-cols-2` class while **4** used
+  a local `grid-cols-2 md:grid-cols-4`, and **22** sat in the owner's shadowed `p-5` box while **2** used a
+  flat `p-4`. The 4-up grid was the crux and it dissolved under measurement: the *same* four items those
+  four cards show 4-up, twenty other cards already show 2-up, **every route was already 2-up at 390px**, so
+  folding is a recorded delta — one extra metadata row at desktop, mobile unmoved — not a widened API. The
+  result was decided before any code: **0 new props, 0 edits to the owner.** `html-to-image` kept its own
+  caption through the previously-unused `title` prop (adoption **0/16 → 1/24**), and no card's wording was
+  reworded — that is HD-07's call, not this fold's. Eight cards folded across eight files, **net −306
+  lines**; the re-read diff — **14 of 66** browser observations changed, and every one of them chrome —
+  is what makes "the fold moved the box, not the payload" a measurement rather than a claim. `image-to-ansi-art`
+  gained a metadata row (2 → 3 at desktop) as its one visual change. Refused rather than overlooked: the export
+  **button** is not owned — three shapes measured **16 / 5 / 3**, `ocr-reader` and `metadata-viewer` already
+  extracting private `ExportButton`/`ActionButton` components, which is exactly why this is a row (**PG-29**)
+  with numbers in it and not a prop invented here; the flat `p-4` box retired to **zero** cards; and the
+  `md:grid-cols-4` shape survives in exactly one place that is not an export card (`image-upscaler`'s
+  result-details card). The pass also caught its own measurement: `/html-to-image` renders its built-in
+  document unprompted, so its format buttons flip `disabled → enabled` with no user gesture, and **both**
+  census reads had sampled that mid-render — the pin that encoded the race is what the first full run
+  refused (**1 of 411**), fixed by an explicit settle + poll, and recorded as **PG-25's second mechanism**
+  (a route that renders itself has no "at rest" to sample). Enforcement is the usual two layers:
+  `export-card-single-source.test.ts` (**11** arms) refuses any card re-authoring the owner's chrome,
+  pins all **24** card paths by `toEqual`, checks one shell per card with a non-empty payload, verifies
+  each card's title/description/metadata from the opening tag only, matches adoption to the measured
+  census, and runs its own block extractor against two cards so a broken detector cannot pass on an empty
+  list; `shared-export-card.spec.ts` (**30** arms) proves at the browser that all **24** boxes are the
+  owner's (`rounded-xl border p-5 space-y-4`, a real shadow, **2** grid tracks at 1280 and at 390) with
+  each card's own captions and buttons — five of them after a real upload. Gates: `tsc` ×2 = 0, lint 0e/
+  **81w** held, unit **513 / 49 files** (was 502 / 48: +11 arms in one new file), browser **411 / 411**
+  (was 381: +30 arms). Census, `reports/97` (**roadmap PG-09**).
+
 - **Every colour swatch in the product now has a name, and one file owns the family.** The rendered
   census (**12** routes driven, one click per step) found **19** `type="color"` inputs across **12** files in **12**
   features and **0** of them programmatically associated with a caption: **13** carried an unattached
