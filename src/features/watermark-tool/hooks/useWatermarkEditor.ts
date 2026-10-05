@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadBlob, downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import {
   fileTooLargeMessage,
   INVALID_IMAGE_MESSAGE,
@@ -66,7 +67,6 @@ export default function useWatermarkEditor() {
   // by which picker the user opened rather than by a flag that outlives a
   // cancelled dialog.
   const appendImageInputRef = useRef<HTMLInputElement | null>(null);
-  const watermarkInputRef = useRef<HTMLInputElement | null>(null);
   const previewAreaRef = useRef<HTMLDivElement | null>(null);
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const watermarkCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -275,22 +275,25 @@ export default function useWatermarkEditor() {
       );
   };
 
-  const handleWatermarkImage = (
-    file: File | null | undefined,
-  ): void => {
-    // no `selectedLayer` guard: an image layer is standalone; requiring one
-    // made the upload a silent no-op after every layer was deleted
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      const src = typeof result === "string" ? result : null;
+  // IN-03 item 2b: this used to be a hand-rolled `FileReader` with no MIME check,
+  // no size bound and no `onerror`, while the queue beside it checked both.
+  // `reports/85 §6` measured that delta and §7 ruled it class A — the extra
+  // acceptance was a missing check, not a different product.
+  //
+  // Only the base-image queue stays outside the shared hook: `handleBaseImages`
+  // is multi-file (`multiple`, plus replace-vs-append), which a single-image
+  // chooser cannot serve. That is why `isValidImage` lives there and did not
+  // live here — reading the page rather than the hook hides that split.
+  const watermarkFileInput = useImageFileInput({
+    onError: setError,
+    // no `selectedLayer` guard: an image layer is standalone; requiring one made
+    // the upload a silent no-op after every layer was deleted.
+    onImage: (_file, src) => {
       const nextLayer = createImageLayer(src);
       setLayers((current) => [...current, nextLayer]);
       setSelectedLayerId(nextLayer.id);
-    };
-    reader.readAsDataURL(file);
-  };
+    },
+  });
 
   const handlePreviewPointerDown = ({
     stageX,
@@ -534,7 +537,12 @@ export default function useWatermarkEditor() {
     setLayers,
     imageInputRef,
     appendImageInputRef,
-    watermarkInputRef,
+    // Aliased rather than handed over as `watermarkFileInput.inputRef`: the page
+    // puts these in JSX, and the ref-in-render rule reads a member expression
+    // there. background-remover's `backgroundInputRef` set the same shape.
+    watermarkInputRef: watermarkFileInput.inputRef,
+    onWatermarkInputChange: watermarkFileInput.onInputChange,
+    onOpenWatermarkPicker: watermarkFileInput.open,
     previewAreaRef,
     baseCanvasRef,
     watermarkCanvasRef,
@@ -546,7 +554,6 @@ export default function useWatermarkEditor() {
     selectedBound,
     updateLayer,
     handleBaseImages,
-    handleWatermarkImage,
     handlePreviewPointerDown,
     handleSelectionTransform,
     applyTemplate,

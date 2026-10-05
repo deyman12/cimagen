@@ -218,20 +218,41 @@ test.describe("a file that claims to be an image but is not", () => {
 });
 
 /**
- * FROZEN PRE-STATE for IN-03 item 2b — the two picker clones.
+ * IN-03 item 2b — the two picker clones, now on the shared contract.
  *
- * These tests assert what the clones do *today*, which is not what they should
- * do: every case below is a file the shared hook rejects, on some pages the very
- * same page. They exist so the fold has something to turn red, and the fold
- * phase rewrites exactly these assertions to the shared contract. A test that
- * breaks when the bug is fixed is the point — a test that only describes
- * healthy code would prove nothing about the delta.
+ * These six assertions used to be a frozen pre-state: they recorded that the
+ * replacement-background input took a 20 MB + 1 byte file and that the watermark
+ * layer input took a text file, while the pickers *beside them* on the same page
+ * rejected both. That pairing was the point — it ruled out the boring explanation
+ * ("the file never reached that input") and it is kept, as the control halves.
  *
- * Each claim is paired with a control on the same page, which is what rules out
- * the boring explanation ("the file never reached that input").
+ * `reports/85 §6` measured the delta, `§7` ruled it class A (the clone's extra
+ * acceptance was a missing check, not a different product), and the fold deletes
+ * the hand-rolled paths. So the two "accepts" rows and the "becomes a layer" row
+ * are inverted rather than deleted: the same file, the same input, the opposite
+ * outcome. A control on the same page still accompanies each one, because what
+ * these now prove is that rejection is per-picker-consistent, not global.
+ *
+ * Two rows are new. The replacement input's own sentence survives the fold as a
+ * prop, and `reports/85 §7` left that row unmeasured — this settles it. And the
+ * watermark layer input never reset its element, which is the third behaviour the
+ * fold inherits; that claim is about `input.value`, so it is read off the DOM
+ * rather than inferred from source.
  */
 
-/** `CreatorSelect` is a button + always-mounted listbox, not a native select. */
+/**
+ * `CreatorSelect` is a button + always-mounted listbox, not a native select.
+ *
+ * Call this on a static page. The listbox is mounted while closed
+ * (`opacity-0 pointer-events-none`, `CreatorSelect.tsx:98`), so its options have
+ * a layout box that overlaps whatever follows the trigger — and a click that
+ * does not land on an *open* panel hits the element underneath instead. Uploading
+ * the main image first starts the segmentation worker, whose result inserts a
+ * summary grid into this same panel; one run under a loaded machine spent 232 s
+ * retrying exactly that and never reached the option. Picking the mode before the
+ * upload keeps the panel still while the dropdown is open, which is both the
+ * cheaper fix and the honest one — the assertion below still proves the mode took.
+ */
 async function chooseReplacementBackgroundMode(page: Page): Promise<void> {
   await page
     .locator('div.relative:has(> label:text-is("Background Output")) > button')
@@ -258,60 +279,133 @@ const layerRows = (page: Page) =>
 /** The layer picker is the page's only nameless input. */
 const LAYER_INPUT = 'input[type="file"]:not([name])';
 
-test.describe("picker clones: pre-fold contract", () => {
+/**
+ * The state the shared hook's reset leaves behind. `useImageFileInput.ts:85`
+ * clears `event.target.value` after every selection; a file input that holds its
+ * last selection fires no `change` when the OS dialog is given it again.
+ */
+async function inputState(page: Page, selector: string): Promise<{ value: string; files: number }> {
+  return page.locator(selector).first().evaluate((el) => {
+    const input = el as HTMLInputElement;
+    return { value: input.value, files: input.files?.length ?? -1 };
+  });
+}
+
+const TOO_LARGE = "Image is too large. Please use an image under 20 MB.";
+const NOT_IMAGE = "Please select a valid image file.";
+
+/**
+ * The same legal probe image under a name no other picker on the page can
+ * produce, so "the panel shows `replacement.png`" identifies *which* input took
+ * the file instead of merely proving some input did.
+ */
+function replacementImage() {
+  const probe = probeFixture("png");
+  return { ...probe, name: "replacement.png" };
+}
+
+test.describe("picker clones: post-fold contract", () => {
   test("background-remover: the main picker rejects an oversized file", async ({
     page,
   }) => {
     test.setTimeout(240_000);
     await openRoute(page, "/background-remover");
     await uploadFile(page, oversizedFile(), { inputIndex: 0 });
-    await expect(
-      page.getByText("Image is too large. Please use an image under 20 MB.")
-    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(TOO_LARGE)).toBeVisible({ timeout: 60_000 });
   });
 
-  test("background-remover: the replacement clone accepts the same file", async ({
+  test("background-remover: the replacement input now rejects it too", async ({
     page,
   }) => {
+    // Pre-fold this showed `oversized.png` as the chosen background and no error
+    // at all. The clone skipped `isValidSize`; the shared hook does not.
     test.setTimeout(240_000);
     await openRoute(page, "/background-remover");
-    await uploadFile(page, probeFixture("png"));
     await chooseReplacementBackgroundMode(page);
+    await uploadFile(page, probeFixture("png"), { inputIndex: 0 });
 
-    await uploadFile(page, oversizedFile(), {
-      triggerName: "Upload replacement background",
-    });
+    // Routing proof before the claim. These two tests first drove the labelled
+    // trigger, and a mutation that raised *only* the replacement picker's
+    // `maxSizeMB` stayed green: the trigger opened no chooser, the helper fell
+    // back to `input[type=file]` `.first()` — the **main** picker — and the
+    // message the assertions read was its neighbour's. `inputIndex` names the
+    // exact input, and accepting a legal file under a name this page cannot
+    // otherwise produce is what makes "the panel answered" un-fakeable.
+    await uploadFile(page, replacementImage(), { inputIndex: 1 });
     await expect(
-      page.getByText("oversized.png"),
-      "the clone showed the file it took"
+      page.getByText("replacement.png"),
+      "the input this test drives is the replacement picker",
+    ).toBeVisible({ timeout: 15_000 });
+
+    await uploadFile(page, oversizedFile(), { inputIndex: 1 });
+    await expect(
+      page.getByText(TOO_LARGE),
+      "the size bound the neighbouring picker already enforced",
     ).toBeVisible({ timeout: 60_000 });
     await expect(
-      page.getByText("Image is too large. Please use an image under 20 MB.")
+      page.getByText("oversized.png"),
+      "a rejected file does not become the background",
     ).toHaveCount(0);
+    await expect(
+      page.getByText("replacement.png"),
+      "and the rejection leaves the accepted background on screen",
+    ).toBeVisible();
+  });
+
+  test("background-remover: the replacement keeps its own sentence for a non-image", async ({
+    page,
+  }) => {
+    // `reports/85 §7` could not measure this row (the probe's text/plain leg was
+    // unreliable) and the fold had to prove the deliberate local decision
+    // survived as a prop rather than being flattened to the default.
+    test.setTimeout(120_000);
+    await openRoute(page, "/background-remover");
+    await chooseReplacementBackgroundMode(page);
+    await uploadFile(page, probeFixture("png"), { inputIndex: 0 });
+    await uploadFile(page, replacementImage(), { inputIndex: 1 });
+    await expect(
+      page.getByText("replacement.png"),
+      "same routing proof as the size leg",
+    ).toBeVisible({ timeout: 15_000 });
+
+    await uploadFile(page, nonImageFile("text/plain", "notes.txt"), {
+      inputIndex: 1,
+    });
+    await expect(
+      page.getByText(
+        "Please select a valid image file for the replacement background."
+      ),
+      "the feature sentence is still the one the user reads",
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByText(NOT_IMAGE),
+      "and it is not the shared default",
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("replacement.png"),
+      "and the rejected file did not take the accepted one's place",
+    ).toBeVisible();
   });
 
   test("watermark: the base picker rejects an oversized file", async ({ page }) => {
     test.setTimeout(240_000);
     await openRoute(page, "/watermark-tool");
     await uploadFile(page, oversizedFile(), { inputName: "base-images" });
-    await expect(
-      page.getByText("Image is too large. Please use an image under 20 MB.")
-    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(TOO_LARGE)).toBeVisible({ timeout: 60_000 });
   });
 
-  test("watermark: the layer clone accepts the same file", async ({ page }) => {
+  test("watermark: the layer input now rejects it too", async ({ page }) => {
+    // Pre-fold: 20 MB + 1 byte became a watermark layer in silence.
     test.setTimeout(240_000);
     await openWatermarkWithBase(page);
     await expect(layerRows(page)).toHaveCount(0);
 
     await uploadFile(page, oversizedFile(), { inputSelector: LAYER_INPUT });
     await expect(
-      layerRows(page),
-      "a 20 MB + 1 byte file became a watermark layer"
-    ).toHaveCount(1, { timeout: 60_000 });
-    await expect(
-      page.getByText("Image is too large. Please use an image under 20 MB.")
-    ).toHaveCount(0);
+      page.getByText(TOO_LARGE),
+      "the layer picker shares the base queue's bound"
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(layerRows(page)).toHaveCount(0);
   });
 
   test("watermark: the base picker rejects a text file", async ({ page }) => {
@@ -320,16 +414,15 @@ test.describe("picker clones: pre-fold contract", () => {
     await uploadFile(page, nonImageFile("text/plain", "notes.txt"), {
       inputName: "base-images",
     });
-    await expect(
-      page.getByText("Please select a valid image file.")
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(NOT_IMAGE)).toBeVisible({ timeout: 15_000 });
   });
 
-  test("watermark: the layer clone turns that same text file into a layer", async ({
+  test("watermark: the layer input now rejects that same text file", async ({
     page,
   }) => {
-    // `useWatermarkEditor.ts:227` validates `handleBaseImages`. The layer input
-    // is a different path, and it runs no MIME check and no size check at all.
+    // Pre-fold this ran no MIME check and no size check at all: `useWatermarkEditor`
+    // validated `handleBaseImages`, not the layer path, so the text file became a
+    // layer whose image never rendered. `validate` is the hook's default now.
     test.setTimeout(120_000);
     await openWatermarkWithBase(page);
     await expect(layerRows(page)).toHaveCount(0);
@@ -337,8 +430,25 @@ test.describe("picker clones: pre-fold contract", () => {
     await uploadFile(page, nonImageFile("text/plain", "notes.txt"), {
       inputSelector: LAYER_INPUT,
     });
-    await expect(layerRows(page), "a text file became a layer").toHaveCount(1, {
-      timeout: 15_000,
-    });
+    await expect(
+      page.getByText(NOT_IMAGE),
+      "the shared sentence, because this picker invented none"
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(layerRows(page), "and no layer is created").toHaveCount(0);
+  });
+
+  test("watermark: the layer input is left empty after a pick", async ({ page }) => {
+    // The clone's `onChange` passed the file straight to a `FileReader` and never
+    // reset the element, so re-picking the same watermark was a silent no-op.
+    // The hook owns that reset for every other picker in the product.
+    test.setTimeout(120_000);
+    await openWatermarkWithBase(page);
+    await uploadFile(page, probeFixture("png"), { inputSelector: LAYER_INPUT });
+    await expect(layerRows(page)).toHaveCount(1, { timeout: 15_000 });
+
+    expect(
+      await inputState(page, LAYER_INPUT),
+      "the element holds nothing, which is what makes an unchanged re-pick fire"
+    ).toEqual({ value: "", files: 0 });
   });
 });

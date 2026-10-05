@@ -168,10 +168,14 @@ describe("IN-11 canonical terminology ledger", () => {
     // the prose cap, so the walk cannot see it (docs/terminology.md, "Filter
     // limits"). Asserted at source level rather than by widening the cap, which
     // would pull the SEO generators' hand-written copy into the same set.
+    //
+    // Item 2b moved it out of a `setError(...)` call and into the shared hook's
+    // `invalidMessage` prop, which is the shape the other two qualifiers already
+    // had: the sentence stays this feature's, the enforcement is not.
     expect(
       read("src/features/background-remover/hooks/useBackgroundRemover.ts"),
-    ).toContain(
-      'setError("Please select a valid image file for the replacement background.");',
+    ).toMatch(
+      /invalidMessage:\s*"Please select a valid image file for the replacement background\.",/
     );
   });
 

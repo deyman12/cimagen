@@ -1,6 +1,4 @@
-import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type React from "react";
 import {
   BACKGROUND_MODE_OPTIONS,
   DEFAULT_BACKGROUND_REMOVAL_SETTINGS,
@@ -10,7 +8,6 @@ import {
 } from "../lib/backgroundRemovalConstants.js";
 import type { BackgroundRemovalSettings } from "../lib/backgroundRemovalConstants.js";
 import { drawCanvasSurface, loadImageElement } from "../lib/backgroundRemovalHelpers.js";
-import { readFileAsDataUrl } from "../../../shared/lib/readFileAsDataUrl.js";
 import {
   removeBackground,
   type BackgroundRemovalPreview,
@@ -19,10 +16,7 @@ import useBackgroundRemovalExport from "./useBackgroundRemovalExport.js";
 import useBackgroundRemovalModels from "./useBackgroundRemovalModels.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
-import {
-  getImageAcceptAttribute,
-  isValidImage,
-} from "../../../shared/lib/fileValidation.js";
+import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 
 export type BackgroundRemoverViewModel = ReturnType<typeof useBackgroundRemover>;
 export type BackgroundRemoverComparisonPreviewProps =
@@ -44,16 +38,27 @@ export default function useBackgroundRemover() {
     DEFAULT_BACKGROUND_REMOVAL_SETTINGS,
   );
 
-  // Shared single-image chooser (CQ-111). The replacement-background input
-  // below stays local: it validates with a different message and skips the
-  // size check, so it is RELATED-BUT-DIFFERENT, not duplicated.
+  // Two independent instances of the shared single-image chooser (CQ-111,
+  // IN-03 item 2b). The replacement background used to hand-roll the same
+  // sequence minus the size check; `reports/85 §6` measured the delta and §7
+  // ruled it class A, so only its sentence stays local.
   const fileInput = useImageFileInput({
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     onImage: (_file, src) => setImageSrc(src),
   });
+  const backgroundFileInput = useImageFileInput({
+    onError: setError,
+    onImage: (file, src) => {
+      // Name travels with the decoded source, as the clone had it: on a read
+      // that fails, both fields keep showing the previous background.
+      setBackgroundFilename(file.name);
+      setBackgroundImageSrc(src);
+    },
+    invalidMessage:
+      "Please select a valid image file for the replacement background.",
+  });
   const imageInputRef = fileInput.inputRef;
-  const backgroundInputRef = useRef<HTMLInputElement | null>(null);
   const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,31 +149,6 @@ export default function useBackgroundRemover() {
     setSettings((current) => ({ ...current, [key]: value }));
   };
 
-  const handleBackgroundImage = async (file: File | null): Promise<void> => {
-    if (!file) return;
-
-    if (!isValidImage(file)) {
-      setError("Please select a valid image file for the replacement background.");
-      return;
-    }
-
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setError(null);
-      setBackgroundFilename(file.name);
-      setBackgroundImageSrc(dataUrl);
-    } catch (readError) {
-      setError((readError as Error).message);
-    }
-  };
-
-  const handleBackgroundInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    handleBackgroundImage(event.target.files?.[0] || null);
-    event.target.value = "";
-  };
-
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
@@ -180,9 +160,7 @@ export default function useBackgroundRemover() {
   const clearBackgroundReplacement = (): void => {
     setBackgroundImageSrc(null);
     setBackgroundFilename("");
-    if (backgroundInputRef.current) {
-      backgroundInputRef.current.value = "";
-    }
+    backgroundFileInput.clearInput();
   };
 
   const resultSummary = useMemo<Array<[string, string]> | null>(() => {
@@ -228,7 +206,7 @@ export default function useBackgroundRemover() {
     settingsPanel: {
       backgroundFilename,
       backgroundImageSrc,
-      backgroundInputRef,
+      backgroundInputRef: backgroundFileInput.inputRef,
       backgroundModes: BACKGROUND_MODE_OPTIONS,
       exportFormats: EXPORT_FORMATS,
       hasImage: Boolean(imageSrc),
@@ -238,10 +216,10 @@ export default function useBackgroundRemover() {
       result,
       resultSummary,
       settings,
-      onBackgroundInputChange: handleBackgroundInputChange,
+      onBackgroundInputChange: backgroundFileInput.onInputChange,
       onClearBackgroundReplacement: clearBackgroundReplacement,
       onExport: exportImage,
-      onOpenBackgroundPicker: () => openFilePicker(backgroundInputRef.current),
+      onOpenBackgroundPicker: backgroundFileInput.open,
       onUpdateSetting: updateSetting,
     },
   };

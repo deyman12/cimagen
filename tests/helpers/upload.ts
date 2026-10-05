@@ -2,6 +2,29 @@ import { expect, type Page } from "@playwright/test";
 import type { BufferFile } from "../fixtures/imageFormatFixtures";
 
 /**
+ * The direct-input fallback is only honest on a page with one picker. On a page
+ * with several, `.first()` uploads to whichever input happens to lead the DOM —
+ * and a rejection produced *there* satisfies assertions written about the picker
+ * the test meant to drive. `reports/86` found this in this repository's own
+ * census: raising only `background-remover`'s replacement `maxSizeMB` left both
+ * replacement assertions green, because the neighbouring main input had produced
+ * the message all along. A named trigger is a routing claim, so a page that
+ * cannot answer it has to fail loudly instead of guessing.
+ *
+ * Scoped to an explicit `triggerName`: the generic trigger pattern is the legacy
+ * single-input path, and those specs would all turn red on a harness race.
+ */
+async function refuseToGuess(page: Page, namedTrigger: string): Promise<void> {
+  const inputs = await page.locator('input[type="file"]').count();
+  if (inputs > 1) {
+    throw new Error(
+      `trigger "${namedTrigger}" opened no file chooser and this page has ` +
+        `${inputs} file inputs — name the picker with inputIndex/inputName/inputSelector`
+    );
+  }
+}
+
+/**
  * Upload a file through the tool's own UI path.
  *
  * Preferred: click a visible user-facing trigger ("Upload", "Choose",
@@ -36,6 +59,7 @@ export async function uploadImage(
       // Chrome can silently reject input.showPicker() (its promise is not
       // covered by the app's sync try/catch), leaving no chooser open.
       // Fall through to the direct-input path instead of hanging.
+      if (options.triggerName) await refuseToGuess(page, options.triggerName);
     }
   }
 
@@ -98,6 +122,7 @@ export async function uploadFile(
         return;
       } catch {
         // Same silent-showPicker fallback as `uploadImage`.
+        if (options.triggerName) await refuseToGuess(page, options.triggerName);
       }
     }
   }

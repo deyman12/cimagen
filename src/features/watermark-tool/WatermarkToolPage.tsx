@@ -49,6 +49,8 @@ export default function WatermarkTool() {
     imageInputRef,
     appendImageInputRef,
     watermarkInputRef,
+    onWatermarkInputChange,
+    onOpenWatermarkPicker,
     previewAreaRef,
     baseCanvasRef,
     watermarkCanvasRef,
@@ -60,7 +62,6 @@ export default function WatermarkTool() {
     selectedBound,
     updateLayer,
     handleBaseImages,
-    handleWatermarkImage,
     handlePreviewPointerDown,
     handleSelectionTransform,
     applyTemplate,
@@ -249,7 +250,7 @@ export default function WatermarkTool() {
                         Text Layer
                       </button>
                       <button
-                        onClick={() => watermarkInputRef.current?.click()}
+                        onClick={onOpenWatermarkPicker}
                         className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer border"
                         style={{
                           borderColor: "var(--border-color)",
@@ -372,7 +373,7 @@ export default function WatermarkTool() {
           type="file"
           accept={getImageAcceptAttribute()}
           className="hidden"
-          onChange={(event) => handleWatermarkImage(event.target.files?.[0])}
+          onChange={onWatermarkInputChange}
         />
         <input
           ref={imageInputRef}

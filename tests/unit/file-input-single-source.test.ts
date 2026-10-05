@@ -32,23 +32,36 @@ import { describe, expect, it } from "vitest";
  *
  * ## What is deliberately NOT in the family
  *
- * Measured from source, not inherited from the prose — `reports/70 §4b` and `§5`:
+ * Measured from source, not inherited from the prose — `reports/70 §4b`, `§5`
+ * and then `reports/86 §3` for what item 2b left out on purpose:
  *
  * - `metadata-viewer/lib/metadataExtractor.ts:452` — `removeMetadata()` reads a
  *   File to redraw it to a canvas and return a **Blob**. An output path that
  *   happens to take a File, not a picker.
- * - `watermark-tool/hooks/useWatermarkEditor.ts:229` and its loop at `:214` —
- *   the multi-file base-image queue, which is a different problem (`§5`).
- * - `background-remover/hooks/useBackgroundRemover.ts:150` — the replacement
- *   background picker. It is a *partial* clone: it validates type and skips
- *   size entirely. Folding it would newly reject a >20 MB background, which is
- *   a behaviour change this mechanical batch refuses (arm 2 keeps it visible).
- * - `watermark-tool`'s layer-image read at `:262` — validates nothing at all, so
- *   folding it would newly reject non-images. Same refusal, same reason.
+ * - `watermark-tool/hooks/useWatermarkEditor.ts`'s `handleBaseImages` loop —
+ *   the multi-file base-image queue. It needs `multiple` and decides
+ *   replace-vs-append by which picker was opened, so a single-image chooser
+ *   cannot serve it. It keeps its own `isValidImage`/`isValidSize` pair, and arm
+ *   3 now pins *which* function that pair lives in.
+ * - `pdf-converter/hooks/usePdfConverter.ts` — not an image picker at all; it
+ *   only shares the reset idiom (arm 8).
  *
- * Both of those last two are recorded as their own defect item rather than
- * smuggled in here, for the reason batch C3 stated about `|| 0.5`: a migration
- * that also changes what the app rejects is not a migration.
+ * ## What item 2b folded, and what that cost
+ *
+ * The two *partial* clones the batch above refused — background-remover's
+ * replacement background (validated type, skipped size) and watermark's layer
+ * read (validated nothing, no `onerror`, no reset) — are in the family now. That
+ * was a deliberate reversal, not an oversight: `reports/85 §6` measured the
+ * delta at the browser surface and `§7` classified it **class A** (the clone's
+ * extra acceptance was a missing check, not a different product), which is the
+ * condition batch S2 said had to be met before these could move.
+ *
+ * So this batch *does* change what the app rejects, and the reason batch C3 gave
+ * ("a migration that also changes what the app rejects is not a migration") is
+ * honoured by treating those two rejections as their own finding with their own
+ * evidence rather than as a side effect: `tests/tools/format-matrix.spec.ts`
+ * asserts each one next to a control on the same page, and arms 9-11 pin the
+ * contract they now share.
  *
  * ## Why the copy change is allowed
  *
@@ -99,6 +112,21 @@ const HOOK = "src/shared/hooks/useImageFileInput.ts";
 const FILE_VALIDATION = "src/shared/lib/fileValidation.ts";
 const FOLD = [CROPPER, MEME, METADATA];
 
+// Item 2b: the two partial clones, and the two files that own what they used to
+// do by hand.
+const BGREMOVER = "src/features/background-remover/hooks/useBackgroundRemover.ts";
+const WATERMARK = "src/features/watermark-tool/hooks/useWatermarkEditor.ts";
+const WM_PAGE = "src/features/watermark-tool/WatermarkToolPage.tsx";
+const SHARED_READER = "src/shared/lib/readFileAsDataUrl.ts";
+const GEN2 = [BGREMOVER, WATERMARK];
+
+/**
+ * Occurrence count. Membership in a `containing()` list cannot express "this file
+ * went from two hand-rolled reads to one", and item 2b is exactly that change.
+ */
+const count = (text: string, needle: string): number =>
+  text.split(needle).length - 1;
+
 describe("file-input fold: what may still read a File by hand", () => {
   it("the walk sees the whole of src, so a broken glob cannot pass by finding nothing", () => {
     expect(ALL.length).toBeGreaterThan(400);
@@ -121,9 +149,21 @@ describe("file-input fold: what may still read a File by hand", () => {
         "src/shared/lib/readFileAsDataUrl.ts",
       ].sort(),
     );
+
+    // That list is a *file* census, so item 2b passes through it unchanged: the
+    // watermark hook went from two hand-rolled reads to one and still appears.
+    // Count is the only arm that sees a fold of that shape.
+    expect(
+      count(read(WATERMARK), "new FileReader()"),
+      "only the multi-file queue still reads by hand (`reports/86 §2`)",
+    ).toBe(1);
+    expect(
+      count(read(BGREMOVER), "new FileReader()"),
+      "background-remover read through `readFileAsDataUrl`, never a raw reader"
+    ).toBe(0);
   });
 
-  it("direct isValidImage callers are only the two recorded behaviour gaps", () => {
+  it("the only hand-rolled validation left is the multi-file queue's", () => {
     // The needle is the *call* form with the negation, and scope is all of `src`
     // — narrowing to `src/features` would be the silent hole the range census
     // was widened for. What it means that `fileValidation.ts` still appears:
@@ -134,19 +174,27 @@ describe("file-input fold: what may still read a File by hand", () => {
     const inShared = callers.filter((c) => c.startsWith("src/shared/"));
 
     expect(callers.length, "the call form must not be vacuous").toBeGreaterThan(1);
+    // Two files were on this list before item 2b. Background-remover's entry was
+    // a picker with no size check; the watermark entry survives because
+    // `handleBaseImages` is the queue, not a picker.
     expect(
       inFeatures,
       "no fresh hand-rolled picker may join this list silently",
-    ).toEqual([
-      "src/features/background-remover/hooks/useBackgroundRemover.ts",
-      // background-remover's replacement-background picker skips the size check;
-      // `reports/70 §4b` keeps it out of this batch because folding it would
-      // newly reject a >20 MB background.
-      "src/features/watermark-tool/hooks/useWatermarkEditor.ts",
-    ]);
+    ).toEqual([WATERMARK]);
     expect(inShared, "shared validation calls its own predicate; nothing else does").toEqual(
-      ["src/shared/lib/fileValidation.ts"],
+      [FILE_VALIDATION],
     );
+
+    const queue = read(WATERMARK);
+    const validation = queue.indexOf("!isValidImage(file)");
+    expect(
+      validation,
+      "and that check sits inside the multi-file queue, not back on the layer path",
+    ).toBeGreaterThan(queue.indexOf("const handleBaseImages = ("));
+    expect(
+      validation,
+      "the queue checks size too, which is the pair the clone lacked",
+    ).toBeLessThan(queue.indexOf("!isValidSize(file, 20)"));
   });
 
   it("the folded files import the shared hook and keep no private copy", () => {
@@ -219,7 +267,7 @@ describe("file-input fold: what may still read a File by hand", () => {
   });
 
   it("the input reset is owned by the hook, not re-added at the call site", () => {
-    for (const f of FOLD) {
+    for (const f of [...FOLD, ...GEN2]) {
       const text = read(f);
       expect(text, `${f} does not reset the input element itself`).not.toContain(
         'event.target.value = ""',
@@ -229,17 +277,26 @@ describe("file-input fold: what may still read a File by hand", () => {
       );
     }
     // The files that legitimately still reset by hand are the ones outside this
-    // family: `background-remover` and `pdf-converter` are recorded non-clones
-    // (`reports/70 §4b`/`§5`), and `WatermarkToolPage` owns a **multi-file**
-    // picker the single-file hook cannot serve (it needs `multiple`, and its
-    // queue replaces or appends by intent — `reports/72`). If any entry drops
-    // off, this list is stale rather than the behaviour.
+    // family: `pdf-converter` is a recorded non-clone (`reports/70 §4b`/`§5`) and
+    // `WatermarkToolPage` owns the **multi-file** pickers the single-file hook
+    // cannot serve (they need `multiple`, and the queue replaces or appends by
+    // intent — `reports/72`). background-remover's entry was item 2b's clone and
+    // is gone. If any remaining entry drops off, this list is stale rather than
+    // the behaviour.
     expect(containing('event.target.value = ""').sort()).toEqual([
-      "src/features/background-remover/hooks/useBackgroundRemover.ts",
       "src/features/pdf-converter/hooks/usePdfConverter.ts",
-      "src/features/watermark-tool/WatermarkToolPage.tsx",
+      WM_PAGE,
       HOOK,
     ].sort());
+
+    // The list is per-*file*, and that is exactly where a duplicated reset hides:
+    // adding `event.target.value = ""` back to the watermark layer `onChange`
+    // leaves the file in the census and nothing notices. Two resets belong to the
+    // two multi-file pickers; a third is the layer input re-claiming its reset.
+    expect(
+      count(read(WM_PAGE), 'event.target.value = ""'),
+      "base-images and append-images only",
+    ).toBe(2);
   });
 
   it("the cropper keeps the filename-before-read order the hook exists to support", () => {
@@ -251,5 +308,87 @@ describe("file-input fold: what may still read a File by hand", () => {
     const imaged = cropper.indexOf("onImage: (_file, src) => setImageSrc(src || null)");
     expect(accepted, "filename is set in onFileAccepted").toBeGreaterThan(-1);
     expect(imaged, "src is set in onImage").toBeGreaterThan(accepted);
+  });
+
+  it("no feature outside the shared reader resolves a File to a data URL", () => {
+    // The strongest claim item 2b earns: after this batch, `readFileAsDataUrl`
+    // has exactly one caller in the product. A reintroduced picker does not need
+    // to say `new FileReader` to escape arm 2 — this one catches the polite
+    // version of the same duplication.
+    expect(
+      containing("readFileAsDataUrl(").sort(),
+      "the reader is the hook's private business",
+    ).toEqual([HOOK, SHARED_READER].sort());
+  });
+
+  it("background-remover runs two shared pickers and keeps only its sentence", () => {
+    const text = read(BGREMOVER);
+    expect(
+      count(text, "useImageFileInput({"),
+      "main image + replacement background, both from the shared hook",
+    ).toBe(2);
+
+    // The replacement picker's own option block, sliced out so a claim about it
+    // cannot be satisfied by the main picker beside it. Located by what the block
+    // *does*: an earlier draft found it with `indexOf("const backgroundFileInput
+    // = useImageFileInput({")`, and the battery's inert control — renaming that
+    // local, zero behaviour — turned this arm red. An arm that dies when a
+    // variable changes its name is asserting its own identifier, not the product.
+    const body = text.indexOf("setBackgroundFilename(file.name)");
+    expect(body, "the replacement block is really there to be talked about").toBeGreaterThan(-1);
+    const start = text.lastIndexOf("useImageFileInput({", body);
+    const props = text.slice(start, text.indexOf("});", body));
+    expect(props, "and it is the hook's option bag, not a stray callback").toContain(
+      "useImageFileInput({",
+    );
+
+    // Arm 7's rule in the other direction: this message is the one thing the
+    // clone chose deliberately, so it has to arrive as a prop and not be
+    // re-typed inside a callback.
+    expect(
+      props,
+      "its sentence survives as `invalidMessage`, wherever the formatter puts it"
+    ).toMatch(
+      /invalidMessage:\s*"Please select a valid image file for the replacement background\.",/
+    );
+    expect(props, "and it does not re-check the size bound locally").not.toContain(
+      "isValidSize(",
+    );
+
+    // The clone named the file *after* the read resolved, so a failed read left
+    // the previous background's name on screen. `onFileAccepted` is the hook's
+    // answer for pickers that want the name immediately — the cropper's ledger arm
+    // above exists to protect that — and taking it here would have been an
+    // unmeasured improvement smuggled into a mechanical fold.
+    //
+    // Honest layer: this one is source-only. `readFileAsDataUrl` resolves for any
+    // File, so no reachable input makes the two orderings differ on screen; the
+    // browser leg cannot kill this mutation and is not claimed to.
+    expect(props, "name travels with the read result").toContain(
+      "setBackgroundFilename(file.name)"
+    );
+    expect(props, "not one step earlier").not.toContain("onFileAccepted");
+  });
+
+  it("the watermark layer picker takes the shared defaults, because nothing local was deliberate", () => {
+    const text = read(WATERMARK);
+    expect(
+      count(text, "useImageFileInput({"),
+      "the layer input is a second consumer in this file, not a rewrite of the queue",
+    ).toBe(1);
+    // `reports/85 §6`: the clone's permissiveness was a missing check, not a
+    // chosen policy. Pinning the *absence* of an override is what keeps a later
+    // "make layers accept anything again" patch from riding in as a config tweak.
+    expect(text, "no `validate` override").not.toMatch(/validate:\s*\(/);
+    expect(text, "no `invalidMessage` override").not.toContain("invalidMessage");
+    expect(text, "no `maxSizeMB` override").not.toMatch(/maxSizeMB:/);
+
+    // The behaviour the clone existed to provide still happens, in the same order.
+    const created = text.indexOf("const nextLayer = createImageLayer(src);");
+    expect(created, "a layer is built from the read result").toBeGreaterThan(-1);
+    expect(
+      text.indexOf("setSelectedLayerId(nextLayer.id)"),
+      "and the new layer becomes the selected one"
+    ).toBeGreaterThan(created);
   });
 });
