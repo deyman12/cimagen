@@ -1,3 +1,5 @@
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
+
 export interface OcrJsonPayload {
   filename: string;
   language: string;
@@ -20,15 +22,6 @@ interface OcrJsonPayloadInput {
 
 function getBaseFilename(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "") || "ocr-result";
-}
-
-function triggerDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export function countOcrWords(text: string): number {
@@ -83,12 +76,12 @@ export function downloadOcrText({
   text: string;
 }): void {
   const blob = new Blob([text], { type: "text/plain" });
-  triggerDownload(blob, `${getBaseFilename(imageFilename)}_ocr.txt`);
+  downloadBlob(blob, `${getBaseFilename(imageFilename)}_ocr.txt`);
 }
 
 export function downloadOcrJson(payload: OcrJsonPayload): void {
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
   });
-  triggerDownload(blob, `${getBaseFilename(payload.filename)}_ocr.json`);
+  downloadBlob(blob, `${getBaseFilename(payload.filename)}_ocr.json`);
 }

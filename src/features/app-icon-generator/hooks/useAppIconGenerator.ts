@@ -6,6 +6,7 @@ import {
   type AppIconPreviewIcons,
 } from "../lib/appIconGenerator.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 
@@ -110,12 +111,7 @@ export default function useAppIconGenerator() {
         appName,
         badge,
       });
-      const url = URL.createObjectURL(zipBlob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `app-icons-${Date.now()}.zip`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(zipBlob, `app-icons-${Date.now()}.zip`);
     } catch (err) {
       console.error(err);
       setError("Failed to generate icons. Please try again.");

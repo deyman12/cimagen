@@ -1,0 +1,277 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * IN-08: announce *ownership*, guarded as an inventory.
+ *
+ * The audit that opened this item counted features that do not import
+ * `useAnnounceStatus`. Measuring the built app instead of reading imports
+ * (`reports/88` §1) moved the line: silence is a property of a **verb**, not of
+ * a feature, and three owners already cover the verbs a tool can perform —
+ *
+ *   preview/processing busy  → `useAnnounceStatus(flag, "Processing...")`
+ *   export started           → `useExportSingleFlight.tryBegin()` → "Exporting..."
+ *   artifact handed over     → `downloadBlob()` → "Download started: <file>"
+ *
+ * A feature that bypasses an owner is not missing a feature flag, it is missing
+ * a message. So these arms guard the bypasses, derived from the sources rather
+ * than listed:
+ *
+ * - Arm 1 — only the shared export lib may build a download anchor. Seven
+ *   features hand-rolled one; each was eight lines of `URL.createObjectURL` +
+ *   `click()` + `revokeObjectURL` that silently opted out of the announce the
+ *   shared helper performs.
+ * - Arm 2 — a spinner painted *outside* an export card means the app is showing
+ *   the user a busy state, so the feature must own the spoken half of it.
+ * - Arm 3 — a spinner painted *on* an export card for an **async** export means
+ *   the export itself takes time, so it must go through the single-flight that
+ *   announces it. The asyncness test is what keeps the arm honest: `svg`'s
+ *   export button shows the preview-conversion flag and its own export is
+ *   synchronous, so claiming "Exporting..." there would be a false busy report.
+ * - Arm 4 — the message text has owners. A feature calling `announce()`
+ *   directly invents a fifth sentence no other tool says.
+ *
+ * What this file cannot see is whether the flag *really* flips and the region
+ * *really* mutates. That is `tests/tools/announce-coverage.spec.ts`, which drives
+ * each surface and reads the live region. The two layers fail for different
+ * reasons: this one when ownership drifts, that one when ownership is present
+ * but inert.
+ */
+
+const ROOT = join(__dirname, "..", "..");
+
+const srcFiles = (dir: string): string[] => {
+  const out: string[] = [];
+  const walk = (d: string): void => {
+    for (const name of readdirSync(d)) {
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (p.endsWith(".tsx") || p.endsWith(".ts")) out.push(p);
+    }
+  };
+  walk(join(ROOT, dir));
+  return out;
+};
+
+const relOf = (abs: string): string => relative(ROOT, abs).split(sep).join("/");
+
+const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
+
+/** Every `.tsx` component of one feature, as repo-relative paths. */
+const featureComponents = (feature: string): string[] =>
+  srcFiles(join("src", "features", feature))
+    .map(relOf)
+    .filter((rel) => rel.endsWith(".tsx"));
+
+const featureDirs = readdirSync(join(ROOT, "src", "features"));
+
+const contains = (rel: string, needle: string): boolean =>
+  read(rel).includes(needle);
+
+/* ------------------------------------------------------------------ arm 1 */
+
+describe("the download anchor has one owner", () => {
+  const ANCHOR = 'createElement("a")';
+
+  /** Derived, so a new hand-rolled download is a red test, not a silent one. */
+  const anchorFiles = srcFiles("src")
+    .map(relOf)
+    .filter((rel) => contains(rel, ANCHOR))
+    .sort();
+
+  it("only the shared export lib builds an anchor", () => {
+    expect(anchorFiles, "files that create a download anchor").toEqual([
+      "src/shared/lib/exportImage.ts",
+    ]);
+  });
+
+  it("the shared owner is the one that announces the handover", () => {
+    const text = read("src/shared/lib/exportImage.ts");
+    expect(text).toContain("announce(`Download started: ${filename}`)");
+  });
+});
+
+/* ------------------------------------------------------------ arms 2 and 3 */
+
+describe("a painted busy state owns its spoken half", () => {
+  const SPINNER = "animate-spin";
+
+  const exportCardsOf = (feature: string): string[] =>
+    featureComponents(feature).filter((rel) =>
+      /ExportCard\.tsx$/.test(rel),
+    );
+
+  const busyInExportCard = (feature: string): boolean =>
+    exportCardsOf(feature).some((rel) => contains(rel, SPINNER));
+
+  const busyOutsideExportCard = (feature: string): boolean =>
+    featureComponents(feature)
+      .filter((rel) => !exportCardsOf(feature).includes(rel))
+      .some((rel) => contains(rel, SPINNER));
+
+  const hasSpinner = (feature: string): boolean =>
+    featureComponents(feature).some((rel) => contains(rel, SPINNER));
+
+  /**
+   * Is the function wired as this feature's export actually `async`? The
+   * handler is found by the identifier passed to `onExport:`, then searched
+   * across the slice, because some features define it in a separate export
+   * hook. Absent a handler, treat it as not-async: the arm only ever *adds*
+   * an obligation when it can name the operation.
+   */
+  const exportHandlerIsAsync = (feature: string): boolean => {
+    const files = srcFiles(join("src", "features", feature)).map(relOf);
+    const names = new Set<string>();
+    for (const rel of files) {
+      for (const match of read(rel).matchAll(/onExport:\s*([A-Za-z_$][\w$]*)/g)) {
+        names.add(match[1] as string);
+      }
+    }
+    if (names.size === 0) return false;
+    for (const rel of files) {
+      const text = read(rel);
+      for (const name of names) {
+        if (new RegExp(`(const|function)\\s+${name}\\s*(=\\s*async|\\()`)
+          .test(text) &&
+          new RegExp(`(const|function)\\s+${name}\\s*=\\s*async`).test(text)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  /**
+   * The *call*, never the import. An earlier draft of this arm matched the bare
+   * identifier, so deleting a feature's `useAnnounceStatus(...)` line and
+   * leaving its import behind kept the guard green — battery arm U-M3 proved
+   * that, and a guard that green-lights its own subject is worse than none.
+   */
+  const hasAnnounceHook = (feature: string): boolean =>
+    srcFiles(join("src", "features", feature))
+      .map(relOf)
+      .some((rel) => contains(rel, "useAnnounceStatus("));
+
+  const hasSingleFlight = (feature: string): boolean =>
+    srcFiles(join("src", "features", feature))
+      .map(relOf)
+      .some((rel) => contains(rel, "useExportSingleFlight("));
+
+  const hasAnyOwner = (feature: string): boolean =>
+    hasAnnounceHook(feature) || hasSingleFlight(feature);
+
+  /**
+   * Deliberately coarse: *some* live-region owner, not a specific one. The
+   * reason is measured, not theoretical — `pdf-converter` paints a spinner in
+   * its preview toolbar that is driven by the **export** flag, so demanding
+   * `useAnnounceStatus` there would report one operation twice (it now says
+   * "Exporting..." from the shared funnel). Which verb a given busy state
+   * owes is a runtime question and belongs to
+   * `tests/tools/announce-coverage.spec.ts`; this arm only refuses a feature
+   * that paints busy and owns no path to the live region at all.
+   */
+  const previewSilent = featureDirs
+    .filter((feature) => hasSpinner(feature) && !hasAnyOwner(feature))
+    .sort();
+
+  const exportSilent = featureDirs
+    .filter(
+      (feature) =>
+        busyInExportCard(feature) &&
+        exportHandlerIsAsync(feature) &&
+        !hasSingleFlight(feature),
+    )
+    .sort();
+
+  it("no feature paints a processing spinner without announcing it", () => {
+    expect(previewSilent, "features with a busy state and no live region owner").toEqual(
+      [],
+    );
+  });
+
+  it("no feature paints a busy export button without the export owner", () => {
+    expect(
+      exportSilent,
+      "features whose async export shows busy but never says so",
+    ).toEqual([]);
+  });
+
+  /**
+   * The arm-3 exemption is a measurement, not a preference: `svg-converter`'s
+   * export card swaps its label on the *preview conversion* flag and its own
+   * export is a synchronous Blob build, so "Exporting..." would report a wait
+   * that does not exist. If that export ever becomes async the sentence above
+   * goes false and this arm says so.
+   */
+  it("the sync-export exemption still describes svg", () => {
+    const svg = "src/features/svg-converter/hooks/useSvgConverter.ts";
+    expect(read(svg)).toMatch(/const handleExport = \(\): void =>/);
+    expect(exportHandlerIsAsync("svg-converter")).toBe(false);
+    expect(busyInExportCard("svg-converter")).toBe(true);
+  });
+
+  /**
+   * Arm 2's shape is only meaningful if the derivation still finds spinners
+   * where the product actually shows them. A census that silently matched zero
+   * files would pass forever, so the counts are pinned to the measured ones.
+   */
+  it("the spinner census still sees the surfaces it was written against", () => {
+    const withAnySpinner = featureDirs.filter(
+      (feature) => busyInExportCard(feature) || busyOutsideExportCard(feature),
+    );
+    expect(withAnySpinner.length).toBeGreaterThanOrEqual(25);
+    expect(busyOutsideExportCard("metadata-viewer")).toBe(true);
+    expect(busyOutsideExportCard("svg-converter")).toBe(true);
+    expect(busyInExportCard("ico-converter")).toBe(true);
+    expect(busyInExportCard("pdf-converter")).toBe(true);
+    // app-icon and ico paint busy ONLY on the export card, so arm 2 must not
+    // demand a preview announcement from them — that would double-report.
+    expect(busyOutsideExportCard("app-icon-generator")).toBe(false);
+    expect(busyOutsideExportCard("ico-converter")).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ arm 4 */
+
+describe("the announcement text has owners", () => {
+  /**
+   * `image-upscaler` announces `state.stage` — progress strings owned by the
+   * job-progress contract (`reports/86`), not a fifth tool-facing sentence.
+   */
+  const ALLOWED = [
+    "src/shared/hooks/useAnnounceStatus.ts",
+    "src/shared/hooks/useExportSingleFlight.ts",
+    "src/shared/lib/exportImage.ts",
+    "src/shared/lib/liveAnnouncer.ts",
+    "src/features/image-upscaler/hooks/useImageUpscaler.ts",
+    "src/features/image-upscaler/hooks/useUpscalerExport.ts",
+  ].sort();
+
+  const callers = srcFiles("src")
+    .map(relOf)
+    .filter((rel) => {
+      const text = read(rel);
+      return (
+        /(^|[^.\w])announce\(/m.test(text) &&
+        !rel.endsWith("shared/lib/liveAnnouncer.ts")
+      );
+    })
+    .sort();
+
+  it("only the owners call announce()", () => {
+    expect(callers.filter((rel) => rel !== "src/shared/lib/liveAnnouncer.ts").sort())
+      .toEqual(ALLOWED.filter((rel) => rel !== "src/shared/lib/liveAnnouncer.ts"));
+  });
+
+  /** The three sentences, as the browser layer will observe them. */
+  it("the owners say the three sentences and no more", () => {
+    expect(read("src/shared/hooks/useAnnounceStatus.ts")).toContain(
+      "announce(message)",
+    );
+    expect(read("src/shared/hooks/useExportSingleFlight.ts")).toContain(
+      'announce("Exporting...")',
+    );
+    expect(read("src/shared/lib/exportImage.ts")).toContain("Download started:");
+  });
+});

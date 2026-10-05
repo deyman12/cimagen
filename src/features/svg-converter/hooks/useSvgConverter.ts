@@ -5,6 +5,7 @@ import {
   type SvgConvertMode,
 } from "../lib/svgConverter.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
 export type SvgConverterViewModel = ReturnType<typeof useSvgConverter>;
@@ -121,13 +122,10 @@ export default function useSvgConverter() {
   };
   const handleExport = (): void => {
     if (!svgOutput) return;
-    const blob = new Blob([svgOutput], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${imageFilename.replace(/\.[^/.]+$/, "")}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      new Blob([svgOutput], { type: "image/svg+xml" }),
+      `${imageFilename.replace(/\.[^/.]+$/, "")}.svg`,
+    );
   };
   // The size the document will really declare. Guarding here rather than in the
   // field's state leaves typing alone — clamping the state rewrites what the user

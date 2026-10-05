@@ -110,7 +110,24 @@ function countAll(text: string, re: RegExp): number {
   return [...text.matchAll(re)].length;
 }
 
-/** The 25 measured busy-overlay sites and the gate each overlay reads. */
+/**
+ * The 26 measured busy-overlay sites and the gate each overlay reads.
+ *
+ * `reports/88` changed this list twice, in opposite directions, and both edits
+ * are the point rather than bookkeeping:
+ *
+ * - `metadata-viewer` and `svg-converter` **joined**. Both painted a processing
+ *   spinner (`animate-spin`) that no live region ever described; the census that
+ *   opened IN-08 counted them by their imports and could not say what the user
+ *   heard.
+ * - `pdf-converter` **left**. Its `isProcessing` is set only by `handleExport`,
+ *   so this line was never a preview announcement — it was the export verb
+ *   spoken from the wrong component. Now that the export goes through
+ *   `useExportSingleFlight`, keeping it reports one stage twice, and two
+ *   `announce()` calls in the same task leave the region showing only the last:
+ *   measured at `/pdf-converter`, `Exporting...` was never seen at all.
+ *   `tests/tools/announce-coverage.spec.ts` holds that assertion.
+ */
 const SITES: Array<[string, string]> = [
   ["src/features/advanced-cropper/components/ImagePreviewCard.tsx", "isProcessing"],
   ["src/features/background-remover/components/BeforeAfterPreview.tsx", "isJobRunning"],
@@ -129,14 +146,18 @@ const SITES: Array<[string, string]> = [
   ["src/features/lowres-generator/components/LowResPreviewCard.tsx", "isProcessing"],
   ["src/features/meme-generator/components/MemeCanvas.tsx", "isRendering"],
   [
+    "src/features/metadata-viewer/components/MetadataPreviewCard.tsx",
+    "isExtracting",
+  ],
+  [
     "src/features/ocr-reader/components/OcrTextEditorPane.tsx",
     "isProcessing",
   ],
   ["src/features/paperwriter-creator/components/PaperWriterPreviewCard.tsx", "isRendering"],
-  ["src/features/pdf-converter/components/PdfPreviewCard.tsx", "isProcessing"],
   ["src/features/phlogo-creator/components/PhLogoPreviewCard.tsx", "isRendering"],
   ["src/features/pokemon-card-creator/components/PokemonCardPreviewCard.tsx", "isRendering"],
   ["src/features/statistic-frame-creator/components/StatisticFramePreviewCard.tsx", "isRendering"],
+  ["src/features/svg-converter/components/SvgPreviewCard.tsx", "isProcessing"],
   ["src/features/thumbnail-creator/components/ThumbnailPreviewCard.tsx", "isRendering"],
   ["src/features/wasted-creator/components/WastedPreviewCard.tsx", "isRendering"],
   ["src/features/watermark-tool/components/WatermarkPreviewArea.tsx", "isRendering"],
@@ -235,7 +256,7 @@ describe("the shell exposes exactly one polite live region", () => {
 });
 
 describe("every busy-overlay site announces Processing...", () => {
-  it("is called by exactly the 25 measured sites", () => {
+  it("is called by exactly the 26 measured sites", () => {
     const users = ALL.filter(
       ({ rel, text }) =>
         rel !== "src/shared/hooks/useAnnounceStatus.ts" &&
@@ -268,7 +289,7 @@ describe("every busy-overlay site announces Processing...", () => {
     const messages = ALL.flatMap(({ text }) =>
       callSites(text).map((m) => m[2]),
     );
-    expect(messages.length).toBe(25);
+    expect(messages.length).toBe(26);
     expect(new Set(messages)).toEqual(new Set(["Processing..."]));
   });
 

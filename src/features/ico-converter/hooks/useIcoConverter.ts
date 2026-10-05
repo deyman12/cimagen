@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { convertToIco } from "../lib/icoConverter.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
 export type IcoConverterViewModel = ReturnType<typeof useIcoConverter>;
@@ -20,7 +22,7 @@ export default function useIcoConverter() {
     16, 32, 48, 64, 128, 256,
   ]);
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const exportInFlightRef = useRef(false);
+  const flight = useExportSingleFlight();
 
   const availableSizes: number[] = [16, 32, 48, 64, 128, 256];
 
@@ -72,33 +74,27 @@ export default function useIcoConverter() {
   };
 
   const handleExport = async (): Promise<void> => {
-    // `isProcessing` cannot guard this: a second click that lands before React
-    // commits the state change runs in the same render closure, sees false, and
-    // starts a second pipeline. Measured at a3be5b1 — two interleaved loops of
-    // the 6-size set produced 10 downloads and no 256x256 file, identically on
-    // three runs. A ref flips synchronously, inside the first handler.
-    if (!croppedCanvas || selectedSizes.length === 0 || exportInFlightRef.current)
-      return;
-    exportInFlightRef.current = true;
+    // The guard is the shared single-flight, not `isProcessing`: a second click
+    // that lands before React commits the state change runs in the same render
+    // closure, sees false, and starts a second pipeline. Measured at a3be5b1 —
+    // two interleaved loops of the 6-size set produced 10 downloads and no
+    // 256x256 file, identically on three runs.
+    if (!croppedCanvas || selectedSizes.length === 0) return;
+    if (!flight.tryBegin()) return;
     setIsProcessing(true);
     setError(null);
     try {
       const baseFilename = imageFilename.replace(/\.[^/.]+$/, "");
       for (const size of selectedSizes) {
         const icoBlob = await convertToIco(croppedCanvas, [size]);
-        const url = URL.createObjectURL(icoBlob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = `${baseFilename}_${size}x${size}.ico`;
-        anchor.click();
-        URL.revokeObjectURL(url);
+        downloadBlob(icoBlob, `${baseFilename}_${size}x${size}.ico`);
         await new Promise((resolve) => setTimeout(resolve, 80));
       }
     } catch (exportError) {
       console.error(exportError);
       setError("Failed to convert image. Please try again.");
     } finally {
-      exportInFlightRef.current = false;
+      flight.end();
       setIsProcessing(false);
     }
   };

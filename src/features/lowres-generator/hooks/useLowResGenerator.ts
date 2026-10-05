@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
@@ -133,12 +134,10 @@ export default function useLowResGenerator() {
           return;
         }
 
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `lowres-${getBaseFilename(imageFilename)}.${extension}`;
-        link.click();
-        URL.revokeObjectURL(url);
+        downloadBlob(
+          blob,
+          `lowres-${getBaseFilename(imageFilename)}.${extension}`,
+        );
 
         endExport(format);
       },

@@ -1,17 +1,9 @@
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
 import { removeMetadata } from "./metadataExtractor.js";
 import type { MetadataTreeNode } from "./metadataNormalization.js";
 
 function getBaseFilename(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "") || "metadata";
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function appendNodeLines(

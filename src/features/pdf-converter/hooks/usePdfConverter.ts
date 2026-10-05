@@ -1,9 +1,11 @@
 import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { downloadBlob } from "../../../shared/lib/exportImage.js";
 import {
   getImageAcceptAttribute,
   validateImageFiles,
 } from "../../../shared/lib/fileValidation.js";
+import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import {
   BACKGROUND_OPTIONS,
   buildPdfExportMetadata,
@@ -32,9 +34,8 @@ export default function usePdfConverter() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [settings, setSettings] = useState<PdfSettings>(DEFAULT_PDF_SETTINGS);
-  const exportInFlightRef = useRef(false);
+  const flight = useExportSingleFlight();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   useEffect(() => {
     if (!images.length) {
       setPreviewUrls([]);
@@ -112,32 +113,28 @@ export default function usePdfConverter() {
   };
 
   const handleExport = async (): Promise<void> => {
-    // `isProcessing` cannot guard this on its own: a second click that lands
-    // before React commits the state change runs in the same render closure,
-    // sees false, and starts a second document. Measured — two clicks in one
-    // task produced two PDFs 1 ms apart. A ref flips synchronously, inside the
-    // first handler.
-    if (!images.length || exportInFlightRef.current) {
+    // The guard is the shared single-flight, not `isProcessing`: a second click
+    // that lands before React commits the state change runs in the same render
+    // closure, sees false, and starts a second document. Measured — two clicks
+    // in one task produced two PDFs 1 ms apart.
+    if (!images.length) {
+      return;
+    }
+    if (!flight.tryBegin()) {
       return;
     }
 
-    exportInFlightRef.current = true;
     setIsProcessing(true);
     setError(null);
 
     try {
       const pdfBlob = await convertImagesToPdf(images, settings);
-      const url = URL.createObjectURL(pdfBlob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = ensurePdfFilename(settings.filename);
-      anchor.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(pdfBlob, ensurePdfFilename(settings.filename));
     } catch (processingError) {
       console.error(processingError);
       setError("Failed to generate PDF. Please try again.");
     } finally {
-      exportInFlightRef.current = false;
+      flight.end();
       setIsProcessing(false);
     }
   };

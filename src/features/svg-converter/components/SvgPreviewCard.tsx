@@ -1,5 +1,6 @@
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Loader2, Palette } from "lucide-react";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { SvgPreviewCardProps as PreviewCardBase } from "../hooks/useSvgConverter.js";
 
@@ -19,6 +20,7 @@ export default function SvgPreviewCard({
   onOpenImagePicker,
   onRemoveImage,
 }: SvgPreviewCardProps) {
+  useAnnounceStatus(isProcessing, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden"

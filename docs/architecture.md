@@ -70,6 +70,48 @@ shared/
 `shared/ui/CreatorTopBar.tsx` and the `Creator*` components form the common
 editor chrome reused by the "creator" tools.
 
+## Announcements
+
+One app-shell live region (`shared/ui/StatusAnnouncer.tsx`, a `role="status"`
+`aria-live="polite"` node) is the only thing that speaks to a screen reader.
+Producers call `shared/lib/liveAnnouncer.ts#announce()`; the store alternates a
+zero-width suffix so a repeated sentence still mutates the region.
+
+Three sentences exist, and each has exactly one owner. A feature does not choose
+among them and does not write its own:
+
+| The route performs | Sentence | Owner |
+| --- | --- | --- |
+| work the page paints as busy (`animate-spin`) | `Processing...` | `shared/hooks/useAnnounceStatus(flag, …)`, called where the flag is painted |
+| an export that takes time | `Exporting...` | `shared/hooks/useExportSingleFlight` — `tryBegin()` announces as it claims |
+| a file handed to the browser | `Download started: <filename>` | `shared/lib/exportImage.ts#downloadBlob` |
+
+The boundary is the **verb**, not the feature. IN-08 opened as "five features
+never call `useAnnounceStatus`"; measuring the built app instead of the imports
+(`reports/88`) found that a tool can be loud about one verb and mute about the
+next — `lowres-generator` announced the export start and swallowed the filename,
+while `ico-converter` announced nothing at all across six downloads. So the rule
+is "reach the owner that speaks your verb", and the way to fail it is to bypass
+it: a hand-rolled `document.createElement("a")` download works and says nothing,
+which is why seven of them were folded into `downloadBlob`.
+
+Two corollaries the same measurement produced:
+
+- **A busy sentence must match a real wait.** `svg-converter`'s export button
+  shows the *conversion* flag and its own export is synchronous, so it takes
+  `Processing...` from the preview and must **not** claim `Exporting...`.
+- **One stage, one sentence.** Two `announce()` calls in the same task leave the
+  region showing only the last, so the first is not heard. `pdf-converter`
+  announced its export flag from the preview card; once the funnel said
+  `Exporting...`, that line reported the same stage twice and masked itself, so
+  it was removed rather than kept for symmetry.
+
+Enforcement is layered by what each layer can see:
+`tests/unit/announce-ownership.test.ts` refuses a new anchor, a feature with no
+owner at all, an async export without the funnel, and a fourth sentence.
+`tests/tools/announce-coverage.spec.ts` drives the real routes and reads the
+region, which is the only way to catch an owner that exists but never fires.
+
 ## Edit history
 
 `useEditHistory(toolId)` persists up to 20 entries per tool under the

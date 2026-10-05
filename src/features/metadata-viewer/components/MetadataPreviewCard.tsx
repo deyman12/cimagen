@@ -1,5 +1,6 @@
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { Loader2 } from "lucide-react";
+import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 import CreatorPreviewHeader from "../../../shared/ui/CreatorPreviewHeader.tsx";
 import type { MetadataViewerViewModel } from "../hooks/useMetadataViewer.js";
 import MetadataBasicInfoPanel from "./MetadataBasicInfoPanel.tsx";
@@ -49,6 +50,7 @@ export default function MetadataPreviewCard({
   onOpenImagePicker,
   onRemoveImage,
 }: MetadataPreviewCardProps) {
+  useAnnounceStatus(isExtracting, "Processing...");
   return (
     <div
       className="rounded-xl border overflow-hidden"
