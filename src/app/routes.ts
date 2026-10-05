@@ -1,9 +1,11 @@
 /**
  * Single route registry for the SPA router (ARCH-004/005 step 1).
  * Data-only module (no JSX): paths here must stay in sync with the `href`
- * values in src/content/tools.ts. The SEO prerender script is already a
- * consumer of this file — scripts/generateSEO.js reads its source text and
- * exits 1 if the two lists drift in either direction (E2).
+ * values in src/content/tools.ts. The SEO prerender script is a consumer of
+ * this file — scripts/generateSEO.js reads its source text and exits 1 if the
+ * registry, the SEO rows and the catalogue disagree in either direction
+ * (E2 for the JSON half, IN-06 for the catalogue half; the ledger for both is
+ * tests/unit/registry-drift.test.ts).
  */
 
 export type AppRoute = {

@@ -41,8 +41,36 @@ test.describe("route smoke", () => {
         page.locator(`main a[href="${appUrl(p)}"]:visible`).first(),
       ).toBeVisible();
     }
-    const links = await page.locator('main a[href^="/cimagen/"]:visible').count();
-    expect(links).toBeGreaterThanOrEqual(appRoutes.length - 1);
+    const hrefs = await page
+      .locator('main a[href^="/cimagen/"]:visible')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLAnchorElement).getAttribute("href") ?? ""),
+      );
+    // IN-06: this arm used to be `count >= appRoutes.length - 1`, which is a
+    // cardinality claim. Measured against the built app the count sits at exactly
+    // 29 with zero headroom, so a dropped card did fail it — while a card whose
+    // href was *misspelled* kept the count at 29 and pointed at the 404 page.
+    // Both directions are named now, and a duplicated card cannot hide behind a
+    // set that collapses it.
+    //
+    // The anchors carry the router base, the registry does not, so one side is
+    // un-prefixed before comparing. Getting this wrong is not a loud failure: the
+    // first draft compared "/cimagen/face-blur" to "/face-blur", matched nothing,
+    // and reported all 29 routes as unlinked — the one shape that made the mistake
+    // visible rather than silently green.
+    const expected = appRoutes
+      .map((route) => route.path)
+      .filter((p) => p !== "/")
+      .sort();
+    const rendered = [...new Set(hrefs.map((href) => href.replace(/^\/cimagen\//, "/")))].sort();
+    const unlinked = expected.filter((p) => !rendered.includes(p));
+    const stray = rendered.filter((p) => !expected.includes(p));
+    expect(unlinked, "registered routes with no visible card").toEqual([]);
+    expect(stray, "visible links that match no registered route").toEqual([]);
+    expect(
+      hrefs.length,
+      "one card per route — a duplicate href collapses in the set above",
+    ).toBe(rendered.length);
     expect(realErrors(errors)).toEqual([]);
   });
 });

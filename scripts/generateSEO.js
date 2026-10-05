@@ -37,6 +37,13 @@ const seoConfig = {
 // the live `appRoutes` array (tests/unit/seo-single-source.test.ts, E2).
 const ROUTE_PATH_LITERAL = /path:\s*"([^"]*)"/g;
 
+// IN-06 (PG-08 sibling): the third registry. The homepage links come from here,
+// so an `href` with no route is a card that goes nowhere — and because the stub
+// loop below walks the *registry*, that path also gets no prerendered document.
+// Read from source text for the same reason as routes.ts: plain Node cannot
+// import a .ts file on this project's engine floor.
+const CATALOGUE_HREF_LITERAL = /href:\s*"([^"]*)"/g;
+
 function readRouteSlugs() {
   const routesSource = fs.readFileSync(
     path.join(__dirname, "..", "src", "app", "routes.ts"),
@@ -47,15 +54,46 @@ function readRouteSlugs() {
   );
 }
 
+function readCatalogueSlugs() {
+  const toolsSource = fs.readFileSync(
+    path.join(__dirname, "..", "src", "content", "tools.ts"),
+    "utf8",
+  );
+  return [...toolsSource.matchAll(CATALOGUE_HREF_LITERAL)].map((match) =>
+    match[1].replace(/^\//, ""),
+  );
+}
+
 const routeSlugs = readRouteSlugs();
+// The home route is a page and not a tool, so it is the one registry entry with
+// no card. Derived from the `/` -> "" collapse above, never from a slug list —
+// a list is how an intentional omission quietly becomes a permanent exemption.
+const toolRouteSlugs = routeSlugs.filter((slug) => slug !== "");
+const catalogueSlugs = readCatalogueSlugs();
 const pagesByPath = new Map(seoPages.pages.map((page) => [page.path, page]));
 const routeSlugSet = new Set(routeSlugs);
+const catalogueSlugSet = new Set(catalogueSlugs);
 const routesMissingPage = routeSlugs.filter((slug) => !pagesByPath.has(slug));
 const pagesMissingRoute = [...pagesByPath.keys()].filter(
   (slug) => !routeSlugSet.has(slug),
 );
-if (routesMissingPage.length > 0 || pagesMissingRoute.length > 0) {
-  console.error("src/app/routes.ts and src/config/seo-pages.json disagree:");
+// IN-06: the same symmetric refusal, for the registry <-> catalogue join the
+// SEO check cannot see. Both directions, because each fails differently: a card
+// without a route is a link that goes nowhere, a route without a card is a tool
+// no reader can reach from the home page.
+const hrefsMissingRoute = catalogueSlugs.filter((slug) => !routeSlugSet.has(slug));
+const routesMissingHref = toolRouteSlugs.filter(
+  (slug) => !catalogueSlugSet.has(slug),
+);
+if (
+  routesMissingPage.length > 0 ||
+  pagesMissingRoute.length > 0 ||
+  hrefsMissingRoute.length > 0 ||
+  routesMissingHref.length > 0
+) {
+  console.error(
+    "the three registries disagree (src/app/routes.ts, src/config/seo-pages.json, src/content/tools.ts):",
+  );
   if (routesMissingPage.length > 0) {
     console.error(
       "  registry routes without a page row:",
@@ -66,6 +104,18 @@ if (routesMissingPage.length > 0 || pagesMissingRoute.length > 0) {
     console.error(
       "  page rows without a registry route:",
       pagesMissingRoute.join(", "),
+    );
+  }
+  if (hrefsMissingRoute.length > 0) {
+    console.error(
+      "  catalogue hrefs without a registry route (src/content/tools.ts):",
+      hrefsMissingRoute.join(", "),
+    );
+  }
+  if (routesMissingHref.length > 0) {
+    console.error(
+      "  registry routes without a catalogue href:",
+      routesMissingHref.join(", "),
     );
   }
   process.exit(1);

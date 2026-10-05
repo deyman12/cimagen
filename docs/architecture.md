@@ -40,7 +40,16 @@ Conventions that hold across slices:
 
 - **Route registry**: `src/app/routes.ts` is the only place routes are
   declared. Loaders are `() => import("../features/<slug>/index.js")`, giving
-  every tool its own lazy chunk. Paths stay in sync with `src/content/tools.ts`.
+  every tool its own lazy chunk.
+- **Three registries, one join**: a tool exists in `src/app/routes.ts` (path +
+  loader), `src/content/tools.ts` (`href` + card) and `src/config/seo-pages.json`
+  (metadata row), joined on the path. `scripts/generateSEO.js` refuses the build
+  (exit 1, inside `npm run build` and so ahead of every browser test) when any of
+  the three disagree in either direction; the home route is the catalogue's only
+  omission, and that exemption is derived from `/` rather than listed. The gate
+  cannot police an edit to its own exemption, so `tests/unit/registry-drift.test.ts`
+  re-runs the script's shipped matchers against the imported data and stands behind
+  it. Adding a tool means adding all three rows; adding only two breaks the build.
 - **View models**: the page-level hook returns grouped props
   (`previewCard`, `exportCard`, `historyPanel`, …). Components consume slices
   of it via `type XPreviewCardProps = XViewModel["previewCard"]`, so component
