@@ -184,6 +184,37 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Screen-reader users now hear every export arrive, and six tools stopped
+  swallowing their own progress.** The item read "five features never call
+  `useAnnounceStatus`". Measuring the built app — driving each route and recording
+  every text the live region held — found something the import census could not
+  see: silence belongs to a **verb**, not to a feature. Three sentences exist and
+  each has one owner (`Processing...`, `Exporting...`,
+  `Download started: <filename>`), and a tool could be loud about one and mute
+  about the next: `/lowres-generator` announced the export start and then handed
+  over the file without naming it, while `/ico-converter` said *nothing at all*
+  across six downloads. Seven features had hand-rolled
+  `document.createElement("a")` — eight working lines that opted out of the
+  announcement the shared helper performs — and two more kept a private re-entry
+  ref that the shared single-flight exists to replace. All nine bypasses are now
+  folded onto the owners, `/svg-converter` and `/metadata-viewer` gained the
+  processing sentence their spinners had been painting silently, and
+  `/pdf-converter` lost one: its preview announced the **export** flag, so once
+  the funnel spoke, the same stage was reported twice in one task and the second
+  message masked the first. Two refusals came out of the same measurement. A
+  synchronous export does not get `Exporting...` — `svg`'s button shows the
+  conversion flag, so claiming a wait there would lie — and that rule is now in
+  `docs/architecture.md`. And 26 sites flatly saying `Processing...` while their
+  visible labels read `Converting to SVG…` or `Reading with EXIF…` is a
+  terminology question, not an announce one, so it is recorded and left alone.
+  Enforcement is layered by what each layer can see —
+  `tests/unit/announce-ownership.test.ts` refuses a new anchor, a feature with no
+  owner, an async export without the funnel and a fourth sentence;
+  `tests/tools/announce-coverage.spec.ts` drives the routes and reads the region,
+  the only way to catch an owner that exists but never fires. Census, migration,
+  and a ten-leg battery (which caught this phase's own ledger matching an import
+  instead of a call, then passing its own deletion) in `reports/88`.
+
 - **Two upload pickers stopped accepting files the rest of the app rejects, and a deleted
   watermark can be re-picked.** `background-remover`'s replacement-background input took a
   20 MiB + 1 byte image that the input next to it refused, and `watermark-tool`'s
