@@ -161,9 +161,13 @@ a chip that is not in the object and would otherwise keep claiming "Sketch" over
 default values.
 
 Three features own settings and deliberately have no such control, each for a
-measured reason: `advanced-cropper` already renders a button labelled `Reset`
-in the same card — there it means the transform handles, and pressing it leaves
-the crop stuck (`reports/94` §4); `html-to-image` has one defaults object but its
+measured reason: `advanced-cropper` already renders a button labelled `Reset` in
+the same card that restores **6 of the 15 keys** of its own settings object —
+driven, Rotate `3→0` and Zoom `1.15→1` come back while Scale Multiplier `2.5` and
+a toggled checkbox stay exactly where the user left them — so the word already
+means "some of this panel" there, and a whole-object reset beside it would be a
+synonym for neither (`reports/94` §4, **PG-27**); `html-to-image` has one defaults
+object but its
 thirteen settings fields live in sixteen separate `useState` calls across two
 hooks, so there is no single setter to own; `bluearchive-logo` keeps authored
 text in two of its five fields, so a reset there destroys content rather than

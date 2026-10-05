@@ -201,6 +201,40 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Every parameter panel can now go back to its defaults.** The roadmap claimed defaults existed as data in
+  exactly **1** feature; a census of the shape rather than of one identifier found **13**
+  `DEFAULT_*_SETTINGS` objects holding **142** fields, **4 … 17** per panel, and **0** of the **14**
+  settings-owning features able to restore them. Every control wrote *into* its defaults object and nothing
+  wrote back out, so the missing thing was the edge, not the data. The cost was measured at the surface
+  before the design: on `/image-to-line-art`, nudging all **10** sliders moved the panel from
+  `98, 56, 98, 1, 1, 1, 1.15, 1, 0.4, 0` to `99, 57, 99, 1.05, 2, 1.05, 1.2, 2, 0.5, 1` — and **uploading a
+  new image left it exactly there**, because the parameters are not tied to the image; a user wanting a known
+  starting point had to reload and lose the file too. Two owners now carry it: `useResettableSettings`
+  (`resetSettings` = `setSettings(defaults)`, `isDirty` = the same shallow compare) and
+  `ResetSettingsButton` (one owner for the word), adopted by **11** features — and **11** hand-written
+  `updateSetting` spread-and-cast duplicates deleted with them, so the fold removed copies as well as adding
+  the edge. `isDirty` is contractual: the live region has four sentences and this phase **refused a fifth**, so
+  the button's enabled state is the only feedback that there was something to undo — which also means a panel
+  already clean cannot be reset, and the control can never be a lie. The boundary is the **settings object,
+  not the panel**: a vision model's tier, face-blur's per-face flags and background-remover's replacement
+  image are beside it and are honestly untouched, while line-art's view model *wraps* the reset because its
+  quick-mode chip would otherwise keep claiming "Sketch" over default values. Three settings-owning features
+  are exempt, each by measurement rather than preference: `advanced-cropper` already renders a `Reset` in the
+  same card that restores **6 of the 15 keys** of that very settings object — driven, Rotate `3→0` and Zoom
+  `1.15→1` came back while Scale Multiplier `2.5` and a toggled checkbox did not (**PG-27**) —,
+  `html-to-image` spreads **13** fields over **16** `useState` calls in two hooks, and
+  `bluearchive-logo` keeps **authored text** in two of its five fields, where a reset would delete content
+  (**PG-26**). Enforcement is layered: `reset-single-source.test.ts` (**13** arms) derives the census, re-verifies
+  every exemption's stated reason, pins the **three** pre-existing scoped `Reset` controls so a fourth cannot
+  invent a second meaning for the word, refuses a `setSettings(DEFAULT_…)` bypass — while pinning
+  `image-to-ascii`'s surviving multi-key writer as *not* a licence — and refuses an owner that loses either
+  half; `reset-defaults.spec.ts` (**5** arms) drives all eleven routes clean → dirty → clicked → back to the
+  mount state. Battery: **9 mutants, 9 kills**, restored byte-for-byte and hash-verified; owner §8 applied
+  honestly to two of them — `M2b`/`M3` add dead code, so they are kills of the *source-inventory* arms and
+  change no observable behaviour, while the seven behavioural mutants (M1, M2, M4a/b/c, M5, M6) each name the
+  arm they die on. Gates: `tsc` ×2 = 0, lint 0e/**81w** held, unit **453 / 45 files** (was 440 / 44), browser
+  **344 / 344** on the final build (was 339). Census, `reports/94` (**roadmap PG-05**).
+
 - **Every tool now says when its job is over, and says it once.** A screen reader on **16 of 23** driven
   routes was left holding `Processing...` after the job had provably finished — export controls enabled,
   `aria-busy` released, no progressbar in the DOM — because the owner that speaks that sentence had only one

@@ -95,7 +95,7 @@ const rendersResetLabel = (text: string): boolean =>
 const EXEMPT: ReadonlyArray<{ feature: string; why: string }> = [
   {
     feature: "advanced-cropper",
-    why: "its card already renders a button labelled `Reset` that means transform handles, and `reports/94` §4 measured that pressing it leaves the crop stuck — a second `Reset` in that same card would be a coin toss",
+    why: "its card already renders a button labelled `Reset` that restores 6 of the 15 keys of the same settings object, and `reports/94` §4 drove it — so the word already means \"some of this panel\" there",
   },
   {
     feature: "bluearchive-logo",
@@ -160,6 +160,32 @@ describe("every settings-owning feature owns a way back", () => {
       "that toolbar still says Reset",
     ).toBe(true);
     expect(hasResetPrimitive("advanced-cropper")).toBe(false);
+
+    /**
+     * The other half of that exemption, and the half that was *wrong* in the
+     * first draft of `reports/94` §4: the existing control is not a reset of the
+     * panel, it is a reset of six named keys. Both numbers are checkable, so
+     * neither is left as prose.
+     */
+    const crop = read("src/features/advanced-cropper/hooks/useAdvancedCropper.ts");
+    const restored = crop
+      .slice(crop.indexOf("resetTransforms"))
+      .match(/setSettings\(\(current\)\s*=>\s*\(\{[\s\S]*?\}\),?\s*\)/)?.[0];
+    expect(
+      [...(restored?.matchAll(/^\s{6}([A-Za-z0-9_]+):/gm) ?? [])].map((m) => m[1]),
+      "which keys the cropper's own Reset actually restores",
+    ).toEqual(["zoom", "rotation", "offsetX", "offsetY", "flipX", "flipY"]);
+    const cropDefaults = read(
+      "src/features/advanced-cropper/lib/cropConstants.ts",
+    );
+    expect(
+      [
+        ...cropDefaults
+          .slice(cropDefaults.indexOf("DEFAULT_CROP_SETTINGS"))
+          .matchAll(/^\s{2}([A-Za-z0-9_]+):/gm),
+      ].map((m) => m[1]).length,
+      "and how many keys that settings object actually holds",
+    ).toBe(15);
 
     const logo = read("src/features/bluearchive-logo/hooks/useBlueArchiveLogo.ts");
     expect(logo, "logo settings still carry authored text").toMatch(
