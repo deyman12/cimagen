@@ -201,6 +201,47 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Every colour swatch in the product now has a name, and one file owns the family.** The rendered
+  census (**12** routes driven, one click per step) found **19** `type="color"` inputs across **12** files in **12**
+  features and **0** of them programmatically associated with a caption: **13** carried an unattached
+  sibling `<label>`, background-remover's **3** carried no caption at all, and Chromium named
+  **18 of 18** measured identities from their own value — `- textbox: "#ffffff"`,
+  `- textbox [disabled]: "#5c7cfa"` — so assistive tech read nineteen colour controls as hexadecimal
+  numbers. The row's own numbers did not survive measurement either: **8** swatches sit in the DOM at
+  rest (not 7), **4** of those are disabled by watermark's `<fieldset disabled={!imageSrc}>`, and an
+  upload creates **0** — it *enables* the same four, so the recorded "4 → 0 on upload" was never a
+  reachability story. **10-11** appear on exactly one click and **0** behind a processing result.
+  `shared/ui/ColorField.tsx` is now the only file in `src` that writes one, shaped like the field
+  owners that already exist, and every limb is census-derived: `label`/`useId` (18), `fallback`
+  (**4** sites declare a non-default, the rest take the `#000000` the browser already paints),
+  `disabled` (**1**), `hint` (**1**), `children` (**2** — app-icon's swatch-plus-hex-box row keeps its
+  own arm, because a `w-full` swatch beside a `flex-1` text box is not the same control).
+  `getColorInputValue` is deleted rather than re-exported: watermark's four call sites became four
+  props, and meme's `??` / `||` guards folded with them, so the swatch and the fallback it declares
+  can no longer disagree. Eighteen sites folded in eleven files; **five `h-11` swatches joined the
+  eleven `h-10` ones** (a 1 px spread no source could justify — a real visual change on five routes),
+  background-remover's three gained text they never had, and watermark's four now *dim* while the
+  fieldset disables them. `thumbnail-creator` is the one enumerated exemption: its "Color Palette"
+  caption heads a group whose first child is a preset grid, so naming it in place beat inventing a
+  sentence. Refused rather than overlooked: a `fallback` for the unguarded companion hex boxes (they
+  write their draft raw into state — recorded as **PG-28**, with the probe as its evidence) and a third
+  swatch shape for the chip-styled thumbnail. Enforcement is the usual two layers:
+  `color-field-single-source.test.ts` (**13** arms) pins the census with `toEqual` so a 20th hand-written
+  input and an unargued second exemption both fail, counts all **18** sites per file so none can be
+  deleted instead of migrated, re-verifies each site's caption, state expression and write target
+  (watermark's "Accent / Border" must still write `accentColor` **and** `borderColor` **and**
+  `stampColor`), refuses the retired `h-11` shape and a pass-through wrapper, and runs its own block
+  extractor against two cards so a broken extractor cannot pass on an empty list;
+  `shared-color-field.spec.ts` (**4** arms) proves at the browser what no grep can — that the name
+  reaches the accessibility tree — across the four measured shapes: gate (`1 → 0`), two swatches in one
+  row (`getByRole("textbox", { name: "Stroke Color" })` = **1**), caption addition (`0 → 1 → 2`) and
+  fieldset-disabled names surviving an upload (`4 disabled → 4 enabled`). Writing that leg produced
+  **PG-25** evidence rather than a fix here: a `CreatorSelect`'s panel stays mounted
+  (`opacity-0`, `pointer-events-none`), so its selected option's text resolves to **2** buttons and the
+  trigger has to be scoped by its own caption. Gates: `tsc` ×2 = 0, lint 0e/**81w** held, unit
+  **502 / 48 files** (was 489 / 47: +13 arms in one new file), browser **381 / 381** (was 377: +4 arms).
+  Census, `reports/96` (**roadmap PG-21 + PG-24**).
+
 - **Pasting a screenshot is an intake now, on all 22 routes that take an image.** The product wrote to
   the clipboard from **8** places (next entry) and read from it **nowhere**, so a person holding a
   screenshot had to save it to disk first — a drop reached the validator, a paste reached nothing. The
