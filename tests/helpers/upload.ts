@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import type { BufferFile } from "../fixtures/imageFormatFixtures";
 
 /**
  * Upload a file through the tool's own UI path.
@@ -41,4 +42,90 @@ export async function uploadImage(
   const input = page.locator('input[type="file"]').first();
   await expect(input).toBeAttached();
   await input.setInputFiles(filePath);
+}
+
+/** The shape `setInputFiles` accepts for a byte file: a real `Buffer`. */
+type Payload = { name: string; mimeType: string; buffer: Buffer };
+
+/**
+ * Playwright's injected `setInputFiles` base64-decodes the `buffer` field, and
+ * its serializer only takes that path for a real `Buffer` — a plain `Uint8Array`
+ * arrives as an object and `atob` throws `InvalidCharacterError`. The fixture
+ * builders are format-pure and return `Uint8Array`, so the conversion happens
+ * here, once, rather than in every caller.
+ */
+function toPayload(file: BufferFile | string): Payload | string {
+  if (typeof file === "string") return file;
+  return { ...file, buffer: Buffer.from(file.buffer) };
+}
+
+/**
+ * The buffer form of `uploadImage`, for fixtures the repository must not commit:
+ * generated per-format probes and size-boundary files. Same trigger-first path,
+ * because "the user can pick it" is the claim under test.
+ *
+ * Pages with more than one file input (background-remover, watermark-tool) need
+ * `inputName` or `inputIndex` — picking `.first()` there would silently upload to
+ * the wrong picker and prove nothing about the clone under measurement.
+ */
+export async function uploadFile(
+  page: Page,
+  file: BufferFile | string,
+  options: PickerTarget & { triggerName?: string } = {},
+): Promise<void> {
+  const triggerPattern = options.triggerName
+    ? new RegExp(options.triggerName, "i")
+    : /^(upload|choose|browse|select|drop|replace|open|add)/i;
+
+  const buttons = page.getByRole("button", { name: triggerPattern });
+  const trigger = buttons.first();
+  // An explicit input handle means "this exact picker", so the generic trigger
+  // path is skipped — on a page with two inputs, `.first()` would be a guess.
+  // (`!options.inputIndex` would be true for index 0, which is why these are
+  // undefined checks rather than truthiness tests.)
+  if (
+    options.inputName === undefined &&
+    options.inputIndex === undefined &&
+    options.inputSelector === undefined
+  ) {
+    if ((await buttons.count()) > 0 && (await trigger.isVisible())) {
+      try {
+        const [chooser] = await Promise.all([
+          page.waitForEvent("filechooser", { timeout: 5_000 }),
+          trigger.click(),
+        ]);
+        await chooser.setFiles(toPayload(file));
+        return;
+      } catch {
+        // Same silent-showPicker fallback as `uploadImage`.
+      }
+    }
+  }
+
+  const input = pickInput(page, options);
+  await expect(input, `${inputSelector(options)} must exist`).toBeAttached();
+  await input.setInputFiles(toPayload(file));
+}
+
+/** How a spec names the exact picker when a page has more than one. */
+export type PickerTarget = {
+  inputName?: string;
+  inputIndex?: number;
+  /** Escape hatch when the picker is identified by neither a name nor an index. */
+  inputSelector?: string;
+};
+
+function inputSelector(options: PickerTarget): string {
+  return (
+    options.inputSelector ??
+    (options.inputName
+      ? `input[type="file"][name="${options.inputName}"]`
+      : 'input[type="file"]')
+  );
+}
+
+function pickInput(page: Page, options: PickerTarget) {
+  return page
+    .locator(inputSelector(options))
+    .nth(options.inputIndex ?? 0);
 }
