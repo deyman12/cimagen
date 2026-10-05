@@ -139,6 +139,7 @@ export default function useOcrReader() {
   );
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => {
       setImageFilename(file.name);

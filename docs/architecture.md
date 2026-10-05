@@ -206,6 +206,51 @@ mock of the app's own logic. `tests/tools/clipboard-copy.spec.ts` drives real
 refusals and real successes at the surface, because only the browser can show
 that the artifact actually landed and that the alert says the one sentence.
 
+## Taking a pasted image in
+
+`shared/lib/pasteImage.ts` is the only file in the app that reads
+`event.clipboardData`, and `useImageFileInput`'s opt-in `acceptPaste` is the only
+place a `paste` listener is mounted. The lib answers two questions and nothing
+else: which file did the user hand over, and was the page asking for text. The
+file then goes down the same path a drop or a pick takes — same validator, same
+size cap, same rejection sentence — because those are the intake's claims, not the
+paste's, so the door adds no sentence of its own.
+
+Two alternatives were refused rather than overlooked. `navigator.clipboard.read()`
+turns "paste your image" into a permission prompt and needs a user gesture, so the
+paste would not have been the same interaction as the drop. `clipboardData.items`
+is a second shape for the same payload; the browser this repository measures
+exposes the file on `clipboardData.files`, which is what a `drop` already carries,
+so one reader serves both.
+
+The door is open at 22 routes and deliberately shut at two intakes —
+`background-remover`'s background layer and `meme-generator`'s extra image layer —
+because the listener mounts once per enabled instance and a second door turns one
+Ctrl+V into two uploads.
+
+Both layers are enforced. `tests/unit/paste-single-source.test.ts` refuses a
+hand-written paste handler, a second reader of the payload, a door that speaks its
+own rejection sentence, and a feature that opts in twice or never; it also tests
+the two predicates directly, including the pasted `text/plain` file, which the
+reader hands on instead of filtering — rejecting it is the validator's job.
+`tests/tools/paste-image.spec.ts` dispatches a real `ClipboardEvent` at each of the
+22 routes and reads the event's own `defaultPrevented`, because a grep over 22 call
+sites proves only the source text.
+
+Three things only the browser layer can see. `document.activeElement` is the whole
+signal for "the user was typing", so that arm is a contrast at one route — a paste
+into the focused field is left alone, the same paste with nothing focused is taken
+— since an arm measuring only the first half also passes on a page with no listener
+at all. Leaving the tool is measured the same way, on a client-side trip home
+rather than a reload, because only an unmount can show that the effect gave its
+listener back. And the dispatch waits for the route's own hidden picker before
+firing: `goto` resolves at "load", the lazily imported feature chunk mounts after
+that, and a paste sent to a page whose intake has not mounted simply goes unread.
+
+What no synthetic event carries is the system clipboard — the OS paste chain and
+any permission prompt a real paste raises stay outside the suite. Everything after
+the payload is read is the app's own path.
+
 ## Edit history
 
 `useEditHistory(toolId)` persists up to 20 entries per tool under the

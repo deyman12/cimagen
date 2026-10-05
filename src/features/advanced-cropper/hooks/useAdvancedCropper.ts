@@ -222,6 +222,7 @@ export default function useAdvancedCropper() {
   // stays on the src because an empty data URL must mean "no image" here, not
   // "an image with no bytes"; `src === null` would let `""` through.
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     onImage: (_file, src) => setImageSrc(src || null),

@@ -71,6 +71,7 @@ export default function useMetadataViewer() {
   // the allow-list rejects, and `|| null` stays because an empty data URL must
   // clear the preview rather than paint an empty one.
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setFileError,
     validate: (file) => file.type.startsWith("image/"),
     onFileAccepted: (file) => {

@@ -55,6 +55,7 @@ export default function useImageToAscii() {
   const error = fileError || renderer.error;
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setFileError,
     onFileAccepted: (file) => {
       renderer.setError(null);

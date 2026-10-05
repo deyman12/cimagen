@@ -52,6 +52,7 @@ export default function useImageToPixel() {
   // landed only after the read resolved. The callbacks below preserve that:
   // onError forwards failures, and the deferred clears happen in onImage.
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: (message) => {
       if (message) {
         setFileError(message);

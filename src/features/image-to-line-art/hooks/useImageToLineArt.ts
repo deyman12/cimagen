@@ -51,6 +51,7 @@ export default function useImageToLineArt() {
   const error = fileError || preview.error;
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setFileError,
     onFileAccepted: (file) => {
       preview.setError(null);

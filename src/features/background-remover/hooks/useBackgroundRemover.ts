@@ -42,6 +42,7 @@ export default function useBackgroundRemover() {
   // sequence minus the size check; `reports/85 §6` measured the delta and §7
   // ruled it class A, so only its sentence stays local.
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     onImage: (_file, src) => setImageSrc(src),

@@ -114,6 +114,16 @@ and no conjunction, so the fold keeps that and the ledger pins both shapes
   and no test pinned any of them, so folding them into one constant would be a
   behaviour change this phase did not measure. The knob stays explicit at those
   sites rather than pretending the spread is gone.
+- **No sentence for the paste door.** The 22 intakes that now take a pasted image
+  still say `Click to upload or drag and drop` / `PNG, JPG, WebP supported (max 20
+  MB)`, not "or paste". Three measured reasons: `DROPZONE_TITLE` is shared with
+  `pdf-converter`, a page with no paste door, so widening the constant would make
+  it lie there; that exact sentence is addressed by 3 browser assertions and 4 unit
+  pins, and the format half of it is the promise `reports/85`/`reports/87` proved
+  format by format, not gesture by gesture; and forking the sentence per route
+  would put a second paste promise in the app, which is what
+  `paste-single-source.test.ts` refuses at the source instead of in the copy —
+  `pasteImage.ts` exports no message at all.
 
 ## The format sentence, measured
 

@@ -36,6 +36,7 @@ export default function useImageUpscaler() {
   const { settings, setSettings, updateSetting, resetSettings, isDirty } =
     useResettableSettings(DEFAULT_UPSCALER_SETTINGS);
   const fileInput = useImageFileInput({
+    acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     onImage: (_file, src) => setImageSrc(src || null),

@@ -119,6 +119,7 @@ export default function useDuotoneCreator() {
   }, [imageSrc, activeFilter]);
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     onImage: (_file, src) => setImageSrc(src),

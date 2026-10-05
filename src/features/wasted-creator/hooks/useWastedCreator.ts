@@ -88,6 +88,7 @@ export default function useWastedCreator() {
   }, [imageSrc]);
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     onImage: (_file, src) => setImageSrc(src),

@@ -61,6 +61,7 @@ export default function useFaceBlur() {
   // cleared error/filename/src/faces). onError therefore ignores the null
   // signal and onImage replays the whole success path.
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: (message) => {
       if (message) {
         setError(message);

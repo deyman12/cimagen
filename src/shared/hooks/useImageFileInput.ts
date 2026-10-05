@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import {
   fileTooLargeMessage,
@@ -7,13 +7,15 @@ import {
   isValidSize,
 } from "../lib/fileValidation.js";
 import { openFilePicker } from "../lib/filePicker.js";
+import { imageFromPaste, isEditableTarget } from "../lib/pasteImage.js";
 import { readFileAsDataUrl } from "../lib/readFileAsDataUrl.js";
 
 /**
  * Shared mechanics for the single-file image chooser pattern duplicated
  * across feature hooks (CQ-111): hidden input ref, picker opening,
  * FileList normalization, validation, data-URL reading, input value reset.
- * Feature state (filename, src, extra resets) stays with the consumer via
+ * An opt-in `paste` listener (PG-06) feeds the same `selectFile` path a drop
+ * uses. Feature state (filename, src, extra resets) stays with the consumer via
  * callbacks; no state is owned beyond the input ref.
  */
 
@@ -32,6 +34,12 @@ export type UseImageFileInputOptions = {
   validate?: (file: File) => boolean;
   /** Error message when validation fails. */
   invalidMessage?: string;
+  /**
+   * Take a pasted image too (PG-06). One window-level `paste` listener per
+   * enabled instance, so a feature must enable this on its primary intake only.
+   * Pastes that land in a text field are left to that field.
+   */
+  acceptPaste?: boolean;
 };
 
 export type ImageFileInput = {
@@ -51,6 +59,7 @@ export default function useImageFileInput(
   options: UseImageFileInputOptions,
 ): ImageFileInput {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const acceptPaste = options.acceptPaste ?? false;
 
   const selectFile = (file: File | null | undefined): void => {
     if (!file) return;
@@ -76,6 +85,26 @@ export default function useImageFileInput(
         ),
       );
   };
+
+  // The listener is attached once but calls the newest `selectFile`, whose
+  // feature callbacks are rebuilt every render and capture current state.
+  const latestSelectFile = useRef(selectFile);
+  useEffect(() => {
+    latestSelectFile.current = selectFile;
+  });
+
+  useEffect(() => {
+    if (!acceptPaste) return undefined;
+    const onPaste = (event: ClipboardEvent) => {
+      if (isEditableTarget(event.target)) return;
+      const file = imageFromPaste(event);
+      if (!file) return;
+      event.preventDefault();
+      latestSelectFile.current(file);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [acceptPaste]);
 
   return {
     inputRef,

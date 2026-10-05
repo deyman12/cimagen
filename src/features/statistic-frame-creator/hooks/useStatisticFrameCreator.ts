@@ -123,6 +123,7 @@ export default function useStatisticFrameCreator() {
   }, [bottomText, imageSrc, topText]);
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setImageFilename(file.name),
     // NOTE: `src || null` preserves the original `result || null` semantics

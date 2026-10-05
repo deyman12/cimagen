@@ -220,6 +220,7 @@ export default function useMemeEditor() {
   // the shared reader hands on "" rather than null, and `src === null` would
   // quietly stop catching it.
   const templateInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     invalidMessage: "Please select a valid image file for the template.",
     onImage: (file, src) => {

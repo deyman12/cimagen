@@ -45,6 +45,7 @@ export default function useImageToEmojiMosaic() {
 
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setFileError,
     onFileAccepted: (file) => {
       renderer.setError(null);

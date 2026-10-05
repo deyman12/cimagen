@@ -285,6 +285,7 @@ export default function useWatermarkEditor() {
   // chooser cannot serve. That is why `isValidImage` lives there and did not
   // live here — reading the page rather than the hook hides that split.
   const watermarkFileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setError,
     // no `selectedLayer` guard: an image layer is standalone; requiring one made
     // the upload a silent no-op after every layer was deleted.

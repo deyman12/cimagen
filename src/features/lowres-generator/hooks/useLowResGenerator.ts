@@ -82,6 +82,7 @@ export default function useLowResGenerator() {
   const hasProcessedPreview = Boolean(preview.processedCanvas);
 
   const fileInput = useImageFileInput({
+      acceptPaste: true,
     onError: setFileError,
     onFileAccepted: (file) => {
       preview.setError(null);
