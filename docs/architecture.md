@@ -249,7 +249,8 @@ that, and a paste sent to a page whose intake has not mounted simply goes unread
 
 What no synthetic event carries is the system clipboard — the OS paste chain and
 any permission prompt a real paste raises stay outside the suite. Everything after
-the payload is read is the app's own path.
+the payload is read is the app's own path. (Census, refusals and the 8-mutant
+battery: `reports/95`, **PG-06**; the write half is **PG-22**, `clipboard.ts`.)
 
 ## Edit history
 

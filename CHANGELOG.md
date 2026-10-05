@@ -201,6 +201,64 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Pasting a screenshot is an intake now, on all 22 routes that take an image.** The product wrote to
+  the clipboard from **8** places (next entry) and read from it **nowhere**, so a person holding a
+  screenshot had to save it to disk first — a drop reached the validator, a paste reached nothing. The
+  census is of the intake shape rather
+  than of one identifier: **24** `useImageFileInput` instances across **22** features, of which **22**
+  now open a door and **2** stay picker-only by measurement — background-remover's replacement image
+  and the meme *layer* — because the listener mounts per enabled instance and a second door in one
+  feature reads one paste twice. `shared/lib/pasteImage.ts` owns the read: it takes the same
+  `clipboardData.files` shape a drop carries and asks one further question — was the page asking for
+  text? — so Ctrl+V inside an `input`/`textarea`/`select` or a contenteditable keeps its own paste.
+  `useImageFileInput`'s opt-in `acceptPaste` (default `false`) mounts the single window listener and
+  routes the file through the *same* `selectFile` a drop uses, so validation, the size cap and the
+  rejection sentence stay with the intake and the door speaks no sentence of its own. Refused rather
+  than overlooked: `navigator.clipboard.read()` (a permission prompt and a required gesture would make
+  paste a different interaction from drop), `clipboardData.items` (a second shape for the same file),
+  and widening the dropzone wording — `pdf-converter` shares `DROPZONE_TITLE` and has no door, and the
+  sentence is byte-pinned by the terminology guard. Enforcement: `paste-single-source.test.ts`
+  (**20** arms) derives the census, pins one enabled instance per file, refuses a message constant in
+  the reader, demands that the browser census name exactly these routes, and pins both guards in the
+  handler; `paste-image.spec.ts` (**27** arms) dispatches a real `ClipboardEvent` at each route and
+  reads the event's own `defaultPrevented`, with the contrasts that keep those arms honest — a focused
+  field refuses what an unfocused page takes, and an unmounted tool refuses again. Battery: **8
+  mutants, 8 kills**, each restored byte-for-byte. Two owe owner §8 a sentence. **M4** (a second door
+  in one feature) first killed *nothing* because a failed `vite build` left the previous bundle in
+  place while `generateSEO.js` rewrote the very file the freshness guard stats — re-measured on a clean
+  `dist` it died on exactly the two meme arms. **M8** (a listener never removed) left the whole unit
+  layer green and was killed by one browser arm, which is the reason that arm exists. Gates: `tsc` ×2 =
+  0, lint 0e/**81w** held, unit **489 / 47 files**, browser **377 / 377** on the committed tree — one
+  earlier whole-suite run lost exactly one arm (`svg-converter.spec.ts:236`: its `input[type="file"]`
+  never attached inside 15 s), which is green alone and is **PG-25**'s load-sensitive boot rather than a
+  result to be reported as "376 + a flake". Census and battery, `reports/95` (**roadmap PG-06**).
+
+- **"Copied" and "copying failed" now come from one file, and each claim keeps its own sentence.** The
+  roadmap counted **7** clipboard-out implementations; reading the **8** call sites rather than the
+  count is what found the defect — **2** of them (`/image-to-ascii`, `/image-to-ansi-art`) awaited the
+  write with no catch at all, because the file's only `catch` belonged to the download path, so a
+  refused copy failed silently; `/bluearchive-logo` preferred the thrown `DOMException`'s own message,
+  so users read the browser's word "denied"; `/ocr-reader` had one sentence naming the wrong artifact
+  for Copy JSON. Six authored failure sentences, two silent sites, zero owners.
+  `shared/lib/clipboard.ts` is now the only file in `src` that touches the API, and it answers in
+  outcomes — `copied | failed | unavailable` — rather than throwing, because at the surface a thrown
+  refusal is either an uncaught error or a sentence the caller forgot to write. `useClipboardCopy`
+  owns the confirmation window and lets each surface name its own control key, so **4** adopters keep
+  their own timings; those overrides are authored, not drift, which is why one global window was
+  refused. `bluearchive-logo`'s private clipboard helper became a blob builder — a failed encode and a
+  refused write are different claims and now say different things — and `useMetadataCopy.ts` is gone.
+  Also refused: a fifth live-region sentence (PG-23 owns four). Enforcement is the usual two layers:
+  `clipboard-single-source.test.ts` (**16** arms) pins the census, the two sentences, the outcome
+  mapping against a stubbed `navigator` and the eight adopters; `clipboard-copy.spec.ts` (**6** arms)
+  drives refusals, absent writers and real successes at the browser, where only the browser can show
+  that the confirmation is a *state* and not a permanent label. Battery: **7 mutants, 7 kills**, one of
+  them honest — sentence drift is caught by a unit byte-pin only, since nothing at the browser surface
+  distinguishes one canonical sentence from another canonical-looking one. Gates: `tsc` ×2 = 0, lint
+  0e/**81w** held, unit **469 / 46 files** (453 / 45 before it: +16 arms in one new file); its **6**
+  browser arms are green in the phase's final whole-suite run (**377 / 377**), which is the build this
+  entry reports on.
+  Record: commit `c005dea` and its two guards (**roadmap PG-22**).
+
 - **Every parameter panel can now go back to its defaults.** The roadmap claimed defaults existed as data in
   exactly **1** feature; a census of the shape rather than of one identifier found **13**
   `DEFAULT_*_SETTINGS` objects holding **142** fields, **4 … 17** per panel, and **0** of the **14**
