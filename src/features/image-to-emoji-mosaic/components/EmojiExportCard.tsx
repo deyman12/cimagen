@@ -1,6 +1,7 @@
 import { Check, Copy, Download, Loader2 } from "lucide-react";
 import type { EmojiExportCardProps } from "../hooks/useImageToEmojiMosaic.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function EmojiExportCard({
   copyState,
@@ -19,37 +20,26 @@ export default function EmojiExportCard({
       metadata={exportMetadata}
     >
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onCopyText}
+        <ExportActionButton
           disabled={!hasMosaic}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={onCopyText}
+          tone="secondary"
         >
           {copyState ? <Check size={16} /> : <Copy size={16} />}
           {copyState ? "Copied" : "Copy emoji text"}
-        </button>
-        <button
-          type="button"
-          onClick={onDownloadTxt}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!hasMosaic}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={onDownloadTxt}
         >
           <Download size={16} />
           Download TXT
-        </button>
+        </ExportActionButton>
         {exportFormats.map(([format, label]) => (
-          <button
+          <ExportActionButton
             key={format}
-            type="button"
-            onClick={() => onDownloadImage(format)}
             disabled={!hasMosaic || exportingFormats?.[format]}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "var(--color-primary-600)" }}
+            onClick={() => onDownloadImage(format)}
           >
             {exportingFormats?.[format] ? (
               <Loader2 size={16} className="animate-spin" />
@@ -57,21 +47,16 @@ export default function EmojiExportCard({
               <Download size={16} />
             )}
             {label}
-          </button>
+          </ExportActionButton>
         ))}
-        <button
-          type="button"
-          onClick={onDownloadJson}
+        <ExportActionButton
           disabled={!hasMosaic}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={onDownloadJson}
+          tone="secondary"
         >
           <Download size={16} />
           JSON tile map
-        </button>
+        </ExportActionButton>
       </div>
     </CreatorExportCardShell>
   );

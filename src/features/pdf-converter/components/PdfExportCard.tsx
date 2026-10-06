@@ -1,5 +1,6 @@
 import { Download, Loader2 } from "lucide-react";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import type { PdfExportCardProps } from "../hooks/usePdfConverter.js";
 
 export default function PdfExportCard({
@@ -14,17 +15,10 @@ export default function PdfExportCard({
       metadata={exportMetadata}
       description="Download the current image stack as a single PDF using the active page and layout settings."
     >
-      <button
-        type="button"
-        onClick={onExport}
+      <ExportActionButton
         disabled={disabled}
-        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-        style={{
-          backgroundColor: disabled
-            ? "var(--bg-tertiary)"
-            : "var(--color-primary-600)",
-          color: disabled ? "var(--text-tertiary)" : "#ffffff",
-        }}
+        onClick={onExport}
+        fullWidth
       >
         {isProcessing ? (
           <Loader2 size={16} className="animate-spin" />
@@ -32,7 +26,7 @@ export default function PdfExportCard({
           <Download size={16} />
         )}
         {isProcessing ? "Generating PDF..." : "Download PDF"}
-      </button>
+      </ExportActionButton>
 
       {!hasImages ? (
         <p className="text-xs m-0" style={{ color: "var(--text-tertiary)" }}>

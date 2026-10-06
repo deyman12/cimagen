@@ -1,6 +1,7 @@
 import { Download, Loader2, Upload, X } from "lucide-react";
 import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackgroundRemover.js";
 
@@ -159,13 +160,10 @@ export default function BackgroundRemoverOutputPanel({
         </label>
         <div className="flex flex-wrap gap-3">
           {exportFormats.map(([format, label]) => (
-            <button
+            <ExportActionButton
               key={format}
-              type="button"
-              onClick={() => onExport(format)}
               disabled={!hasImage || isExporting}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: "var(--color-primary-600)" }}
+              onClick={() => onExport(format)}
             >
               {isExporting ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -173,7 +171,7 @@ export default function BackgroundRemoverOutputPanel({
                 <Download size={16} />
               )}
               {label}
-            </button>
+            </ExportActionButton>
           ))}
         </div>
       </div>

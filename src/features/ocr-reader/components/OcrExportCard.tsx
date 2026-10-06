@@ -1,34 +1,7 @@
 import { CheckCircle, Copy, FileJson, FileText } from "lucide-react";
-import type { ReactNode } from "react";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import type { OcrExportCardProps } from "../hooks/useOcrReader.js";
-
-function ExportButton({
-  children,
-  disabled,
-  onClick,
-}: {
-  children: ReactNode;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-      style={{
-        backgroundColor: disabled
-          ? "var(--bg-tertiary)"
-          : "var(--color-primary-600)",
-        color: disabled ? "var(--text-tertiary)" : "#ffffff",
-      }}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function OcrExportCard({
   copiedKey,
@@ -47,33 +20,33 @@ export default function OcrExportCard({
       description="Copy the recognized text or export the current editable result as TXT or JSON."
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <ExportButton disabled={disabled} onClick={onCopyText}>
+        <ExportActionButton disabled={disabled} onClick={onCopyText}>
           {copiedKey === "text" ? (
             <CheckCircle size={16} />
           ) : (
             <Copy size={16} />
           )}
           {copiedKey === "text" ? "Copied Text" : "Copy Text"}
-        </ExportButton>
+        </ExportActionButton>
 
-        <ExportButton disabled={disabled} onClick={onDownloadText}>
+        <ExportActionButton disabled={disabled} onClick={onDownloadText}>
           <FileText size={16} />
           Download TXT
-        </ExportButton>
+        </ExportActionButton>
 
-        <ExportButton disabled={disabled} onClick={onCopyJson}>
+        <ExportActionButton disabled={disabled} onClick={onCopyJson}>
           {copiedKey === "json" ? (
             <CheckCircle size={16} />
           ) : (
             <Copy size={16} />
           )}
           {copiedKey === "json" ? "Copied JSON" : "Copy JSON"}
-        </ExportButton>
+        </ExportActionButton>
 
-        <ExportButton disabled={disabled} onClick={onDownloadJson}>
+        <ExportActionButton disabled={disabled} onClick={onDownloadJson}>
           <FileJson size={16} />
           Download JSON
-        </ExportButton>
+        </ExportActionButton>
       </div>
 
       {!hasImage ? (

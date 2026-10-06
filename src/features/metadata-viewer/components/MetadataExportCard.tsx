@@ -5,38 +5,11 @@ import {
   FileText,
   FileX,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import type { MetadataViewerViewModel } from "../hooks/useMetadataViewer.js";
 
 type MetadataExportCardProps = MetadataViewerViewModel["exportCard"];
-
-function ActionButton({
-  children,
-  disabled,
-  onClick,
-}: {
-  children?: ReactNode;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-      style={{
-        backgroundColor: disabled
-          ? "var(--bg-tertiary)"
-          : "var(--color-primary-600)",
-        color: disabled ? "var(--text-tertiary)" : "#ffffff",
-      }}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function MetadataExportCard({
   copiedKey,
@@ -55,39 +28,39 @@ export default function MetadataExportCard({
       metadata={exportMetadata}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <ActionButton disabled={!hasMetadata} onClick={onCopyJson}>
+        <ExportActionButton disabled={!hasMetadata} onClick={onCopyJson}>
           {copiedKey === "export-json" ? (
             <CheckCircle size={16} />
           ) : (
             <Copy size={16} />
           )}
           {copiedKey === "export-json" ? "Copied JSON" : "Copy JSON"}
-        </ActionButton>
+        </ExportActionButton>
 
-        <ActionButton disabled={!hasMetadata} onClick={onDownloadJson}>
+        <ExportActionButton disabled={!hasMetadata} onClick={onDownloadJson}>
           <FileJson size={16} />
           Download JSON
-        </ActionButton>
+        </ExportActionButton>
 
-        <ActionButton disabled={!hasMetadata} onClick={onCopyText}>
+        <ExportActionButton disabled={!hasMetadata} onClick={onCopyText}>
           {copiedKey === "export-text" ? (
             <CheckCircle size={16} />
           ) : (
             <Copy size={16} />
           )}
           {copiedKey === "export-text" ? "Copied Text" : "Copy Parsed Text"}
-        </ActionButton>
+        </ExportActionButton>
 
-        <ActionButton disabled={!hasMetadata} onClick={onDownloadText}>
+        <ExportActionButton disabled={!hasMetadata} onClick={onDownloadText}>
           <FileText size={16} />
           Download TXT
-        </ActionButton>
+        </ExportActionButton>
 
         <div className="sm:col-span-2">
-          <ActionButton disabled={!hasImage} onClick={onDownloadClean}>
+          <ExportActionButton disabled={!hasImage} onClick={onDownloadClean}>
             <FileX size={16} />
             Download Without Metadata
-          </ActionButton>
+          </ExportActionButton>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import { Check, Copy, Download, Loader2 } from "lucide-react";
 import type { AsciiExportCardProps } from "../hooks/useImageToAscii.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function AsciiExportCard({
   asciiMeta,
@@ -26,39 +27,28 @@ export default function AsciiExportCard({
       metadata={statRows}
     >
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={onCopyText}
+        <ExportActionButton
           disabled={!hasResult}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={onCopyText}
+          tone="secondary"
         >
           {copyState ? <Check size={16} /> : <Copy size={16} />}
           {copyState ? "Copied" : "Copy Text"}
-        </button>
-        <button
-          type="button"
-          onClick={onDownloadText}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!hasResult}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={onDownloadText}
         >
           <Download size={16} />
           Download TXT
-        </button>
+        </ExportActionButton>
         {exportFormats
           .filter(([format]) => format !== "txt")
           .map(([format, label]) => (
-            <button
+            <ExportActionButton
               key={format}
-              type="button"
-              onClick={() => onDownloadImage(format)}
               disabled={!hasResult || exportingFormats?.[format]}
-              className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: "var(--color-primary-600)" }}
+              onClick={() => onDownloadImage(format)}
             >
               {exportingFormats?.[format] ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -66,7 +56,7 @@ export default function AsciiExportCard({
                 <Download size={16} />
               )}
               {label}
-            </button>
+            </ExportActionButton>
           ))}
       </div>
     </CreatorExportCardShell>

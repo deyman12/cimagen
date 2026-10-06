@@ -1,5 +1,6 @@
 import { CheckCircle2, Copy, Download, Loader2 } from "lucide-react";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import type { BlueArchiveLogoExportCardProps } from "../hooks/useBlueArchiveLogo.js";
 
@@ -26,15 +27,9 @@ export default function BlueArchiveLogoExportCard({
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={onDownload}
+        <ExportActionButton
           disabled={Boolean(exportingKey)}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--color-primary-600)",
-            color: "#ffffff",
-          }}
+          onClick={onDownload}
         >
           {exportingKey === exportFormat ? (
             <Loader2 size={16} className="animate-spin" />
@@ -42,18 +37,12 @@ export default function BlueArchiveLogoExportCard({
             <Download size={16} />
           )}
           {`Download ${exportFormat.toUpperCase()}`}
-        </button>
+        </ExportActionButton>
 
-        <button
-          type="button"
-          onClick={onCopy}
+        <ExportActionButton
           disabled={Boolean(exportingKey)}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border"
-          style={{
-            borderColor: "var(--border-color)",
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={onCopy}
+          tone="secondary"
         >
           {exportingKey === "copy" ? (
             <Loader2 size={16} className="animate-spin" />
@@ -63,7 +52,7 @@ export default function BlueArchiveLogoExportCard({
             <Copy size={16} />
           )}
           {copyState === "copied" ? "Copied PNG" : "Copy PNG"}
-        </button>
+        </ExportActionButton>
       </div>
     </CreatorExportCardShell>
   );

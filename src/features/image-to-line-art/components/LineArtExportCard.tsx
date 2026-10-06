@@ -1,6 +1,7 @@
 import { Download, Loader2 } from "lucide-react";
 import type { LineArtExportCardProps } from "../hooks/useImageToLineArt.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function LineArtExportCard({
   exportFormats,
@@ -16,13 +17,10 @@ export default function LineArtExportCard({
     >
       <div className="flex flex-wrap gap-3">
         {exportFormats.map(([format, label]) => (
-          <button
+          <ExportActionButton
             key={format}
-            type="button"
             onClick={() => onExport(format)}
             disabled={!hasImage || exportingFormats?.[format]}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "var(--color-primary-600)" }}
           >
             {exportingFormats?.[format] ? (
               <Loader2 size={16} className="animate-spin" />
@@ -30,7 +28,7 @@ export default function LineArtExportCard({
               <Download size={16} />
             )}
             {label}
-          </button>
+          </ExportActionButton>
         ))}
       </div>
     </CreatorExportCardShell>

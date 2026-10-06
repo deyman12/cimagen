@@ -201,6 +201,29 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The export button stopped being hand-written twenty-five times.** PG-09 folded the export card's *chrome*
+  and deliberately left the button, "because a button inside the payload would have needed its own census of
+  enabled/disabled colour states per route." `reports/102` ran that census and found the roadmap's three-shapes-
+  across-24-cards undercounted by one surface (`background-remover`'s output panel carries the tone too) plus three
+  accidental mechanisms: five cards authored a 2px `px-4 py-2.5` drift nobody specified; label colour was driven two
+  ways (the `text-white` class, and — in `bluearchive-logo` — the identical white as an inline `style`); disabled was
+  driven two ways (`ocr`/`metadata`/`pdf` hand-recomputed the grey-fill/tertiary-label **pair**, everyone else just
+  faded with `disabled:opacity-50`). Eight tertiary copy actions sat beside the accent downloads in five cards, two
+  carrying a stray `border`, and two cards had grown private one-file owners. One shared `ExportActionButton` now
+  holds the family, and every one of its three props is a measured count — `tone` (two values, 8 secondary sites),
+  `size` (two values, the 3 converter CTAs), `fullWidth` (4 sites) — with the **disabled pair as the owner's own
+  behaviour**, the roadmap's literal remedy, not a prop added to preserve the accident. The drift is folded, not
+  promoted: `py-2.5` → `md`, `text-white` → owner `color`, the two borders → `border-none`. Two deltas reach pixels
+  and are named rather than smoothed — the five drifted cards render 2px shorter, and every disabled primary is now a
+  solid grey control instead of a half-faded accent (the `h-11 → h-10` colour-phase precedent); labels, accessible
+  names, enabled/disabled *conditions* and card chrome are unchanged everywhere. The guard pins all 25 surfaces to
+  their measured open/secondary/lg/fullWidth counts (46/8/3/4), refuses any raw `<button>` wearing the export tone
+  (with verbatim pre-fold snippets and a planted survivor proving it fires), and pins the owner contract; a browser
+  arm drives the real surfaces — `/advanced-cropper`'s disabled button is grey at **opacity 1** and flips to
+  accent/white on a genuine upload, `/app-icon-generator`'s CTA fills its card, `/color-palette-extractor` shows
+  both tones with different computed fills in one view. Gates: tsc×2 clean, lint 0e/**81w**, unit **532/51** (+7),
+  shared-export-button **3/3**, full suite **420/420**.
+
 - **The hex box beside a colour swatch stopped taking whatever you typed.** `reports/96`
   counted three hand-written `#rrggbb` inputs and none owned the value it stored: the two in
   `app-icon-generator` (`backgroundColor`, `badgeColor`) wrote the raw keystroke into state with **no

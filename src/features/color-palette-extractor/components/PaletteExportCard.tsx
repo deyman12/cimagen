@@ -1,6 +1,7 @@
 import { Check, Copy, Download } from "lucide-react";
 import type { PaletteExportCardProps } from "../hooks/useColorPaletteExtractor.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function PaletteExportCard({
   copyState,
@@ -19,52 +20,36 @@ export default function PaletteExportCard({
       metadata={metadata}
     >
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={onCopyHex}
+        <ExportActionButton
           disabled={!hasPalette}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={onCopyHex}
+          tone="secondary"
         >
           {copyState === "hex" ? <Check size={16} /> : <Copy size={16} />}
           Copy HEX list
-        </button>
-        <button
-          type="button"
-          onClick={onCopyCss}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!hasPalette || !cssVariables}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={onCopyCss}
+          tone="secondary"
         >
           {copyState === "css" ? <Check size={16} /> : <Copy size={16} />}
           Copy CSS vars
-        </button>
-        <button
-          type="button"
-          onClick={onDownloadTxt}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!hasPalette}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={onDownloadTxt}
         >
           <Download size={16} />
           Download TXT
-        </button>
-        <button
-          type="button"
-          onClick={onDownloadJson}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!hasPalette || !jsonExport}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={onDownloadJson}
         >
           <Download size={16} />
           Download JSON
-        </button>
+        </ExportActionButton>
       </div>
     </CreatorExportCardShell>
   );

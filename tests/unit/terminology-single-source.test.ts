@@ -66,7 +66,7 @@ function visibleNodes(file: string): Visible[] {
         : ts.isJsxSelfClosingElement(n)
           ? n.tagName.getText(sf)
           : null;
-      if (tag && /^button$/i.test(tag.trim())) return true;
+      if (tag && /^(button|ExportActionButton)$/i.test(tag.trim())) return true;
       n = n.parent;
     }
     return false;

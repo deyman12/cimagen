@@ -1,6 +1,7 @@
 import { Download, Loader2 } from "lucide-react";
 import type { ExportCardProps } from "../hooks/useAdvancedCropper.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function ExportCard({
   exportFormats,
@@ -12,13 +13,10 @@ export default function ExportCard({
     <CreatorExportCardShell>
       <div className="flex flex-wrap gap-3">
         {exportFormats.map(([format, label]) => (
-          <button
+          <ExportActionButton
             key={format}
-            type="button"
-            onClick={() => onExport(format)}
             disabled={!hasImage || isExporting}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "var(--color-primary-600)" }}
+            onClick={() => onExport(format)}
           >
             {isExporting ? (
               <Loader2 size={16} className="animate-spin" />
@@ -26,7 +24,7 @@ export default function ExportCard({
               <Download size={16} />
             )}
             {label}
-          </button>
+          </ExportActionButton>
         ))}
       </div>
     </CreatorExportCardShell>

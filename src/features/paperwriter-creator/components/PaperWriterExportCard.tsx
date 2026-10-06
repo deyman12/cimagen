@@ -1,5 +1,6 @@
 import { Download, Loader2 } from "lucide-react";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import type { PaperWriterExportCardProps } from "../hooks/usePaperWriterCreator.js";
 
 export default function PaperWriterExportCard({
@@ -15,12 +16,9 @@ export default function PaperWriterExportCard({
       metadata={exportMetadata}
     >
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
+        <ExportActionButton
           onClick={onDownloadCurrent}
           disabled={disabled || exportingState.current}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
         >
           {exportingState.current ? (
             <Loader2 size={16} className="animate-spin" />
@@ -28,13 +26,10 @@ export default function PaperWriterExportCard({
             <Download size={16} />
           )}
           Current Page
-        </button>
-        <button
-          type="button"
+        </ExportActionButton>
+        <ExportActionButton
           onClick={onDownloadAll}
           disabled={disabled || exportingState.all}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
         >
           {exportingState.all ? (
             <Loader2 size={16} className="animate-spin" />
@@ -42,7 +37,7 @@ export default function PaperWriterExportCard({
             <Download size={16} />
           )}
           Download All
-        </button>
+        </ExportActionButton>
       </div>
     </CreatorExportCardShell>
   );

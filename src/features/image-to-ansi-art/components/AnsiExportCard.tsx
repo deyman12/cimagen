@@ -1,6 +1,7 @@
 import { Check, Copy, Download } from "lucide-react";
 import type { AnsiExportCardProps } from "../hooks/useImageToAnsiArt.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function AnsiExportCard({
   ansiResult,
@@ -16,62 +17,47 @@ export default function AnsiExportCard({
       metadata={exportMetadata}
     >
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => onCopyText("raw")}
+        <ExportActionButton
           disabled={!ansiResult}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          onClick={() => onCopyText("raw")}
+          tone="secondary"
         >
           {copyState === "raw" ? <Check size={16} /> : <Copy size={16} />}
           Copy ANSI
-        </button>
-        <button
-          type="button"
+        </ExportActionButton>
+        <ExportActionButton
+          disabled={!ansiResult}
           onClick={() => onCopyText("formatted")}
-          disabled={!ansiResult}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          tone="secondary"
         >
-          {copyState === "formatted" ? <Check size={16} /> : <Copy size={16} />}
+          {copyState === "formatted" ? (
+            <Check size={16} />
+          ) : (
+            <Copy size={16} />
+          )}
           Copy formatted
-        </button>
-        <button
-          type="button"
-          onClick={() => onDownloadText("txt")}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!ansiResult}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={() => onDownloadText("txt")}
         >
           <Download size={16} />
           Download TXT
-        </button>
-        <button
-          type="button"
-          onClick={() => onDownloadText("ansi")}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!ansiResult}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={() => onDownloadText("ansi")}
         >
           <Download size={16} />
           Download ANSI
-        </button>
-        <button
-          type="button"
-          onClick={onDownloadPreviewImage}
+        </ExportActionButton>
+        <ExportActionButton
           disabled={!ansiResult}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
+          onClick={onDownloadPreviewImage}
         >
           <Download size={16} />
           Download PNG Preview
-        </button>
+        </ExportActionButton>
       </div>
     </CreatorExportCardShell>
   );

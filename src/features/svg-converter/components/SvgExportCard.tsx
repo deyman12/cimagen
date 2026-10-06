@@ -1,5 +1,6 @@
 import { Download, Loader2 } from "lucide-react";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import type { SvgExportCardProps } from "../hooks/useSvgConverter.js";
 
 export default function SvgExportCard({
@@ -13,12 +14,11 @@ export default function SvgExportCard({
       description="Export stays enabled once a valid SVG preview exists."
       metadata={exportMetadata}
     >
-      <button
-        type="button"
-        onClick={onExport}
+      <ExportActionButton
         disabled={disabled || isProcessing}
-        className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-        style={{ backgroundColor: "var(--color-primary-600)" }}
+        onClick={onExport}
+        size="lg"
+        fullWidth
       >
         {isProcessing ? (
           <>
@@ -31,7 +31,7 @@ export default function SvgExportCard({
             Download SVG
           </>
         )}
-      </button>
+      </ExportActionButton>
     </CreatorExportCardShell>
   );
 }

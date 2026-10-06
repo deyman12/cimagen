@@ -1,6 +1,7 @@
 import { Download, Loader2 } from "lucide-react";
 import type { LowResExportCardProps } from "../hooks/useLowResGenerator.js";
 import CreatorExportCardShell from "../../../shared/ui/CreatorExportCardShell.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export default function LowResExportCard({
   disabled,
@@ -31,13 +32,10 @@ export default function LowResExportCard({
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {exportFormats.map(([format, label]) => (
-          <button
+          <ExportActionButton
             key={format}
-            type="button"
-            onClick={() => onExport(format)}
             disabled={disabled || exportingFormats?.[format]}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "var(--color-primary-600)" }}
+            onClick={() => onExport(format)}
           >
             {exportingFormats?.[format] ? (
               <Loader2 size={16} className="animate-spin" />
@@ -45,7 +43,7 @@ export default function LowResExportCard({
               <Download size={16} />
             )}
             {isProcessing ? "Processing..." : label}
-          </button>
+          </ExportActionButton>
         ))}
       </div>
 
