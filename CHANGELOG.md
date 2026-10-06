@@ -201,6 +201,15 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The thumbnail page now sells the tool it actually is.** The completed-render pass (**8** creators, **17**
+  controls, every one honoured) found exactly one real defect and it was not a renderer: `thumbnail-creator`'s
+  SEO copy promised "YouTube … custom … thumbnails … effects … high quality" while the measured tool is a
+  single centred title over a solid background colour at 800×400 PNG — no photo intake, no filters. Per owner
+  decision this is a copy fix only, renderer untouched. `title`/`description`/`keywords` rewritten to the honest
+  shape, the on-page sentence left as the one author of its own wording, and the `seo-single-source` guard kept
+  green because each new string lives in exactly one file (`config/seo-pages.json`). Gates: tsc×2 clean, lint
+  0e/81w, unit **513/49**, SEO browser smoke **3/3**, build exit 0.
+
 - **Every export card in the product is one file's box now — and the fold needed no new prop.** The
   rendered census (**24** routes driven, one card per feature) found **24** export cards, of which **8**
   hand-rolled the same card the `shared/ui/CreatorExportCardShell.tsx` owner already ships: **23** headed
