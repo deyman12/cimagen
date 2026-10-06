@@ -201,6 +201,19 @@ release boundary, because no release has been cut.
   15→16, error sites 31→32, reset panels 14→15, paste features 23→24, `Edit` 7→8 …); no discovery edge, because
   `adjust`/`brightness`/`hue` are not tags another tool carries, so it joins the 22 honestly unlinked. Its thumbnail is
   a screenshot of its own built page (`reports/106`).
+- **Watermark layer visibility (`/watermark-tool`)** — the renderer has honoured `WatermarkLayer.hidden` since the
+  migration: a hidden layer returns no bound, so it paints no ink and gains no drag handles. **Nothing in the app could
+  ever set that flag.** This ships the surface, not the behaviour — the layer list's existing icon-button shape (the row
+  already carried Lock and Remove) gained an Eye/EyeOff toggle, and **0 lines of compositing logic were written**, which
+  is the honest classification: a capability exposure, not a new rendering path. The label dims to 0.45 while hidden, so
+  the state is readable without exporting anything. Proof is read from the **downloaded artifact rather than the
+  preview**, because the preview deliberately draws the *selected* layer as its own overlay and would therefore have
+  measured an authoring affordance: hidden → **0** red ink *and* indistinguishable from the no-watermark baseline (a
+  second assertion that rules out "no red pixels" being satisfied by a blank canvas), shown → the ink count restored
+  exactly. The toggle sits **before** Lock so the row's last button stays Remove. Found by driving it, not by reading
+  it: a spec that selected the lock as the row's *first* button broke the moment the row had three, clicking Hide where
+  it meant Lock so the locked `fieldset` never disabled — one of three positional row selectors in the suite, the two
+  `:last-child` ones surviving. That locator now names the control instead of occupying a slot (`reports/107`).
 
 ### Changed
 - The Image Compressor's dimension-stepping passes now go through the shared whole-image
@@ -973,6 +986,12 @@ release boundary, because no release has been cut.
 
 - Metadata Viewer's second TXT exporter, which no call site could reach
   (`f49b9e6`).
+- PDF Converter's `compressImage()`, a `canvas → blob → Image → canvas` round-trip that reproduced the JPEG encode
+  already performed inline at `pdfConverter.ts:151` — **0 references across `src`, `tests` and `scripts`**. The audit row
+  beside it claimed an "unreachable quality control", and re-measuring found **no such control exists**: `quality` is an
+  option defaulted to `0.92` and `PdfSettingsCard` offers only page size, orientation, layout, margin and background.
+  Fixing that claim as written would have meant inventing a size/quality knob the product never promised, so the knob was
+  not added and only the dead encoder went (`reports/107`).
 
 ### Migration Notes
 

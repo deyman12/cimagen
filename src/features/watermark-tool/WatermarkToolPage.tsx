@@ -288,6 +288,9 @@ export default function WatermarkTool() {
                       layers={layers}
                       selectedLayerId={selectedLayerId}
                       onSelect={setSelectedLayerId}
+                      onToggleHidden={(layer) =>
+                        updateLayer(layer.id, { hidden: !layer.hidden })
+                      }
                       onToggleLock={(layer) =>
                         updateLayer(layer.id, { lock: !layer.lock })
                       }

@@ -972,11 +972,14 @@ test.describe("watermark tool", () => {
     );
     await posX.fill("0.5");
 
-    // Phase 2 — the inherited disabled state. The lock is the first icon button
-    // in the layer row (delete is the last, which is what `deleteAllLayers` uses).
-    const lock = layerRow(page, "CONFIDENTIAL")
-      .locator("div > button")
-      .first();
+    // Phase 2 — the inherited disabled state. The lock is taken by its own
+    // accessible name, not by position: the row carries three icon buttons
+    // (Show/Hide, Lock, Remove), so "first" no longer means the lock. The regex
+    // covers both lock states, so the unlock leg below re-resolves the same
+    // locator against the renamed control.
+    const lock = layerRow(page, "CONFIDENTIAL").getByRole("button", {
+      name: /^(Lock|Unlock) layer$/,
+    });
     await lock.click();
     await expect(
       posX,
@@ -1237,6 +1240,9 @@ test.describe("watermark tool", () => {
     await expect(row).toHaveCount(1);
     // Both were icon-only with no accessible name before IN-07 measured them.
     await expect(
+      row.getByRole("button", { name: "Hide layer", exact: true }),
+    ).toHaveCount(1);
+    await expect(
       row.getByRole("button", { name: "Lock layer", exact: true }),
     ).toHaveCount(1);
     await expect(
@@ -1247,6 +1253,55 @@ test.describe("watermark tool", () => {
     await expect(
       row.getByRole("button", { name: "Unlock layer", exact: true }),
     ).toHaveCount(1);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("hiding a layer takes its ink out of the artifact and showing it puts it back", async ({
+    page,
+  }) => {
+    // PG-14: `WatermarkLayer.hidden` was honoured by `watermarkRenderer.ts:30,75`
+    // with no surface that could ever set it. The proof is the artifact, not the
+    // preview: the preview draws the *selected* layer as a separate overlay
+    // (file header), so the only honest ink signal is what `Download` writes.
+    const errors = trackErrors(page);
+    await gotoWatermark(page);
+    await uploadBase(page, FIXTURES.smallImage);
+    await waitForPreviewRendered(page);
+
+    await deleteAllLayers(page);
+    const baseline = await downloadExportPng(page);
+    expect(await countRedInk(page, baseline)).toBe(0);
+
+    await templateButton(page, "Clean").click();
+    const row = layerRow(page, "Clean");
+    await expect(row).toBeVisible();
+    await waitForPreviewRendered(page);
+    const marked = await downloadExportPng(page);
+    const ink = await countRedInk(page, marked);
+    expect(ink, "the stamp marks before anything is toggled").toBeGreaterThan(30);
+
+    await row.getByRole("button", { name: "Hide layer", exact: true }).click();
+    await expect(
+      row.getByRole("button", { name: "Show layer", exact: true }),
+    ).toHaveCount(1);
+    await waitForPreviewRendered(page);
+    const hiddenArtifact = await downloadExportPng(page);
+    expect(
+      await countRedInk(page, hiddenArtifact),
+      "a hidden layer leaves no red behind in the file the user keeps",
+    ).toBe(0);
+    expect(
+      await diffPixels(page, baseline, hiddenArtifact),
+      "hiding returns the artifact to the zero-layer baseline",
+    ).toBeLessThan(MIN_DIFF_PIXELS);
+
+    // The control is a hide, not a delete: the layer is still selected, still
+    // editable, and its ink comes back without re-authoring anything.
+    await row.getByRole("button", { name: "Show layer", exact: true }).click();
+    await waitForPreviewRendered(page);
+    const shownArtifact = await downloadExportPng(page);
+    expect(await countRedInk(page, shownArtifact)).toBe(ink);
 
     expect(realErrors(errors)).toEqual([]);
   });

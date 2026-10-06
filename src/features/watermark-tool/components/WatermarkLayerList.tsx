@@ -1,19 +1,21 @@
-import { Layers3, Lock, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Layers3, Lock, Trash2 } from "lucide-react";
 import type { WatermarkLayer } from "../lib/index.js";
 
 export type WatermarkLayerListProps = {
   layers: WatermarkLayer[];
   selectedLayerId: string | null;
   onSelect: (layerId: string) => void;
+  onToggleHidden: (layer: WatermarkLayer) => void;
   onToggleLock: (layer: WatermarkLayer) => void;
   onDelete: (layerId: string) => void;
 };
 
-/** Selectable layer list with per-row lock/delete controls. */
+/** Selectable layer list with per-row visibility, lock and delete controls. */
 export default function WatermarkLayerList({
   layers,
   selectedLayerId,
   onSelect,
+  onToggleHidden,
   onToggleLock,
   onDelete,
 }: WatermarkLayerListProps) {
@@ -52,11 +54,29 @@ export default function WatermarkLayerList({
               color: "var(--text-secondary)",
             }}
           >
-            <span className="min-w-0 truncate text-sm flex items-center gap-2">
+            <span
+              className="min-w-0 truncate text-sm flex items-center gap-2"
+              style={{ opacity: layer.hidden ? 0.45 : 1 }}
+            >
               <Layers3 size={14} />
               {layerLabel}
             </span>
             <div className="flex items-center gap-2">
+              <button
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleHidden(layer);
+                }}
+                className="flex min-h-6 min-w-6 items-center justify-center border-none bg-transparent cursor-pointer"
+                aria-label={layer.hidden ? "Show layer" : "Hide layer"}
+                style={{
+                  color: layer.hidden
+                    ? "var(--text-tertiary)"
+                    : "var(--color-primary-600)",
+                }}
+              >
+                {layer.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
               <button
                 onClick={(event) => {
                   event.stopPropagation();
