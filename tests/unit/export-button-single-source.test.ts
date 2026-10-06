@@ -83,6 +83,7 @@ const SITES: Site[] = [
   { file: card("html-to-image", "HtmlExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("ico-converter", "IcoExportCard.tsx"), open: 1, secondary: 0, lg: 1, fullWidth: 1 },
   { file: card("image-compressor", "CompressorExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
+  { file: card("image-resizer", "ResizerExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("image-to-ansi-art", "AnsiExportCard.tsx"), open: 5, secondary: 2, lg: 0, fullWidth: 0 },
   { file: card("image-to-ascii", "AsciiExportCard.tsx"), open: 3, secondary: 1, lg: 0, fullWidth: 0 },
   { file: card("image-to-emoji-mosaic", "EmojiExportCard.tsx"), open: 4, secondary: 2, lg: 0, fullWidth: 0 },
@@ -250,12 +251,12 @@ describe("PG-29: the export button has one owner", () => {
     const adopters = files.filter((f) =>
       read(relative(ROOT, f).split(sep).join("/")).includes("ExportActionButton.tsx"),
     );
-    expect(adopters.length, "surfaces importing the owner").toBe(26);
+    expect(adopters.length, "surfaces importing the owner").toBe(27);
     const totalOpen = SITES.reduce((n, s) => n + s.open, 0);
     const totalSecondary = SITES.reduce((n, s) => n + s.secondary, 0);
     const totalLg = SITES.reduce((n, s) => n + s.lg, 0);
     const totalFullWidth = SITES.reduce((n, s) => n + s.fullWidth, 0);
-    expect(totalOpen).toBe(47);
+    expect(totalOpen).toBe(48);
     expect(totalSecondary, "tertiary copy actions").toBe(8);
     expect(totalLg, "the three converter big CTAs").toBe(3);
     expect(totalFullWidth, "full-width CTAs (3 lg + pdf)").toBe(4);

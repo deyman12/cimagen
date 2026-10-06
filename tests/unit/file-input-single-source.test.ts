@@ -280,10 +280,13 @@ describe("file-input fold: what may still read a File by hand", () => {
     // family: `pdf-converter` is a recorded non-clone (`reports/70 §4b`/`§5`) and
     // `WatermarkToolPage` owns the **multi-file** pickers the single-file hook
     // cannot serve (they need `multiple`, and the queue replaces or appends by
-    // intent — `reports/72`). background-remover's entry was item 2b's clone and
-    // is gone. If any remaining entry drops off, this list is stale rather than
-    // the behaviour.
+    // intent — `reports/72`). `useImageResizer` joined that second group in EX-02:
+    // its picker appends to a batch queue the same way the watermark queue does,
+    // so the shared hook still has no shape for it. background-remover's entry
+    // was item 2b's clone and is gone. If any remaining entry drops off, this
+    // list is stale rather than the behaviour.
     expect(containing('event.target.value = ""').sort()).toEqual([
+      "src/features/image-resizer/hooks/useImageResizer.ts",
       "src/features/pdf-converter/hooks/usePdfConverter.ts",
       WM_PAGE,
       HOOK,

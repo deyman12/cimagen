@@ -207,6 +207,14 @@
       "image": "/cimagen/images/sample_image_compressor.webp"
     },
     {
+      "path": "image-resizer",
+      "pageKey": "image-resizer",
+      "title": "Image Resizer - Batch Pixel and Percentage Resize | CimaGen",
+      "description": "Resize many images at once in the browser to exact pixels or a shared percentage, keep each file's own aspect ratio, and download one ZIP.",
+      "keywords": "image resizer, batch resize, resize to pixels, resize by percentage, keep aspect ratio, browser image resizer",
+      "image": "/cimagen/images/sample_image_resizer.webp"
+    },
+    {
       "path": "html-to-image",
       "pageKey": "html-to-image",
       "title": "HTML to Image - Browser Screenshot Tool | CimaGen",

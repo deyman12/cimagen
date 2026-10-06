@@ -156,8 +156,37 @@ release boundary, because no release has been cut.
   rather than folded onto it afterwards: no bespoke shell, no hand-authored button, and it opts in to **no**
   discovery edge because nothing on the site was worth naming next to it. Its thumbnail is a screenshot of its own
   built page, not drawn artwork — EX-08's design deliverable is still the owner's (`reports/103`).
+- **Image Resizer (`/image-resizer`)** — the 31st tool and wave 1's second row (EX-02): one settings object
+  over N files into **one ZIP**, sequentially, with a canvas per file so the peak is one output image rather
+  than the queue. Exact pixels or a percentage, presets, and an aspect lock that derives each file's height
+  from *its own* ratio, because a mixed batch stretched to one pair of numbers is the failure the row exists
+  to avoid; unlocked mode writes the numbers as given and then says `This shape will be stretched.` on the row
+  it applies to. The queue is a list, not a preview — a batch's job per file is to report what its numbers
+  became (`840 x 566 → 16384 x 11040`), and before/after thumbnails would cost a decode and a canvas per row
+  on top of the work itself. It is also the first refusal the app makes **before** touching a pixel: the
+  canvas wall on this Chromium was measured rather than assumed — 65535 px per side works and 65536 does not,
+  2^28 pixels of area works and one row more does not, and past either edge nothing throws: the canvas reports
+  the size it was given, `getContext` succeeds, `fillRect` is a no-op and `getImageData` returns transparent
+  black, so an over-large resize would deliver a **valid empty PNG**. `MAX_DIMENSION = 16384` (exactly
+  `sqrt(2^28)`) therefore refuses early and, honestly, refuses some shapes this browser could rasterize.
+  Thirteen ledgers re-pinned by measurement (catalogue 30→31, registry locs 31→32, export cards 25→26, shell
+  consumers 27→28, long-job surfaces 5→6, Edit 6→7 …), and four doors deliberately **not** entered: the
+  format matrix (no new claim), the reset-panel battery (it reads ranges and checkboxes, and this card has no
+  slider), the mobile whole-filename arm (a queue truncates by design; the name is recoverable through `title`)
+  and the live-region census (see the compressor's and this tool's shared gap in `reports/104`). It takes no
+  discovery edge — `resize` is a tag on exactly one tool, so it joins the 21 unlinked — no paste intake, and
+  its own byte formatter rather than a fold of the four visible spellings that already disagree. Its thumbnail
+  is a screenshot of its own built page with two real fixtures queued (`reports/104`).
 
 ### Changed
+- The Image Compressor's dimension-stepping passes now go through the shared whole-image
+  resample instead of a module-local one, which is a **measured behavioural change**, not a silent
+  refactor: the local version truncated the requested size (a float into `unsigned long`) and left
+  `imageSmoothingQuality` at the platform default, while the shared helper rounds and asks for `high`.
+  On `text-image.png` the downscale differs by up to 1 px per axis and by 2.1–9.4 % of pixels at the
+  search's own step factors, and every probe encode came out **smaller** (12,581 → 12,280 bytes at
+  scale 0.8, quality 0.72). The untouched-source short circuit at scale ≥ 1 is preserved, so the 1×
+  artifact stays byte-for-byte identical (`reports/104`).
 - Accessibility floor: a visible `:focus-visible` ring, a
   `prefers-reduced-motion` floor that neutralises animation and smooth
   scrolling, and one app-shell live region announcing export and processing state

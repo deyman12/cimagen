@@ -89,7 +89,7 @@ describe("the dropzone format-claim inventory", () => {
   // user, and it must not be able to leave the census by moving directory. `.tsx`
   // only — a call inside a `.ts` builder is source data, not copy.
 
-  it("is thirteen sentences, in exactly five shapes", () => {
+  it("is fourteen sentences, in exactly five shapes", () => {
     const buckets = { bare: 0, six: 0, seven: 0, compressor: 0, clickHint: 0 };
     for (const rel of featureTsx) {
       const text = read(rel);
@@ -101,28 +101,29 @@ describe("the dropzone format-claim inventory", () => {
       // import is not a promise. Count the rendered form.
       buckets.clickHint += count(text, "{DROPZONE_CLICK_HINT}");
     }
-    expect(buckets, "10 trio sentences, one six, one seven, one compressor seven").toEqual({
-      bare: 7,
+    expect(buckets, "11 trio sentences, one six, one seven, one compressor seven").toEqual({
+      bare: 8,
       six: 1,
       seven: 1,
       compressor: 1,
       clickHint: 3,
     });
-    expect(buckets.bare + buckets.six + buckets.seven + buckets.compressor + buckets.clickHint).toBe(13);
+    expect(buckets.bare + buckets.six + buckets.seven + buckets.compressor + buckets.clickHint).toBe(14);
     // And nothing renders a hint this census has no row for: every call site in a
     // component is one of the four argument shapes above.
     expect(
       featureTsx.reduce((sum, rel) => sum + countRe(read(rel), "uploadFormatsHint\\("), 0),
-      "10 hint calls, all of them classified"
+      "11 hint calls, all of them classified"
     ).toBe(buckets.bare + buckets.six + buckets.seven + buckets.compressor);
   });
 
   it("names formats in exactly one feature component", () => {
     // A format list written as string literals inside a component is a promise
-    // with no owner. The shared builder owns ten of the twelve sentences and the
-    // derived list owns one; `metadata-viewer` keeps a local list because its
-    // picker really is wider than the allow-list, and arm 4 of the next block
-    // pins that it is paired with a local `accept`.
+    // with no owner. Eleven of the fourteen sentences come from the shared
+    // builder — three of those eleven hand it a derived list instead of the trio
+    // — and the other three are the click hint; `metadata-viewer` keeps a local
+    // list because its picker really is wider than the allow-list, and arm 4 of
+    // the next block pins that it is paired with a local `accept`.
     const hitters: string[] = [];
     for (const file of featureTsx) {
       const rel = relative(ROOT, file).split(sep).join("/");

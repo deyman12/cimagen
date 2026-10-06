@@ -1,6 +1,6 @@
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import { IMAGE_FORMAT_MIME } from "../../../shared/lib/exportTypes.js";
-import { createCanvas } from "../../../shared/lib/canvasUtils.js";
+import { resampleToSize } from "../../../shared/lib/canvasUtils.js";
 
 /**
  * EX-01: the target-size search.
@@ -86,12 +86,10 @@ function scaledCanvas(
   source: HTMLCanvasElement,
   scale: number,
 ): HTMLCanvasElement {
+  // Pass 1 must be the untouched source: resampling at scale 1 would repaint
+  // every pixel through the smoothing filter before the first quality probe.
   if (scale >= 1) return source;
-  const target = createCanvas(source.width * scale, source.height * scale);
-  const ctx = target.getContext("2d");
-  if (!ctx) throw new Error("Unable to acquire 2D canvas context");
-  ctx.drawImage(source, 0, 0, target.width, target.height);
-  return target;
+  return resampleToSize(source, source.width * scale, source.height * scale);
 }
 
 function checkCancelled(shouldCancel: (() => boolean) | undefined): void {

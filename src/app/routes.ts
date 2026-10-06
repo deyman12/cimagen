@@ -100,6 +100,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/image-compressor/index.js"),
   },
   {
+    path: "/image-resizer",
+    loader: () => import("../features/image-resizer/index.js"),
+  },
+  {
     path: "/html-to-image",
     loader: () => import("../features/html-to-image/index.js"),
   },

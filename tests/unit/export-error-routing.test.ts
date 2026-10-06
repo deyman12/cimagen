@@ -249,7 +249,7 @@ function scanTryBeginSites(): TryBeginSite[] {
 describe("no tryBegin export handler may skip its catch (C3 census)", () => {
   const sites = scanTryBeginSites();
 
-  it("finds exactly the 27 measured sites, none without a catch", () => {
+  it("finds exactly the 28 measured sites, none without a catch", () => {
     const bad = sites.filter((site) => site.kind !== "OK" && site.kind !== "NO-TRY");
     expect(
       bad.map((site) => `${site.file}:${site.line} ${site.kind}`),
@@ -260,9 +260,11 @@ describe("no tryBegin export handler may skip its catch (C3 census)", () => {
     // hook exists to provide, and folding them onto `tryBegin` also bought them
     // the `Exporting...` sentence their exports had never spoken. EX-01's
     // compressor is the 27th member: its catch sits in the async body the
-    // search runs in, which is where its rejections actually land.
-    expect(sites.length, "the family changed — review the new member").toBe(27);
-    expect(sites.filter((site) => site.kind === "OK").length).toBe(26);
+    // search runs in, which is where its rejections actually land. EX-02's
+    // resizer batch is the 28th and takes the same shape for the same reason —
+    // a ZIP build that fails part-way has to report it, not spin the button.
+    expect(sites.length, "the family changed — review the new member").toBe(28);
+    expect(sites.filter((site) => site.kind === "OK").length).toBe(27);
   });
 
   it("keeps the single carve-out honest: lowres discharges it in the callback", () => {

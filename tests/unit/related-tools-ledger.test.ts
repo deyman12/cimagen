@@ -16,7 +16,7 @@
 // What this layer can prove: the table's exact contents, that it is symmetric and
 // resolvable against the real catalogue, that an unlinked id resolves to nothing,
 // and which page files hold a call site. What it cannot prove: that the card is
-// *visible* on an adopted page or *absent* on the other 20 — those are render
+// *visible* on an adopted page or *absent* on the other 21 — those are render
 // claims, so they live in tests/smoke/related-tools.spec.ts.
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -190,12 +190,12 @@ describe("related tools ledger (IN-10 / HD-05)", () => {
   });
 
   it("resolves the tools with no authored relation to nothing at all", () => {
-    // The other half of "opt-in": 20 of 30 tools have no edge, and the card must
+    // The other half of "opt-in": 21 of 31 tools have no edge, and the card must
     // not be handed a fabricated neighbour to fill the space.
     const unlinked = tools
       .map((tool) => tool.id)
       .filter((id) => !(id in toolRelationships));
-    expect(unlinked).toHaveLength(20);
+    expect(unlinked).toHaveLength(21);
     for (const id of ["ocr-reader", "watermark-tool", "pdf-converter"]) {
       expect(getRelatedTools(id), id).toEqual([]);
     }

@@ -35,13 +35,14 @@ import type { JobProgressProps } from "../../src/shared/ui/JobProgress.tsx";
 const ROOT = join(__dirname, "..", "..");
 const SHARED_PATH = join(ROOT, "src", "shared", "ui", "JobProgress.tsx");
 
-/** The five surfaces the census measured as long enough to need a contract. */
+/** The six surfaces the census measured as long enough to need a contract. */
 const ADOPTERS = [
   "src/features/image-upscaler/components/UpscalerLoadingOverlay.tsx",
   "src/features/image-upscaler/components/UpscalerResultDetailsCard.tsx",
   "src/features/ocr-reader/components/OcrTextEditorPane.tsx",
   "src/features/background-remover/components/BeforeAfterPreview.tsx",
   "src/features/image-compressor/components/CompressorExportCard.tsx",
+  "src/features/image-resizer/components/ResizerExportCard.tsx",
 ];
 
 function sourceOf(rel: string): string {
@@ -238,6 +239,7 @@ describe("JobProgress — single source", () => {
       [
         "Compression progress",
         "OCR recognition progress",
+        "Resize progress",
         "Upscale inference progress",
         "Upscale preview progress",
       ].sort(),

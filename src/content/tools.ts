@@ -307,6 +307,17 @@ export const tools: ToolDefinition[] = [
     tags: ["compress", "file size", "optimize", "jpeg", "webp", "target kb"],
   },
   {
+    id: "image-resizer",
+    category: "Edit",
+    title: "Image Resizer",
+    description:
+      "Resize a batch of images to exact pixels or a shared percentage, keep each file's own shape, and download one ZIP as PNG, JPG, or WebP.",
+    thumbnail: `${BASE}images/sample_image_resizer.webp`,
+    href: "/image-resizer",
+    icon: "image",
+    tags: ["resize", "resizer", "dimensions", "scale", "downscale", "preset"],
+  },
+  {
     id: "html-to-image",
     category: "Convert",
     title: "HTML to Image",

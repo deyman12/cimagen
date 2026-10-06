@@ -149,3 +149,35 @@ export function getAspectFitScale(
   const heightScale = maxHeight / height;
   return Math.min(widthScale, heightScale);
 }
+
+export type ResampleOptions = {
+  /** Default `true`. */
+  smoothing?: boolean;
+  /** Default `"high"`. */
+  quality?: ImageSmoothingQuality;
+};
+
+/**
+ * Draw `source` into a fresh canvas of exactly `width` x `height` — the one
+ * whole-image resample in the repo. Sizes are rounded, not floored: a
+ * requested `199.6` is the size the caller asked for, and a 1 px shortfall
+ * would silently break an advertised preset.
+ *
+ * Deliberately *not* here: the advanced cropper's draw, which scales a
+ * source through a clipped shape with a cover-fit and a zoom offset — the
+ * sizing and the crop transform are one call. Folding that onto this helper
+ * would be a rewrite of shipped crop math, not a re-use of it.
+ */
+export function resampleToSize(
+  source: HTMLCanvasElement,
+  width: number,
+  height: number,
+  options: ResampleOptions = {},
+): HTMLCanvasElement {
+  const canvas = createCanvas(Math.round(width), Math.round(height));
+  const ctx = getContext2d(canvas);
+  ctx.imageSmoothingEnabled = options.smoothing ?? true;
+  ctx.imageSmoothingQuality = options.quality ?? "high";
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
