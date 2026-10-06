@@ -111,7 +111,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 /**
- * The 26 measured busy-overlay sites and the gate each overlay reads.
+ * The 27 measured busy-overlay sites and the gate each overlay reads.
  *
  * `reports/88` changed this list twice, in opposite directions, and both edits
  * are the point rather than bookkeeping:
@@ -137,6 +137,10 @@ const SITES: Array<[string, string]> = [
   ["src/features/duotone-creator/components/DuotonePreviewCard.tsx", "isRendering"],
   ["src/features/face-blur/components/FaceBlurPreviewCard.tsx", "isBusy"],
   ["src/features/html-to-image/components/HtmlPreviewCard.tsx", "isRendering"],
+  [
+    "src/features/image-adjust/components/AdjustPreviewCard.tsx",
+    "isAdjusting",
+  ],
   ["src/features/image-to-ansi-art/components/AnsiPreviewCard.tsx", "isProcessing"],
   ["src/features/image-to-ascii/components/AsciiPreviewCard.tsx", "isProcessing"],
   ["src/features/image-to-emoji-mosaic/components/EmojiMosaicPreviewCard.tsx", "isProcessing"],
@@ -256,7 +260,7 @@ describe("the shell exposes exactly one polite live region", () => {
 });
 
 describe("every busy-overlay site announces Processing...", () => {
-  it("is called by exactly the 26 measured sites", () => {
+  it("is called by exactly the 27 measured sites", () => {
     const users = ALL.filter(
       ({ rel, text }) =>
         rel !== "src/shared/hooks/useAnnounceStatus.ts" &&
@@ -289,7 +293,7 @@ describe("every busy-overlay site announces Processing...", () => {
     const messages = ALL.flatMap(({ text }) =>
       callSites(text).map((m) => m[2]),
     );
-    expect(messages.length).toBe(26);
+    expect(messages.length).toBe(27);
     expect(new Set(messages)).toEqual(new Set(["Processing..."]));
   });
 

@@ -25,6 +25,7 @@ const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
 const SITES = [
   "src/features/blackpink-creator/hooks/useBlackpinkCreator.ts",
   "src/features/duotone-creator/hooks/useDuotoneCreator.ts",
+  "src/features/image-adjust/hooks/useImageAdjust.ts",
   "src/features/image-compressor/hooks/useImageCompressor.ts",
   "src/features/image-resizer/hooks/useImageResizer.ts",
   "src/features/image-to-ascii/hooks/useAsciiExport.ts",
@@ -70,7 +71,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 describe("usePerFormatExportFlag owns the per-format export map", () => {
-  it("is used by exactly the fifteen sites the census found", () => {
+  it("is used by exactly the sixteen sites the census found", () => {
     const users = ALL
       .filter(
         ({ rel, text }) =>
@@ -133,9 +134,9 @@ describe("the B13 ordering survives the migration", () => {
       { claims: 0, releases: 0, begins: 0, ends: 0 },
     );
 
-    // 15 claims, 15 releases, 15 begins, 16 ends — the lowres generator clears
+    // 16 claims, 16 releases, 16 begins, 17 ends — the lowres generator clears
     // the flag in both arms of its `canvas.toBlob` callback.
-    expect(totals).toEqual({ claims: 15, releases: 15, begins: 15, ends: 16 });
+    expect(totals).toEqual({ claims: 16, releases: 16, begins: 16, ends: 17 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {

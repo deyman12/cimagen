@@ -30,9 +30,9 @@ const READER = "src/shared/lib/pasteImage.ts";
 const HOOK = "src/shared/hooks/useImageFileInput.ts";
 
 /** Features with a paste-enabled primary intake, measured not assumed. */
-const EXPECTED_PASTE_FEATURES = 23;
+const EXPECTED_PASTE_FEATURES = 24;
 /** Intake instances in the product, of which two stay picker-only. */
-const EXPECTED_INTAKE_INSTANCES = 25;
+const EXPECTED_INTAKE_INSTANCES = 26;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -169,7 +169,7 @@ describe("every image intake opens the door once", () => {
   });
 
   it("the browser census names exactly these routes", () => {
-    // The census is one arm per route, so a door opened at a 23rd feature with no
+    // The census is one arm per route, so a door opened at a 24th feature with no
     // arm for it — or a route rename — would otherwise be caught by nothing. The
     // spec's own list is compared with the adoption measured above.
     const spec = readFileSync(

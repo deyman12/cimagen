@@ -177,6 +177,30 @@ release boundary, because no release has been cut.
   discovery edge — `resize` is a tag on exactly one tool, so it joins the 21 unlinked — no paste intake, and
   its own byte formatter rather than a fold of the four visible spellings that already disagree. Its thumbnail
   is a screenshot of its own built page with two real fixtures queued (`reports/104`).
+- **Image Adjust (`/image-adjust`)** — the 32nd tool, wave 1's third row (EX-03) and the **tone** category the
+  expansion analysis found empty. Five sliders — white balance, brightness, contrast, saturation, hue — applied as
+  one affine step each, in a fixed order the user never manages (balance, then luminance, then chroma), which is
+  HD-03's *toolkit* boundary rather than an editor's: no layers, no history, no curves, no histogram, and one
+  committed file out. The pass is **measured against the browser's own colour functions** and agrees to ≤1 of 255 for
+  any single control and ≤5 (≤7 at the extremes) composed, with a neutral ramp staying neutral (spread 0), because
+  CSS filters clamp **between** controls — the cheaper design that composes one matrix and clamps once was measured
+  too and refused at **158** and **255** levels of divergence. Concretely: `brightness(200)` then `saturate(0)` on a
+  red `#e63946` pixel is 146,146,146 clamped per step and 189,101,255 if the clip is deferred, so the faithful order
+  is not a style choice. It has one owner instead of `ctx.filter` because the platform has no name for white balance:
+  a two-engine tool is two previews and two export paths that merely agree most of the time, and here the downloaded
+  file is the frame the preview showed *by construction* (an arm reads both, at eight points including the seams).
+  Cost is stated rather than hidden — at 4000×3000 the pass is ~190 ms for one moved slider and ~400–530 ms for all
+  five on top of ~70 ms of pixel I/O — hence identity steps drop out exactly, all-neutral skips the pass and the second
+  canvas entirely, and a render runs on a 150 ms settle rather than on every `input` event. Alpha is carried through
+  untouched, proven with a browser-encoded transparent PNG because no committed fixture has an alpha channel.
+  **The row's two trailing clauses are refused on measurement, not quietly dropped:** `lineArtFilters.ts` is
+  single-channel `Float32Array` end to end, so a colour sharpen would be 6 planes (**275 MB** at 12 MP) and **253 ms**
+  per render *on top of* the tone pass — a second pipeline, not a re-use — and a sharpen slider is the first control
+  whose honest default is a debate, which is the edge HD-03 says not to cross. Thirteen ledgers re-pinned by
+  measurement (catalogue 31→32, registry locs 32→33, export cards 26→27, busy overlays 26→27, per-format flag sites
+  15→16, error sites 31→32, reset panels 14→15, paste features 23→24, `Edit` 7→8 …); no discovery edge, because
+  `adjust`/`brightness`/`hue` are not tags another tool carries, so it joins the 22 honestly unlinked. Its thumbnail is
+  a screenshot of its own built page (`reports/106`).
 
 ### Changed
 - The Image Compressor's dimension-stepping passes now go through the shared whole-image

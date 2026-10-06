@@ -10,7 +10,7 @@ import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
  * The product read the clipboard nowhere before this phase: `onPaste` and
  * `clipboardData` were 0 hits in `src`, while 22 routes asked the user for a
  * file. The census here is one arm per intake route, because "the door exists"
- * is a per-route claim and a grep over 22 call sites proves only the source text.
+ * is a per-route claim and a grep over 24 call sites proves only the source text.
  *
  * What the dispatch does and does not exercise, stated honestly: it builds the
  * browser's own `DataTransfer` and `ClipboardEvent`, attaches the payload with
@@ -25,7 +25,7 @@ import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 const PNG_BASE64 = readFileSync(FIXTURES.smallImage).toString("base64");
 const TXT_BASE64 = readFileSync(FIXTURES.invalidText).toString("base64");
 
-/** The 23 routes whose primary intake opened the door, by registry path. */
+/** The 24 routes whose primary intake opened the door, by registry path. */
 const PASTE_ROUTES = [
   "/advanced-cropper",
   "/app-icon-generator",
@@ -34,6 +34,7 @@ const PASTE_ROUTES = [
   "/duotone-creator",
   "/face-blur",
   "/ico-converter",
+  "/image-adjust",
   "/image-compressor",
   "/image-to-ansi-art",
   "/image-to-ascii",

@@ -318,6 +318,24 @@ export const tools: ToolDefinition[] = [
     tags: ["resize", "resizer", "dimensions", "scale", "downscale", "preset"],
   },
   {
+    id: "image-adjust",
+    category: "Edit",
+    title: "Image Adjust",
+    description:
+      "Adjust white balance, brightness, contrast, saturation and hue in one pass, then download the result at its original size as PNG, JPG, or WebP.",
+    thumbnail: `${BASE}images/sample_image_adjust.webp`,
+    href: "/image-adjust",
+    icon: "sliders",
+    tags: [
+      "adjust",
+      "brightness",
+      "contrast",
+      "saturation",
+      "hue",
+      "white balance",
+    ],
+  },
+  {
     id: "html-to-image",
     category: "Convert",
     title: "HTML to Image",

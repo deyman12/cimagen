@@ -215,6 +215,14 @@
       "image": "/cimagen/images/sample_image_resizer.webp"
     },
     {
+      "path": "image-adjust",
+      "pageKey": "image-adjust",
+      "title": "Image Adjust - Brightness, Contrast and White Balance | CimaGen",
+      "description": "Adjust temperature, brightness, contrast, saturation and hue on one image in the browser, preview the same pixels you download, and export PNG, JPG, or WebP.",
+      "keywords": "image adjust, brightness contrast, saturation slider, hue rotate, white balance, browser photo editor",
+      "image": "/cimagen/images/sample_image_adjust.webp"
+    },
+    {
       "path": "html-to-image",
       "pageKey": "html-to-image",
       "title": "HTML to Image - Browser Screenshot Tool | CimaGen",
