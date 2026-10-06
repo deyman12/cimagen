@@ -114,6 +114,78 @@ export function fingerprintImage(
   );
 }
 
+/** Where every pixel brighter than the threshold sits, and how many there are. */
+export type PaintedBounds = {
+  width: number;
+  height: number;
+  count: number;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+/**
+ * The bounds of the paint in an export, which is the question PG-34 turns on: a
+ * renderer that writes past the edge of the canvas produces a clean file with part
+ * of the drawing simply gone, and only the pixel bounds can tell that apart from a
+ * correct one.
+ *
+ * `threshold` compares on all three channels, so it isolates *light laid on a dark
+ * image* — on `small-image.png` (no channel-min above 128) the frame's translucent
+ * white panel and its opaque white glyphs both register and nothing else does. On a
+ * fixture that is itself white (`text-image.png`) nothing meaningful would, so specs
+ * pick the instrument that matches the picture they uploaded.
+ */
+export function paintedBounds(
+  page: Page,
+  bytes: Uint8Array,
+  options: { mimeType?: string; threshold?: number } = {},
+): Promise<PaintedBounds | null> {
+  const threshold = options.threshold ?? 150;
+  return page.evaluate(
+    async ({ base64, mime, cut }) => {
+      const raw = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([raw], { type: mime }));
+      const width = bitmap.width;
+      const height = bitmap.height;
+      const canvas = new OffscreenCanvas(width, height);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("no 2d context for the painted-bounds decode");
+      context.drawImage(bitmap, 0, 0);
+      const data = context.getImageData(0, 0, width, height).data;
+      let count = 0;
+      let minX = width;
+      let maxX = -1;
+      let minY = height;
+      let maxY = -1;
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const i = (y * width + x) * 4;
+          if (
+            data[i]! > cut &&
+            data[i + 1]! > cut &&
+            data[i + 2]! > cut
+          ) {
+            count += 1;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      bitmap.close?.();
+      return count === 0 ? null : { count, height, maxX, maxY, minX, minY, width };
+    },
+    {
+      base64: Buffer.from(bytes).toString("base64"),
+      cut: threshold,
+      mime: options.mimeType ?? "image/png",
+    },
+  );
+}
+
 /**
  * The two lines every pixel spec needs: click the thing that downloads, then read
  * what came back. Kept as one call because specs that separate them tend to forget

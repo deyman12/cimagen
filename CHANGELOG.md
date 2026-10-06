@@ -309,6 +309,30 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The statistic frame now fits the image it is drawn on (`PG-34`, P2).** The renderer was ported from
+  `statistic_frame.py` with a fixed 108 px design written at `height − blockHeight − 50`, which assumes the tall
+  canvases that script was run against. On a 128 px input the top line's block starts at **y = −116**, so the export
+  was byte-identical whatever you typed (`c8ca5db0` before and after the edit) and the tool reported nothing.
+  Measuring the fix found the other axis failing too, and failing on the case this repository's own spec calls the
+  working one: the default bottom line, `SUCCESSFULLY UPLOADED!`, is **1030 px** wide with letter spacing, so on an
+  840×566 upload the ink ran `x 0..832` — cut at both edges, in a file that looked clean. The fix is one function,
+  `fitScale()`, and a `ctx.scale()` around the overlay: the layout arithmetic below it stays design-space and
+  untouched, and because the scale is `Math.min(1, …)` it only ever shrinks, so an image large enough for the design
+  (1226×288 for the default text) still gets the byte-exact 108 px layout it always had. `EDGE_GUTTER` (24 design px)
+  keeps the white panel clear of the image edge, which is what makes "nothing is cut off" an assertion rather than a
+  hope. **Measured on the built app** (`.scratch/pg34-sweep.mjs`, 13 shapes from 128×128 to 1400×900, portrait and
+  landscape): every painted box strictly inside the canvas, and typing changed the artifact on all 13; the vertical
+  extent is 234 px at 1400×900 — exactly the unscaled two-panel design, the proof the fit stood down — and 160 px at
+  840×566, i.e. scale 0.685. The new spec test uploads `small-image.png` (128×128, and no pixel whose
+  three channels all sit above 128)
+  and reads the paint bounds back through `paintedBounds`, added to `tests/helpers/artifact.ts` because a checksum
+  cannot tell a clipped drawing from a correct one. Non-vacuity: forcing the scale to 1 fails the new test with
+  `the frame is cut off at the left edge`, while the route's two pre-existing tests stay green under the same revert —
+  which is the measure of what the old assertions could not see. Declined on the way: the panel sits ~24 design px
+  right of centre because the original centres on the text box and advances with the spaced width; that is the Python
+  template's own arithmetic, cosmetic, and moving it would change the layout at scale 1 for no lost pixels.
+  Gates: tsc×2 clean, lint 0 errors/**89 warnings** (unchanged), unit **607/57**, full browser suite **491/491**.
+
 - **An enabled export button now means the picture is already on the canvas (`PG-35`, P1).** The nine Gen-1 gag
   creators gated their export card on *input* state (`disabled: !imageSrc`) while the download canvas was painted
   120–220 ms later behind a `setTimeout` debounce plus an async decode, so the first click after a change

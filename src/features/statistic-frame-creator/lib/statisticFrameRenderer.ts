@@ -1,7 +1,9 @@
 /**
  * Statistic-frame renderer — port of statistic_frame.py (formerly
- * src/utils/statisticFrameRenderer.js; algorithm unchanged). Adds white
- * rounded rectangles with stroked uppercase text over a background image.
+ * src/utils/statisticFrameRenderer.js). Draws white rounded rectangles with
+ * stroked uppercase text over a background image. The 108 px design scales *down*
+ * to fit a small image (PG-34); the Python original assumed a tall canvas and wrote
+ * the block off the top of anything shorter.
  */
 
 import { loadFont } from "../../../shared/lib/fontLoader.js";
@@ -15,6 +17,9 @@ const PADDING_BOTTOM = 50;
 const LETTER_SPACING = 1.7;
 const BORDER_RADIUS = 15;
 const STROKE_WIDTH = 5;
+
+/** Clear space the fitted frame keeps between its background panel and the image edge. */
+const EDGE_GUTTER = 24;
 
 /** Per-line measurement bundle produced before the draw pass. */
 export type StatisticFrameLineMetrics = {
@@ -102,6 +107,34 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
+ * The statistic is a fixed 108 px design (the Python original drew it at that size
+ * onto tall images). PG-34: on anything smaller the block simply left the canvas —
+ * a 128 px square lost the top line entirely, and the default bottom line, 1030 px
+ * wide with letter spacing, was cut at both edges of an 840 px upload. The design
+ * therefore scales *down* to fit, never up, so an image large enough for the design
+ * still gets the exact layout it always had.
+ */
+function fitScale(
+  canvasWidth: number,
+  canvasHeight: number,
+  lineMetrics: StatisticFrameLineMetrics[],
+  totalHeight: number,
+): number {
+  // Centering uses the text box but the letters advance by `widthWithSpacing`, so
+  // the panel reaches further right than left; the wider half decides the width.
+  const halfPanel = Math.max(
+    ...lineMetrics.map(
+      (m) =>
+        Math.max(m.textboxWidth / 2, m.widthWithSpacing - m.textboxWidth / 2) +
+        PADDING_X,
+    ),
+  );
+  const needWidth = halfPanel * 2 + EDGE_GUTTER * 2;
+  const needHeight = totalHeight + PADDING_Y + PADDING_BOTTOM + EDGE_GUTTER;
+  return Math.min(1, canvasWidth / needWidth, canvasHeight / needHeight);
+}
+
+/**
  * Renders a statistic frame overlay on a background image.
  * Text is rendered in uppercase with Helvetica LT Std Compressed font,
  * white fill, and black stroke.
@@ -170,8 +203,16 @@ export async function renderStatisticFrame(
     lineMetrics.reduce((sum, m) => sum + m.height, 0) +
     (lines.length - 1) * LINE_SPACING;
 
+  // The whole overlay is drawn in a scaled context, so the layout below stays the
+  // original design-space arithmetic (PG-34).
+  const scale = fitScale(canvas.width, canvas.height, lineMetrics, totalHeight);
+  ctx.save();
+  ctx.scale(scale, scale);
+  const frameWidth = canvas.width / scale;
+  const frameHeight = canvas.height / scale;
+
   // Starting y position (Python: y = img.height - th - 50)
-  let y = canvas.height - totalHeight - PADDING_BOTTOM;
+  let y = frameHeight - totalHeight - PADDING_BOTTOM;
 
   // Draw each line
   for (let i = 0; i < lines.length; i++) {
@@ -182,7 +223,7 @@ export async function renderStatisticFrame(
 
     // Python: lx = (img.width - w) // 2
     // In Python, lx is based on textbbox width for text positioning
-    const lx = (canvas.width - textboxWidth) / 2;
+    const lx = (frameWidth - textboxWidth) / 2;
 
     // Background rectangle centered on widthWithSpacing
     // Python: bg_x1 = lx - px, bg_x2 = lx + lwh + px
@@ -226,4 +267,6 @@ export async function renderStatisticFrame(
     // Python: y += h + line_spaces
     y += height + LINE_SPACING;
   }
+
+  ctx.restore();
 }
