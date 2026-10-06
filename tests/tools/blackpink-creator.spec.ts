@@ -1,9 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 import {
-  canvasSignature,
   exportFingerprint,
-  waitForNewRender,
+  expectRepaintGate,
 } from "../helpers/artifact";
 
 /**
@@ -18,12 +17,13 @@ import {
  * `blackpink_HELLO_WORLD.png`, and `TOTALLY DIFFERENT` exports 3271×650 under its
  * own name.
  *
- * The name arrives before the pixels do. `PNG` enables on the text state while the
- * canvas is still behind its debounce, so a prompt click downloads the previous
- * sentence's picture under the new sentence's name — measured here on the first
- * PG-31 run (`checksum` identical across two different words), and recorded as
- * PG-35. The wait below is the reason these assertions mean the tool rather than
- * the race.
+ * The name used to arrive before the pixels did: `PNG` enabled on the text state
+ * while the canvas was still behind its debounce, so a prompt click downloaded the
+ * previous sentence's picture under the new sentence's name — measured here on the
+ * first PG-31 run, where two different words produced the same `checksum`, and
+ * recorded as PG-35. That is fixed, and these specs now read the button as the
+ * settle signal rather than the canvas: `exportPng` below waits for the gate to
+ * reopen, and `retyping` asserts it closes on the way.
  */
 
 /**
@@ -36,20 +36,26 @@ const text = (page: Page) => page.locator('input[placeholder="Enter text..."]');
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 
-async function openBlackpink(page: Page): Promise<string> {
+async function openBlackpink(page: Page): Promise<void> {
   await page.goto(appUrl("/blackpink-creator"), { waitUntil: "domcontentloaded" });
   await expect(text(page)).toBeVisible({ timeout: 20_000 });
-  return canvasSignature(page);
 }
 
-async function exportPng(page: Page, words: string, previous: string) {
-  await text(page).fill(words);
-  const rendered = await waitForNewRender(page, previous, `“${words}” paints`);
-  await expect(pngButton(page), `${words} enables export`).toBeEnabled({
-    timeout: 20_000,
-  });
-  const file = await exportFingerprint(page, () => pngButton(page).click());
-  return { ...file, rendered };
+/** New words over a painted picture: the export gate closes for the repaint. */
+async function retype(page: Page, words: string): Promise<void> {
+  await expectRepaintGate(
+    pngButton(page),
+    () => text(page).fill(words),
+    `“${words}” paints`,
+  );
+}
+
+async function exportPng(page: Page, words: string) {
+  await expect(
+    pngButton(page),
+    `“${words}” enables export only once its own picture is painted`,
+  ).toBeEnabled({ timeout: 30_000 });
+  return exportFingerprint(page, () => pngButton(page).click());
 }
 
 test.describe("blackpink-creator: the tool surface", () => {
@@ -58,9 +64,10 @@ test.describe("blackpink-creator: the tool surface", () => {
   }) => {
     test.setTimeout(120_000);
     const errors = trackErrors(page);
-    const atRest = await openBlackpink(page);
+    await openBlackpink(page);
 
-    const first = await exportPng(page, "HELLO WORLD", atRest);
+    await text(page).fill("HELLO WORLD");
+    const first = await exportPng(page, "HELLO WORLD");
     expect(first.name, "the download is named after the text").toBe(
       "blackpink_HELLO_WORLD.png",
     );
@@ -69,7 +76,8 @@ test.describe("blackpink-creator: the tool surface", () => {
     );
     expect(first.fingerprint.height).toBe(650);
 
-    const second = await exportPng(page, "TOTALLY DIFFERENT", first.rendered);
+    await retype(page, "TOTALLY DIFFERENT");
+    const second = await exportPng(page, "TOTALLY DIFFERENT");
     expect(second.name, "a new sentence renames the artifact").toBe(
       "blackpink_TOTALLY_DIFFERENT.png",
     );

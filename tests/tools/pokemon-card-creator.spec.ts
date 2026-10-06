@@ -2,11 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadFile } from "../helpers/upload";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
   type ArtifactFingerprint,
 } from "../helpers/artifact";
 
@@ -26,9 +25,10 @@ import {
  *
  * The captions ("Card Title", "Description", "Card Template", "Image Resize
  * Method") are unattached `<label>`s, so the fields are taken in layout order and
- * the template plate by the number it shows. Each change below is followed by a
- * wait for the card to repaint: on the first PG-31 run the renames landed in the
- * filename while the pixels were still the previous frame (PG-35).
+ * the template plate by the number it shows. On the first PG-31 run the rename
+ * landed in the filename while the pixels were still the previous frame —
+ * `pokemon_card_SQUIRTLE.png` carrying PIKACHU's bytes (PG-35). The gate now covers
+ * the paint and the template load, so `recompose` below asserts it closing.
  */
 
 const pngButton = (page: Page) =>
@@ -36,23 +36,26 @@ const pngButton = (page: Page) =>
 
 const titleField = (page: Page) => page.locator('main input[type="text"]').first();
 
-async function openCard(page: Page, title: string): Promise<string> {
+async function openCard(page: Page, title: string): Promise<void> {
   await page.goto(appUrl("/pokemon-card-creator"), { waitUntil: "domcontentloaded" });
-  const atRest = await canvasSignature(page);
   await uploadFile(page, FIXTURES.textImage);
   await titleField(page).fill(title);
   await page.locator("main textarea").first().fill("A small mouse pokemon.");
   await expect(
     pngButton(page),
-    "export enables once the card has its picture and its words",
+    "export enables once the card has been drawn",
   ).toBeEnabled({ timeout: 30_000 });
-  return waitForNewRender(page, atRest, "the card is drawn");
+}
+
+/** A new parameter over a drawn card: the export gate closes for the repaint. */
+async function recompose(page: Page, what: string, change: () => Promise<void>) {
+  await expectRepaintGate(pngButton(page), change, what);
 }
 
 async function exportCard(page: Page) {
-  await expect
-    .poll(() => pngButton(page).isEnabled(), { message: "still exportable" })
-    .toBe(true);
+  await expect(pngButton(page), "still exportable").toBeEnabled({
+    timeout: 30_000,
+  });
   const file = await downloadBytes(page, () => pngButton(page).click(), {
     extension: "png",
   });
@@ -66,7 +69,7 @@ test.describe("pokemon-card-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openCard(page, "PIKACHU");
+    await openCard(page, "PIKACHU");
 
     const first = await exportCard(page);
     expect(first.name, "the card carries its title into the filename").toBe(
@@ -78,8 +81,9 @@ test.describe("pokemon-card-creator: the tool surface", () => {
       "is a card, not a canvas the size of the upload",
     ).toBe(590);
 
-    await titleField(page).fill("SQUIRTLE");
-    await waitForNewRender(page, rendered, "the new title is printed");
+    await recompose(page, "the new title is printed", () =>
+      titleField(page).fill("SQUIRTLE"),
+    );
     const second = await exportCard(page);
     expect(second.name, "a new title renames the artifact").toBe(
       "pokemon_card_SQUIRTLE.png",
@@ -98,11 +102,12 @@ test.describe("pokemon-card-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    let rendered = await openCard(page, "PIKACHU");
+    await openCard(page, "PIKACHU");
     const templateOne = await exportCard(page);
 
-    await page.getByRole("button", { name: "2", exact: true }).click();
-    rendered = await waitForNewRender(page, rendered, "template 2 paints its plate");
+    await recompose(page, "template 2 paints its plate", () =>
+      page.getByRole("button", { name: "2", exact: true }).click(),
+    );
     const templateTwo = await exportCard(page);
     expect(
       [templateTwo.fingerprint.width, templateTwo.fingerprint.height],
@@ -114,8 +119,9 @@ test.describe("pokemon-card-creator: the tool surface", () => {
       "template 1 to template 2",
     );
 
-    await page.getByRole("button", { name: "Crop", exact: true }).click();
-    await waitForNewRender(page, rendered, "the Crop method redraws the picture");
+    await recompose(page, "the Crop method redraws the picture", () =>
+      page.getByRole("button", { name: "Crop", exact: true }).click(),
+    );
     const cropped = await exportCard(page);
     expect(
       [cropped.fingerprint.width, cropped.fingerprint.height],

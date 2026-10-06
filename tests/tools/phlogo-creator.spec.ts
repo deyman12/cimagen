@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
 } from "../helpers/artifact";
 
 /**
@@ -24,10 +23,11 @@ import {
  * ("Left Text (White)", "Right Text (Orange Box)"), so `getByLabel` cannot name
  * them and the specs take them in the order the card lays them out.
  *
- * The name is written from state at click time while the canvas is still behind its
- * debounce, so `fill` without a repaint wait downloads the old logo under the new
- * name — measured on the first PG-31 run, where the second export was still 761
- * wide with the first export's checksum (PG-35).
+ * The name is written from state at click time. Before PG-35 the canvas was still
+ * behind its debounce while the button was clickable, so the first run's second
+ * export came back 761 wide carrying the first export's checksum — `phlogo_ZZZZ_RIGHT.png`
+ * holding the `LEFT` composition. The gate now covers the paint, and `reword` below
+ * is where that is asserted.
  */
 
 const pngButton = (page: Page) =>
@@ -35,17 +35,24 @@ const pngButton = (page: Page) =>
 
 const fields = (page: Page) => page.locator('main input[type="text"]');
 
-async function openPhlogo(page: Page, left: string, right: string): Promise<string> {
+async function openPhlogo(page: Page, left: string, right: string): Promise<void> {
   await page.goto(appUrl("/phlogo-creator"), { waitUntil: "domcontentloaded" });
   await expect(fields(page), "the card offers two word fields").toHaveCount(2);
-  const atRest = await canvasSignature(page);
   await fields(page).nth(0).fill(left);
   await fields(page).nth(1).fill(right);
   await expect(
     pngButton(page),
-    "export enables once both halves of the logo are written",
+    "export enables once the logo is painted",
   ).toBeEnabled({ timeout: 30_000 });
-  return waitForNewRender(page, atRest, "the first composition paints");
+}
+
+/** A new word over a painted logo: the export gate closes for the repaint. */
+async function reword(page: Page, index: number, words: string): Promise<void> {
+  await expectRepaintGate(
+    pngButton(page),
+    () => fields(page).nth(index).fill(words),
+    `the ${index === 0 ? "left" : "right"} word paints`,
+  );
 }
 
 async function exportLogo(page: Page) {
@@ -61,7 +68,7 @@ test.describe("phlogo-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openPhlogo(page, "LEFT", "RIGHT");
+    await openPhlogo(page, "LEFT", "RIGHT");
 
     const first = await exportLogo(page);
     expect(first.name, "the file is named after both words").toBe(
@@ -70,8 +77,7 @@ test.describe("phlogo-creator: the tool surface", () => {
     expect(first.fingerprint.width, "the default composition").toBe(761);
     expect(first.fingerprint.height, "the plate is 761 wide by 600 tall").toBe(600);
 
-    await fields(page).nth(0).fill("ZZZZ");
-    await waitForNewRender(page, rendered, "the new left word paints");
+    await reword(page, 0, "ZZZZ");
     const second = await exportLogo(page);
     expect(second.name, "a new left word renames the artifact").toBe(
       "phlogo_ZZZZ_RIGHT.png",
@@ -95,13 +101,12 @@ test.describe("phlogo-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openPhlogo(page, "ALPHA", "BETA");
+    await openPhlogo(page, "ALPHA", "BETA");
 
     const before = await exportLogo(page);
     expect(before.name, "both words are written into the name").toContain("BETA");
 
-    await fields(page).nth(1).fill("GAMMA");
-    await waitForNewRender(page, rendered, "the new right word paints");
+    await reword(page, 1, "GAMMA");
     const after = await exportLogo(page);
     expect(after.name, "the right field renames the artifact on its own").toContain(
       "GAMMA",

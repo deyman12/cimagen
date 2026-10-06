@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import { renderPaperWriter } from "../lib/paperWriterRenderer.js";
 
@@ -43,28 +44,39 @@ export default function usePaperWriterCreator() {
     if (!text.trim()) {
       setPages([]);
       setCurrentPage(0);
+      setIsRendering(false);
       return undefined;
     }
 
+    // The pages array *is* the artifact, so it has to be marked busy while the
+    // note is still being paginated: the first export of a re-typed note otherwise
+    // downloaded the previous note's page 1 under the new name (PG-35).
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
     debounceRef.current = setTimeout(async () => {
-      setIsRendering(true);
       setError(null);
       try {
         const fontPath = `${import.meta.env.BASE_URL}fonts/IndieFlower.ttf`;
         const templatePath = `${import.meta.env.BASE_URL}images/before.jpg`;
         const canvases = await renderPaperWriter(text, fontPath, templatePath);
+        if (!ticket.active) return;
         setPages(canvases);
         setCurrentPage(0);
       } catch (renderError) {
+        // A superseded failure still holds the artifact in its hands: without this,
+        // its `setPages([])` could land after the newer note succeeded and leave the
+        // export disabled with nothing wrong on the page.
+        if (!ticket.active) return;
         console.error(renderError);
         setError("Failed to generate pages. Please try again.");
         setPages([]);
       } finally {
-        setIsRendering(false);
+        if (ticket.active) setIsRendering(false);
       }
     }, 220);
 
     return () => {
+      ticket.active = false;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [text]);
@@ -138,7 +150,7 @@ export default function usePaperWriterCreator() {
 
   return {
     exportCard: {
-      disabled: !pages.length,
+      disabled: !pages.length || isRendering,
       exportMetadata: [
         ["Pages", pages.length || "-"],
         ["Current", pages.length ? `${currentPage + 1}` : "-"],

@@ -13,6 +13,14 @@ export type ImageSource =
   | HTMLImageElement
   | ImageBitmap;
 
+/**
+ * A debounced render's right to write. The scheduling effect owns one per attempt and
+ * revokes it in its own cleanup, so a render the user superseded while the previous one
+ * was still awaiting its decode neither clears the busy flag (which would re-enable an
+ * export button pointing at a stale canvas — PG-35) nor paints over the newer frame.
+ */
+export type RenderTicket = { active: boolean };
+
 export function createCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.floor(width));

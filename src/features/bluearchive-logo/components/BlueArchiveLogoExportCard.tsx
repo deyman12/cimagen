@@ -6,6 +6,7 @@ import type { BlueArchiveLogoExportCardProps } from "../hooks/useBlueArchiveLogo
 
 export default function BlueArchiveLogoExportCard({
   copyState,
+  disabled,
   exportFormat,
   exportFormats,
   exportMetadata,
@@ -28,7 +29,7 @@ export default function BlueArchiveLogoExportCard({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <ExportActionButton
-          disabled={Boolean(exportingKey)}
+          disabled={disabled || Boolean(exportingKey)}
           onClick={onDownload}
         >
           {exportingKey === exportFormat ? (
@@ -40,7 +41,7 @@ export default function BlueArchiveLogoExportCard({
         </ExportActionButton>
 
         <ExportActionButton
-          disabled={Boolean(exportingKey)}
+          disabled={disabled || Boolean(exportingKey)}
           onClick={onCopy}
           tone="secondary"
         >

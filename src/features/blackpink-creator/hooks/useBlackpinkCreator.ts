@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -42,18 +43,18 @@ export default function useBlackpinkCreator() {
   ) as EditHistory<BlackpinkHistoryState>;
   useBeforeUnload(isDirty);
 
-  const renderCanvases = useCallback(async () => {
+  const renderCanvases = useCallback(async (ticket: RenderTicket) => {
     if (!text.trim() || !previewCanvasRef.current || !exportCanvasRef.current) {
+      if (ticket.active) setIsRendering(false);
       return;
     }
 
-    setIsRendering(true);
     setError(null);
 
     try {
       const fontPath = `${import.meta.env.BASE_URL}fonts/blackpink.otf`;
       const canvas = await renderBlackpink(text, fontPath);
-
+      if (!ticket.active) return;
       [previewCanvasRef.current, exportCanvasRef.current].forEach((target) => {
         // NOTE: `!` preserves the JS behavior where a null 2D context throws a
         // TypeError that the surrounding try/catch turns into the error banner.
@@ -70,17 +71,26 @@ export default function useBlackpinkCreator() {
           "Failed to generate image. Please try again.",
       );
     } finally {
-      setIsRendering(false);
+      if (ticket.active) setIsRendering(false);
     }
   }, [text]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!text.trim()) {
+      setIsRendering(false);
       return undefined;
     }
-    debounceRef.current = setTimeout(renderCanvases, 180);
+    // Busy from the moment the text changes, not from when the timer fires: the
+    // wordmark's width is the text's width, so an early click returned 2500 px of
+    // HELLO WORLD when asked for 3271 px of TOTALLY DIFFERENT (PG-35).
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
+    debounceRef.current = setTimeout(() => {
+      void renderCanvases(ticket);
+    }, 180);
     return () => {
+      ticket.active = false;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [renderCanvases, text]);
@@ -149,7 +159,7 @@ export default function useBlackpinkCreator() {
   return {
     exportCanvasRef,
     exportCard: {
-      disabled: !text.trim(),
+      disabled: !text.trim() || isRendering,
       exportMetadata,
       exportingFormats,
       onExport: handleExport,

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -41,21 +42,23 @@ export default function usePhLogoCreator() {
     useEditHistory("phlogo");
   useBeforeUnload(isDirty);
 
-  const renderCanvases = useCallback(async (): Promise<void> => {
+  const renderCanvases = useCallback(async (ticket: RenderTicket): Promise<void> => {
     if (
       !text1.trim() ||
       !text2.trim() ||
       !previewCanvasRef.current ||
       !exportCanvasRef.current
-    )
+    ) {
+      if (ticket.active) setIsRendering(false);
       return;
+    }
 
-    setIsRendering(true);
     setError(null);
 
     try {
       const fontPath = `${import.meta.env.BASE_URL}fonts/expressway-rg.ttf`;
       const canvas = await renderPhLogo(text1, text2, fontPath);
+      if (!ticket.active) return;
       [previewCanvasRef.current, exportCanvasRef.current].forEach((target) => {
         // NOTE (behavior freeze): JS never checked the 2d context for null;
         // `!` preserves the same TypeError-on-null runtime behavior.
@@ -72,15 +75,27 @@ export default function usePhLogoCreator() {
       const message = (renderError as { message?: string }).message;
       setError(message || "Failed to generate image. Please try again.");
     } finally {
-      setIsRendering(false);
+      if (ticket.active) setIsRendering(false);
     }
   }, [text1, text2]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!text1.trim() || !text2.trim()) return undefined;
-    debounceRef.current = setTimeout(renderCanvases, 180);
+    if (!text1.trim() || !text2.trim()) {
+      setIsRendering(false);
+      return undefined;
+    }
+
+    // The two texts are both the picture and the filename, so this is the route
+    // where an early click shipped `phlogo_ZZZZ_RIGHT.png` holding the LEFT
+    // composition (PG-35). The flag has to cover the debounce to prevent it.
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
+    debounceRef.current = setTimeout(() => {
+      void renderCanvases(ticket);
+    }, 180);
     return () => {
+      ticket.active = false;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [renderCanvases, text1, text2]);
@@ -146,7 +161,7 @@ export default function usePhLogoCreator() {
   return {
     exportCanvasRef,
     exportCard: {
-      disabled: !text1.trim() || !text2.trim(),
+      disabled: !text1.trim() || !text2.trim() || isRendering,
       exportMetadata,
       exportingFormats,
       onExport: handleExport,

@@ -3,6 +3,7 @@ import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import { renderWasted } from "../lib/wastedRenderer.js";
@@ -38,17 +39,23 @@ export default function useWastedCreator() {
     useEditHistory("wasted");
   useBeforeUnload(isDirty);
 
-  const renderCanvases = useCallback(async () => {
+  const renderCanvases = useCallback(async (ticket: RenderTicket) => {
     const previewCanvas = previewCanvasRef.current;
     const exportCanvas = exportCanvasRef.current;
-    if (!imageSrc || !previewCanvas || !exportCanvas) return;
+    if (!imageSrc || !previewCanvas || !exportCanvas) {
+      if (ticket.active) setIsRendering(false);
+      return;
+    }
 
-    setIsRendering(true);
     setError(null);
 
     try {
       const fontPath = `${import.meta.env.BASE_URL}fonts/pricedown-bl.ttf`;
       const canvas = await renderWasted(imageSrc, fontPath);
+      // Dropped after the decode rather than before it: this is the window where
+      // the user can already have uploaded a newer image, and its pixels would
+      // otherwise land on top of the frame they are waiting for (PG-35).
+      if (!ticket.active) return;
       [previewCanvas, exportCanvas].forEach((target) => {
         // NOTE (behavior freeze): original JS assumed the 2d context is
         // always available; a null context would have thrown there too.
@@ -68,15 +75,27 @@ export default function useWastedCreator() {
           "Failed to generate image. Please try again.",
       );
     } finally {
-      setIsRendering(false);
+      if (ticket.active) setIsRendering(false);
     }
   }, [imageSrc]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!imageSrc) return undefined;
-    debounceRef.current = setTimeout(renderCanvases, 200);
+    if (!imageSrc) {
+      setIsRendering(false);
+      return undefined;
+    }
+
+    // The export card waits on this flag, so it covers the debounce window too:
+    // a button that enables on a canvas still holding the previous upload is how
+    // an 840×566 image exported as the square's 1000×1000 (PG-35).
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
+    debounceRef.current = setTimeout(() => {
+      void renderCanvases(ticket);
+    }, 200);
     return () => {
+      ticket.active = false;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [imageSrc, renderCanvases]);
@@ -140,7 +159,7 @@ export default function useWastedCreator() {
   return {
     exportCanvasRef,
     exportCard: {
-      disabled: !imageSrc,
+      disabled: !imageSrc || isRendering,
       exportMetadata: [
         ["Image", imageFilename || "-"],
         ["Overlay", "WASTED"],

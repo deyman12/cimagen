@@ -2,11 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadFile } from "../helpers/upload";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
   type ArtifactFingerprint,
 } from "../helpers/artifact";
 
@@ -22,14 +21,13 @@ import {
  * (`wasted_small-image.png`), and the picture is mostly greyscale with the red of
  * the WASTED lettering in it (36,830 red pixels on the square).
  *
- * The render is debounced 200 ms behind the upload while the export button enables
- * as soon as the image is in state, so clicking the instant it lights up can hand
- * back an untouched 300×150 canvas. That race is roadmap PG-35, measured three
- * times over in `.scratch/pg31-detail5.mjs` (1 of 3 first clicks produced the empty
- * artifact) and now known to be the whole creator family, not this tool. The specs
- * below therefore wait on the canvas finishing its repaint — the signal a user
- * watching the preview actually has — instead of clicking a button that is enabled
- * but not yet honest.
+ * The render is debounced 200 ms behind the upload. It used to be reachable while
+ * the export button was already enabled, and `.scratch/pg31-detail5.mjs` measured
+ * that race three times over (1 of 3 first clicks produced the empty 300×150
+ * artifact). PG-35 made the button wait for the paint, so the assertions below take
+ * the gate itself as the settle signal — which is the stronger claim: a regression
+ * in the gate now fails an artifact assertion instead of being smoothed over by a
+ * canvas-signature wait.
  */
 
 const pngButton = (page: Page) =>
@@ -49,43 +47,36 @@ const previewCanvasWidth = (page: Page): Promise<number> =>
     .first()
     .evaluate((element) => (element as HTMLCanvasElement).width);
 
-async function openWasted(page: Page, fixture: string): Promise<string> {
+async function openWasted(page: Page, fixture: string): Promise<void> {
   await page.goto(appUrl("/wasted-creator"), { waitUntil: "domcontentloaded" });
   await expect(
     page.getByText("Upload an image to see preview"),
     "the empty page promises the preview it cannot yet make",
   ).toBeVisible({ timeout: 20_000 });
-  return uploadWasted(page, fixture, await canvasSignature(page));
-}
-
-/**
- * New image in, and the canvas signature it settled on.
- *
- * The width alone cannot be the settle signal for a *replacement* upload: the frame
- * is 1000 px wide before and after, so a poll on `previewCanvasWidth` reports
- * success while the picture is still the previous one — measured on the first PG-31
- * run, where the 840×566 upload exported 1000×1000 with the square's pixels. The
- * whole-canvas signature sees the height and the content, which is what a user
- * watching the preview sees (PG-35).
- */
-async function uploadWasted(
-  page: Page,
-  fixture: string,
-  previous: string,
-): Promise<string> {
   await uploadFile(page, fixture);
   await expect(
     pngButton(page),
-    "export enables once an image is loaded",
+    "export enables once the upload has been painted",
   ).toBeEnabled({ timeout: 30_000 });
-  const rendered = await waitForNewRender(page, previous, "the upload is wasted");
   await expect
     .poll(() => previewCanvasWidth(page), {
       message: "the wasted frame is the tool's own 1000 px width",
       timeout: 30_000,
     })
     .toBe(1000);
-  return rendered;
+}
+
+/**
+ * A replacement upload: the frame is 1000 px wide before and after, so the width
+ * cannot say the picture changed. The gate can — PG-35 closes it for the repaint —
+ * and the artifact assertions below are what prove the new picture arrived.
+ */
+async function uploadWasted(page: Page, fixture: string): Promise<void> {
+  await expectRepaintGate(
+    pngButton(page),
+    () => uploadFile(page, fixture),
+    "the upload is wasted",
+  );
 }
 
 async function exportWasted(page: Page) {
@@ -129,10 +120,16 @@ test.describe("wasted-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const squareRender = await openWasted(page, FIXTURES.smallImage);
+    await openWasted(page, FIXTURES.smallImage);
     const square = await exportWasted(page);
 
-    await uploadWasted(page, FIXTURES.textImage, squareRender);
+    await uploadWasted(page, FIXTURES.textImage);
+    await expect
+      .poll(() => previewCanvasWidth(page), {
+        message: "the replacement upload keeps the tool's own 1000 px width",
+        timeout: 30_000,
+      })
+      .toBe(1000);
     const wide = await exportWasted(page);
     expect(wide.name, "the second upload renames the artifact").toBe(
       "wasted_text-image.png",

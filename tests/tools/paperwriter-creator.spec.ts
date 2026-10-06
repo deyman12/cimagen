@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
   type ArtifactFingerprint,
 } from "../helpers/artifact";
 
@@ -24,9 +23,12 @@ import {
  * moves the pixels while the page keeps its A4-ish shape.
  *
  * The caption over the writing field is an unattached `<label>` ("Your Text", no
- * `htmlFor`), so the field is reached as the page's only textarea. And the sheet is
- * drawn behind the same debounce every creator uses: fill without a repaint wait
- * downloads the previous note again (PG-35), which is what `write` below is for.
+ * `htmlFor`), so the field is reached as the page's only textarea. The sheet is
+ * drawn behind the same debounce every creator uses, and it used to stay
+ * downloadable while the old pages were still in state — filling without a repaint
+ * wait handed back the previous note (PG-35). The gate now carries that claim, so
+ * `write` below asserts the export control closing and reopening rather than the
+ * pixels moving.
  */
 
 const currentPageButton = (page: Page) =>
@@ -34,32 +36,33 @@ const currentPageButton = (page: Page) =>
 
 const writingField = (page: Page) => page.locator("main textarea").first();
 
-async function openPaperwriter(page: Page, words: string): Promise<string> {
+async function openPaperwriter(page: Page, words: string): Promise<void> {
   await page.goto(appUrl("/paperwriter-creator"), { waitUntil: "domcontentloaded" });
   await expect(
     writingField(page),
     "the writing field is the page's own surface",
   ).toBeVisible({ timeout: 20_000 });
-  const atRest = await canvasSignature(page);
   await writingField(page).fill(words);
   await expect(
     currentPageButton(page),
-    "export enables once there is something to write out",
+    "export enables once there is a page written out",
   ).toBeEnabled({ timeout: 30_000 });
-  return waitForNewRender(page, atRest, "the note is written out");
 }
 
-/** New words in, and the sheet the page has settled on painting afterwards. */
-async function write(page: Page, words: string, previous: string): Promise<string> {
-  await writingField(page).fill(words);
-  return waitForNewRender(page, previous, "the new note is written out");
+/** New words over a painted sheet: the export gate closes for the repaint. */
+async function write(page: Page, words: string): Promise<void> {
+  await expectRepaintGate(
+    currentPageButton(page),
+    () => writingField(page).fill(words),
+    "the new note is written out",
+  );
 }
 
 async function exportPage(page: Page, name: string): Promise<ArtifactFingerprint> {
   const button = page.getByRole("button", { name, exact: true });
-  await expect
-    .poll(() => button.isEnabled(), { message: `${name} still exportable` })
-    .toBe(true);
+  await expect(button, `${name} still exportable`).toBeEnabled({
+    timeout: 30_000,
+  });
   const file = await downloadBytes(page, () => button.click(), { extension: "png" });
   return fingerprintImage(page, file.bytes);
 }
@@ -70,7 +73,7 @@ test.describe("paperwriter-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openPaperwriter(
+    await openPaperwriter(
       page,
       "line one\nline two\nline three\nline four",
     );
@@ -81,7 +84,7 @@ test.describe("paperwriter-creator: the tool surface", () => {
       "a sheet is a sheet whatever is written on it",
     ).toEqual([958, 1280]);
 
-    await write(page, "completely\nother\nwords\nhere\nnow", rendered);
+    await write(page, "completely\nother\nwords\nhere\nnow");
     const second = await exportPage(page, "Current Page");
     expect([second.width, second.height], "still one page shape").toEqual([
       958,

@@ -3,6 +3,7 @@ import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -60,37 +61,48 @@ export default function useDuotoneCreator() {
     [activeFilter],
   );
 
-  const renderCanvases = useCallback(async () => {
-    if (!previewCanvasRef.current || !exportCanvasRef.current || !imageSrc) {
-      return;
-    }
+  const renderCanvases = useCallback(
+    async (ticket: RenderTicket) => {
+      if (!previewCanvasRef.current || !exportCanvasRef.current || !imageSrc) {
+        // The caller marked this render busy before scheduling it, so every exit
+        // has to unmark it: a bail-out that leaves the flag set keeps the export
+        // button disabled forever, which is worse than the stale frame it prevents.
+        if (ticket.active) setIsRendering(false);
+        return;
+      }
 
-    setIsRendering(true);
-    setError(null);
+      setError(null);
 
-    try {
-      await Promise.all([
-        renderDuotone(previewCanvasRef.current, imageSrc, {
-          classic: currentFilter.classic,
-          reverse: currentFilter.reverse,
-        }),
-        renderDuotone(exportCanvasRef.current, imageSrc, {
-          classic: currentFilter.classic,
-          reverse: currentFilter.reverse,
-        }),
-      ]);
-    } catch (renderError) {
-      console.error(renderError);
-      setError(
-        (renderError instanceof Error
-          ? renderError.message
-          : undefined) ||
-          "Failed to render duotone preview.",
-      );
-    } finally {
-      setIsRendering(false);
-    }
-  }, [currentFilter, imageSrc]);
+      try {
+        // A render the user superseded before it started painting is dropped here.
+        // One already inside `renderDuotone` cannot be cancelled from this side — the
+        // decode and the draw are one call — which is why the flag below is cleared
+        // only by the newest ticket, never by a stale one.
+        if (!ticket.active) return;
+        await Promise.all([
+          renderDuotone(previewCanvasRef.current, imageSrc, {
+            classic: currentFilter.classic,
+            reverse: currentFilter.reverse,
+          }),
+          renderDuotone(exportCanvasRef.current, imageSrc, {
+            classic: currentFilter.classic,
+            reverse: currentFilter.reverse,
+          }),
+        ]);
+      } catch (renderError) {
+        console.error(renderError);
+        setError(
+          (renderError instanceof Error
+            ? renderError.message
+            : undefined) ||
+            "Failed to render duotone preview.",
+        );
+      } finally {
+        if (ticket.active) setIsRendering(false);
+      }
+    },
+    [currentFilter, imageSrc],
+  );
 
   useEffect(() => {
     if (debounceRef.current) {
@@ -98,14 +110,21 @@ export default function useDuotoneCreator() {
     }
 
     if (!imageSrc) {
+      setIsRendering(false);
       return undefined;
     }
 
+    // The export card waits on this flag, so it has to cover the debounce window
+    // as well as the paint: the button must not enable on a canvas that still
+    // holds the previous picture (PG-35).
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
     debounceRef.current = setTimeout(() => {
-      renderCanvases();
+      void renderCanvases(ticket);
     }, 150);
 
     return () => {
+      ticket.active = false;
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
@@ -181,7 +200,7 @@ export default function useDuotoneCreator() {
 
   return {
     exportCard: {
-      disabled: !imageSrc,
+      disabled: !imageSrc || isRendering,
       exportMetadata: [
         ["Filter", currentFilter.label],
         ["Image", imageFilename || "-"],

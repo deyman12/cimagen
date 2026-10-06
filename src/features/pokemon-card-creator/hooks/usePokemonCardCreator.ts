@@ -3,6 +3,7 @@ import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -73,7 +74,7 @@ export default function usePokemonCardCreator() {
       });
   }, []);
 
-  const renderCanvases = useCallback(async () => {
+  const renderCanvases = useCallback(async (ticket: RenderTicket) => {
     if (
       !title.trim() ||
       !description.trim() ||
@@ -81,9 +82,10 @@ export default function usePokemonCardCreator() {
       !templates.length ||
       !previewCanvasRef.current ||
       !exportCanvasRef.current
-    )
+    ) {
+      if (ticket.active) setIsRendering(false);
       return;
-    setIsRendering(true);
+    }
     setError(null);
     try {
       const solidFontPath = `${import.meta.env.BASE_URL}fonts/pocard/solid.ttf`;
@@ -100,6 +102,7 @@ export default function usePokemonCardCreator() {
         descFontPath,
         assetsBasePath,
       );
+      if (!ticket.active) return;
       // NOTE (behavior freeze): refs are guaranteed non-null by the guard above
       // and browsers always return a 2D context; the extra `return` keeps the
       // original control flow while satisfying strict null checks.
@@ -116,16 +119,26 @@ export default function usePokemonCardCreator() {
       console.error(err);
       setError("Failed to generate card. Please try again.");
     } finally {
-      setIsRendering(false);
+      if (ticket.active) setIsRendering(false);
     }
   }, [title, description, imageSrc, templateIndex, resizeMethod, templates]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!title.trim() || !description.trim() || !imageSrc || !templates.length)
+    if (!title.trim() || !description.trim() || !imageSrc || !templates.length) {
+      setIsRendering(false);
       return undefined;
-    debounceRef.current = setTimeout(renderCanvases, 220);
+    }
+    // The card's name is the title, so this flag is what keeps
+    // `pokemon_card_SQUIRTLE.png` from arriving with PIKACHU's pixels (PG-35) —
+    // it has to be raised when the title changes, not when the timer fires.
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
+    debounceRef.current = setTimeout(() => {
+      void renderCanvases(ticket);
+    }, 220);
     return () => {
+      ticket.active = false;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [
@@ -214,7 +227,12 @@ export default function usePokemonCardCreator() {
   return {
     exportCanvasRef,
     exportCard: {
-      disabled: !title.trim() || !description.trim() || !imageSrc,
+      disabled:
+        !title.trim() ||
+        !description.trim() ||
+        !imageSrc ||
+        !templates.length ||
+        isRendering,
       exportMetadata: [
         ["Template", `${templateIndex + 1}`],
         ["Resize", resizeMethod],

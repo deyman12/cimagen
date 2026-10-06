@@ -112,8 +112,13 @@ export default function useBlueArchiveLogo() {
       clearTimeout(debounceRef.current);
     }
 
+    // Raised before the timer, not inside it: the export card waits on this flag,
+    // and the canvas still holds the previous composition during the debounce
+    // (PG-35). The `active` closure below is what keeps a superseded render from
+    // clearing it early or painting over the newer frame.
+    setIsRendering(true);
+
     debounceRef.current = setTimeout(async () => {
-      setIsRendering(true);
       setError(null);
 
       try {
@@ -290,6 +295,7 @@ export default function useBlueArchiveLogo() {
     exportCanvasRef,
     exportCard: {
       copyState: copiedKey,
+      disabled: isRendering,
       exportFormat,
       exportFormats: BLUEARCHIVE_EXPORT_FORMAT_OPTIONS,
       exportMetadata,

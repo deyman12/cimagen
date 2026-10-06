@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -68,19 +69,20 @@ export default function useThumbnailCreator() {
     useEditHistory("thumbnail");
   useBeforeUnload(isDirty);
 
-  const renderCanvases = useCallback(async () => {
+  const renderCanvases = useCallback(async (ticket: RenderTicket) => {
     // Capture refs once so the null-check narrowing survives the later
     // setState/await calls (same control flow as the original guard).
     const previewCanvas = previewCanvasRef.current;
     const exportCanvas = exportCanvasRef.current;
     if (!previewCanvas || !exportCanvas) {
+      if (ticket.active) setIsRendering(false);
       return;
     }
 
-    setIsRendering(true);
     setError(null);
 
     try {
+      if (!ticket.active) return;
       // The preview is CSS-stretched to the card width, so it is rendered at
       // device pixel ratio; the export canvas stays at the advertised 800x400
       // because downloadCanvas and the history preview read its bitmap.
@@ -97,7 +99,7 @@ export default function useThumbnailCreator() {
           : "Failed to render thumbnail preview.",
       );
     } finally {
-      setIsRendering(false);
+      if (ticket.active) setIsRendering(false);
     }
   }, [bgColor, text]);
 
@@ -106,11 +108,17 @@ export default function useThumbnailCreator() {
       clearTimeout(debounceRef.current);
     }
 
+    // The title is the filename, so this is the route where an early click does
+    // the most damage: the artifact arrives named for the new title carrying the
+    // old one's pixels (PG-35).
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
     debounceRef.current = setTimeout(() => {
-      renderCanvases();
+      void renderCanvases(ticket);
     }, 150);
 
     return () => {
+      ticket.active = false;
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
@@ -183,7 +191,7 @@ export default function useThumbnailCreator() {
   return {
     error,
     exportCard: {
-      disabled: !text.trim(),
+      disabled: !text.trim() || isRendering,
       exportMetadata,
       exportingFormats,
       onExport: handleExport,

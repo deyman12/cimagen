@@ -309,6 +309,51 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **An enabled export button now means the picture is already on the canvas (`PG-35`, P1).** The nine Gen-1 gag
+  creators gated their export card on *input* state (`disabled: !imageSrc`) while the download canvas was painted
+  120–220 ms later behind a `setTimeout` debounce plus an async decode, so the first click after a change
+  downloaded the **previous** frame — and because the filename is computed from React state at click time, what
+  arrived was the old picture under the new name (`reports/109` §3). The fix is the flag the hooks already carried:
+  `setIsRendering(true)` moves out of the timer callback into the scheduling effect, so it covers the debounce window
+  as well as the paint; `exportCard.disabled` gains it (`!imageSrc || isRendering`, and `pokemon-card-creator`'s gate
+  also gains the `!templates.length` its effect already refused on); and `bluearchive-logo`, whose export card is a
+  component rather than a hook object, threads it through as a `disabled` prop that covers **Copy** as honestly as
+  Download — both buttons read the same canvas. Guarding the flag's *exit* is not decoration: an effect-raised flag
+  whose render bails on a null canvas ref would never come down, leaving a permanently disabled button and a spinning
+  overlay, which is worse than the stale frame it prevents. Second half, one new type — `RenderTicket` in
+  `shared/lib/canvasUtils.ts` — a per-attempt `{ active }` the effect revokes in its own cleanup, so a render the user
+  superseded mid-decode neither clears the flag (reopening the button over an unfinished frame) nor writes its pixels
+  over the newer ones. `paperwriter`'s catch is inside that check because its artifact is `pages` state: a superseded
+  failure's `setPages([])` used to be able to land after the newer note succeeded and disable the export with nothing
+  wrong on screen. `bluearchive-logo` needed no ticket — its `let active` closure was the in-repo shape this phase
+  copied, alongside `useImageAdjust`'s synchronous raise and `disabled: !hasCanvas || isAdjusting`.
+  **Measured on the built app** (`.scratch/pg35-gate.mjs`, 9 routes × 2 cases, 54/54): the export gate closed for every
+  one of the 18 mutations and reopened in **153–242 ms**, and a click on the first 5 ms poll that found it enabled
+  produced the settled artifact in all 18 — including the three pairs `reports/109` had measured *together*
+  (`HELLO WORLD dc13b060` vs `TOTALLY DIFFERENT cbe7d93f`; `phlogo_LEFT 761 px 3c6591a1` vs `ZZZZ 776 px a15e78cb`;
+  `PIKACHU 37f6d1e2` vs `SQUIRTLE 74b4ff1f`) now coming apart, with `duotone Original` returning a real 128×128 instead
+  of the browser's 300×150 and `wasted` returning the upload's own 1000×673 rather than the square's 1000×1000. The
+  overlap case — mutate, wait 200 ms so the superseded render is genuinely in flight, mutate again, click on the first
+  enable — landed on the last frame on all nine and on neither earlier one.
+  **The claim is now tested through the button, not around it.** The nine `PG-31` specs dropped their
+  canvas-signature plumbing: `expect(pngButton).toBeEnabled()` is the settle signal, and a new
+  `expectRepaintGate` helper asserts the control goes dark on the change and lights only on the finished frame, so a
+  gate regression fails an *artifact* assertion instead of hiding inside a wait. `waitForNewRender` survives for the two
+  routes the gate deliberately does not cover, and `waitForRenderQuiet` — whose only users were these nine — is deleted.
+  Enforcement is a census, not a list: `tests/unit/render-debounce-gate.test.ts` (**6** arms) walks all of
+  `src/features` and joins by shape (a `useState(false)` busy flag whose setter an effect writes, in a feature that also
+  downloads), finding **21** features — **10** gated (the nine plus `image-adjust`, whose membership proves the detector
+  reads code rather than names) and **11** named exemptions that each have to keep earning one of two structural proofs:
+  seven gate on a *produced value* (`svgOutput`, `hasPixelArt`, …) and four re-derive the artifact at export
+  (`removeBackground`, `renderMeme`, …) like `advanced-cropper` scales at export time — which is why the guard also
+  refuses to let `advanced-cropper` acquire a render-flag gate, the one route whose first click was honest from the
+  start. A planted pre-fix snippet proves both arms fire. Gates: tsc×2 clean, lint 0e/**89w** (from **82w**: seven
+  `react-hooks/set-state-in-effect` warnings this fix *requires* — the flag must be raised in the effect body, which is
+  exactly what that rule discourages, and `useImageAdjust.ts` already paid it; the alternative placement is the shipped
+  defect), unit **607/57** (+6), full browser suite **490/490** (4.5 m). One earlier run of the same build lost
+  `reliability/reset-defaults` once and passed it on retry — the load-sensitivity family **PG-25** already owns, not a
+  new mechanism (`reports/110`).
+
 - **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
   rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
   disabled fade again; **5** did, byte-identical (`face-blur`'s and `image-upscaler`'s result-details cards,

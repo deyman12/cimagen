@@ -2,12 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadFile } from "../helpers/upload";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
-  waitForRenderQuiet,
   type ArtifactFingerprint,
 } from "../helpers/artifact";
 
@@ -26,13 +24,13 @@ import {
  * (`duotone_original_small-image.png`, `duotone_reverse_small-image.png`), and
  * Original and Reverse are different pictures at the same size.
  *
- * This hook is where the stale-frame mechanism is clearest, which is why the waits
- * below are written out rather than hidden in a helper: the export card is
- * `disabled: !imageSrc` (`useDuotoneCreator.ts:184`) while the picture is drawn
- * 150 ms later through an async decode (`:104`). Clicking the instant the button
- * enables therefore downloads the browser's untouched 300×150 canvas — measured on
- * the first PG-31 run, where `Original` came back 300×150. That is PG-35, not this
- * spec's subject; this spec's subject is the four modes.
+ * This is the route where the stale-frame mechanism was clearest: the export card
+ * used to read `disabled: !imageSrc` while the picture was drawn 150 ms later
+ * through an async decode, so the first PG-31 run watched `Original` come back as
+ * the browser's untouched 300×150 canvas. PG-35 closed that — the card now waits on
+ * `isRendering`, which the render effect raises before it schedules the paint. The
+ * specs here therefore use the button itself as the settle signal, and each mode
+ * change asserts the gate closes on the way.
  */
 
 const MODES = ["Original", "Classic", "Reverse", "Classic & Reverse"] as const;
@@ -41,61 +39,57 @@ type Shot = {
   mode: (typeof MODES)[number];
   name: string;
   fingerprint: ArtifactFingerprint;
-  /** Canvas signature the repaint settled on, for the next mode to compare with. */
-  rendered: string;
 };
 
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 
-async function openDuotone(page: Page): Promise<string> {
+async function openDuotone(page: Page): Promise<void> {
   await page.goto(appUrl("/duotone-creator"), { waitUntil: "domcontentloaded" });
   await expect(
     page.getByText("Upload an image to see preview"),
     "the empty page promises a preview it cannot yet make",
   ).toBeVisible({ timeout: 20_000 });
-  const atRest = await canvasSignature(page);
   await uploadFile(page, FIXTURES.smallImage);
   await expect(
     pngButton(page),
-    "export enables once an image is uploaded",
+    "export enables once the upload has been painted",
   ).toBeEnabled({ timeout: 30_000 });
-  return waitForNewRender(page, atRest, "the upload paints the duotone canvas");
 }
 
+/**
+ * Picking a mode closes the export gate for the repaint and reopens it on the
+ * finished frame, which is what makes the download below a claim about the mode
+ * rather than about whichever frame happened to be on the canvas.
+ */
 async function exportMode(
   page: Page,
   mode: (typeof MODES)[number],
-  previous: string,
 ): Promise<Shot> {
-  await page.getByRole("button", { name: mode, exact: true }).click();
-  const rendered = await waitForNewRender(page, previous, `${mode} repaints`);
-  return downloadMode(page, mode, rendered);
+  const button = pngButton(page);
+  await expectRepaintGate(
+    button,
+    () => page.getByRole("button", { name: mode, exact: true }).click(),
+    `${mode} repaints`,
+  );
+  return downloadMode(page, mode);
 }
 
-/** The frame the page is already showing, which needs no repaint to be true. */
+/** The frame the page is already showing: no repaint is owed, so no gate closes. */
 async function exportAtRest(page: Page): Promise<Shot> {
-  const rendered = await waitForRenderQuiet(page, "the default filter");
-  return downloadMode(page, "Original", rendered);
+  return downloadMode(page, "Original");
 }
 
 async function downloadMode(
   page: Page,
   mode: (typeof MODES)[number],
-  rendered: string,
 ): Promise<Shot> {
-  await expect
-    .poll(() => pngButton(page).isEnabled(), {
-      message: `${mode} finished re-rendering`,
-    })
-    .toBe(true);
   const file = await downloadBytes(page, () => pngButton(page).click(), {
     extension: "png",
   });
   return {
     mode,
     name: file.name,
-    rendered,
     fingerprint: await fingerprintImage(page, file.bytes),
   };
 }
@@ -106,19 +100,18 @@ test.describe("duotone-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    let rendered = await openDuotone(page);
+    await openDuotone(page);
 
     const shots: Shot[] = [];
     for (const mode of MODES) {
       // "Original" is the hook's own default (`useDuotoneCreator.ts:36`), so the
       // canvas the upload settled is already that picture and clicking the button
       // again repaints nothing. It is exported as the at-rest frame instead.
-      const shot =
+      shots.push(
         mode === "Original"
           ? await exportAtRest(page)
-          : await exportMode(page, mode, rendered);
-      rendered = shot.rendered;
-      shots.push(shot);
+          : await exportMode(page, mode),
+      );
     }
 
     for (const shot of shots) {
@@ -157,10 +150,10 @@ test.describe("duotone-creator: the tool surface", () => {
 
   test("a mode is a recolour, not a resize", async ({ page }) => {
     test.setTimeout(120_000);
-    const rendered = await openDuotone(page);
+    await openDuotone(page);
 
-    const classic = await exportMode(page, "Classic", rendered);
-    const reverse = await exportMode(page, "Reverse", classic.rendered);
+    const classic = await exportMode(page, "Classic");
+    const reverse = await exportMode(page, "Reverse");
     expect(
       [reverse.fingerprint.width, reverse.fingerprint.height],
       "switching mode leaves the canvas the size the upload made it",

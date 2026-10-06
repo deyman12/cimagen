@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
+import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import type {
@@ -66,34 +67,39 @@ export default function useStatisticFrameCreator() {
   ) as EditHistory<StatisticFrameHistoryState>;
   useBeforeUnload(isDirty);
 
-  const renderCanvases = useCallback(async () => {
-    const previewCanvas = previewCanvasRef.current;
-    const exportCanvas = exportCanvasRef.current;
-    if (!imageSrc || !previewCanvas || !exportCanvas) {
-      return;
-    }
+  const renderCanvases = useCallback(
+    async (ticket: RenderTicket) => {
+      const previewCanvas = previewCanvasRef.current;
+      const exportCanvas = exportCanvasRef.current;
+      if (!imageSrc || !previewCanvas || !exportCanvas) {
+        if (ticket.active) setIsRendering(false);
+        return;
+      }
 
-    setIsRendering(true);
-    setError(null);
+      setError(null);
 
-    try {
-      await Promise.all([
-        renderStatisticFrame(previewCanvas, imageSrc, topText, bottomText),
-        renderStatisticFrame(exportCanvas, imageSrc, topText, bottomText),
-      ]);
-      setPreviewSize({ width: previewCanvas.width, height: previewCanvas.height });
-    } catch (renderError) {
-      console.error(renderError);
-      // NOTE: original read `.message` off the caught value untyped; kept the
-      // message-or-fallback behavior instead of narrowing to Error only.
-      setError(
-        (renderError as { message?: string } | null)?.message ||
-          "Failed to render statistic frame.",
-      );
-    } finally {
-      setIsRendering(false);
-    }
-  }, [bottomText, imageSrc, topText]);
+      try {
+        if (!ticket.active) return;
+        await Promise.all([
+          renderStatisticFrame(previewCanvas, imageSrc, topText, bottomText),
+          renderStatisticFrame(exportCanvas, imageSrc, topText, bottomText),
+        ]);
+        if (!ticket.active) return;
+        setPreviewSize({ width: previewCanvas.width, height: previewCanvas.height });
+      } catch (renderError) {
+        console.error(renderError);
+        // NOTE: original read `.message` off the caught value untyped; kept the
+        // message-or-fallback behavior instead of narrowing to Error only.
+        setError(
+          (renderError as { message?: string } | null)?.message ||
+            "Failed to render statistic frame.",
+        );
+      } finally {
+        if (ticket.active) setIsRendering(false);
+      }
+    },
+    [bottomText, imageSrc, topText],
+  );
 
   useEffect(() => {
     if (debounceRef.current) {
@@ -102,14 +108,21 @@ export default function useStatisticFrameCreator() {
 
     if (!imageSrc) {
       setPreviewSize(null);
+      setIsRendering(false);
       return undefined;
     }
 
+    // Set before the timer, not inside it: the export card waits on this flag and
+    // the statistic the user typed is not on the canvas until the pass has run
+    // (PG-35).
+    setIsRendering(true);
+    const ticket: RenderTicket = { active: true };
     debounceRef.current = setTimeout(() => {
-      renderCanvases();
+      void renderCanvases(ticket);
     }, 180);
 
     return () => {
+      ticket.active = false;
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
@@ -193,7 +206,7 @@ export default function useStatisticFrameCreator() {
 
   return {
     exportCard: {
-      disabled: !imageSrc,
+      disabled: !imageSrc || isRendering,
       exportMetadata: [
         ["Image", imageFilename || "-"],
         [

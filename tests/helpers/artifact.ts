@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { expect, type Download, type Page } from "@playwright/test";
+import { expect, type Download, type Locator, type Page } from "@playwright/test";
 import { expectDownload } from "./downloads";
 
 /**
@@ -180,14 +180,19 @@ export function canvasSignature(page: Page): Promise<string> {
  * Wait until the app has actually repainted after a parameter changed, and say
  * which repaint was owed if it never comes.
  *
- * This exists because `PNG` enables on the *input* state, not the rendered one:
- * the creator hooks gate export with something like `disabled: !imageSrc` and then
- * draw behind a 150 ms debounce plus an async image decode
- * (`useDuotoneCreator.ts:104`, `:184`). So a spec that clicks the instant
- * `toBeEnabled()` lands gets the previous frame — which is what 15 of the 25 PG-31
- * tests did on their first run, and what PG-35 records as a product defect. A real
- * user watches the preview and clicks when it has stopped changing; this is that
- * wait, made of the preview's own pixels rather than a guessed timeout.
+ * This is the wait a spec needs on a route whose export gate does *not* cover the
+ * paint — `advanced-cropper`, which scales at export time and never repaints its
+ * preview when Output Width changes, and `image-to-line-art`, which re-traces at
+ * export and whose preview is a debounced render nobody gates. Both were measured
+ * honest from the first click in `reports/109` §3, so their artifacts need the
+ * preview's own pixels as the settle signal.
+ *
+ * The nine creator routes PG-35 fixed no longer come here: their export button now
+ * closes for the repaint, so `expectRepaintGate` and a `toBeEnabled()` are the
+ * stronger claim — a gate regression fails an artifact assertion instead of hiding
+ * inside a wait. The mechanism this helper was written around (an export gated on
+ * `!imageSrc` over a canvas drawn 150 ms later) is what
+ * `tests/unit/render-debounce-gate.test.ts` now refuses.
  *
  * Settling is defined as *changed from `previous`, then quiet for four
  * consecutive samples*. Quietness alone would be satisfied by the debounce window
@@ -223,32 +228,30 @@ export async function waitForNewRender(
 }
 
 /**
- * The weaker half of `waitForNewRender`: the canvas has been still for four
- * samples, whether or not it ever moved. Used before an *at-rest* export, where
- * the page rendered on mount and there is no earlier frame to be different from.
+ * PG-35, asserted where a user sits: change a parameter and the export control
+ * closes for the repaint, then reopens on the finished frame.
+ *
+ * The disabled half starts polling *before* the mutation, because a 150 ms debounce
+ * is shorter than a Playwright round-trip and an assertion that begins afterwards
+ * can watch the window open and shut from the wrong side. The enabled half is the
+ * settle signal every pixel assertion below then relies on: the button's own
+ * honesty replaced the canvas-signature polling this file used to need.
  */
-export async function waitForRenderQuiet(
-  page: Page,
+export async function expectRepaintGate(
+  button: Locator,
+  mutate: () => Promise<void>,
   what: string,
-): Promise<string> {
-  let last = "";
-  let quiet = 0;
-  await expect
-    .poll(
-      async () => {
-        const current = await canvasSignature(page);
-        quiet = current === last ? quiet + 1 : 0;
-        last = current;
-        return quiet >= 3 ? "quiet" : "moving";
-      },
-      {
-        message: `${what}: the page's canvas would not stop changing`,
-        timeout: 25_000,
-        intervals: [80, 80, 120],
-      },
-    )
-    .toBe("quiet");
-  return last;
+): Promise<void> {
+  const closed = expect(
+    button,
+    `${what}: the export gate closes for the repaint`,
+  ).toBeDisabled();
+  await mutate();
+  await closed;
+  await expect(
+    button,
+    `${what}: the gate reopens only once the new frame is painted`,
+  ).toBeEnabled({ timeout: 30_000 });
 }
 
 /**

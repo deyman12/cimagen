@@ -2,11 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadFile } from "../helpers/upload";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
   type ArtifactFingerprint,
 } from "../helpers/artifact";
 
@@ -39,20 +38,17 @@ const pngButton = (page: Page) =>
 const topTextField = (page: Page) => page.locator('main input[type="text"]').nth(0);
 const bottomTextField = (page: Page) => page.locator('main input[type="text"]').nth(1);
 
-async function openFrame(page: Page): Promise<string> {
+async function openFrame(page: Page): Promise<void> {
   await page.goto(appUrl("/statistic-frame-creator"), { waitUntil: "domcontentloaded" });
-  const atRest = await canvasSignature(page);
   await uploadFile(page, FIXTURES.textImage);
   await expect(
     pngButton(page),
     "export enables once the frame has its background",
   ).toBeEnabled({ timeout: 30_000 });
-  // The renderer is debounced and the button enables before the pass has run. The
-  // first draft of this spec covered that with `waitForTimeout(2_600)`, which only
-  // settled the *upload* — the two text changes below stayed in the race, and on
-  // the first PG-31 run both exported the untyped frame (checksum `5cce5127`).
-  // Waiting on the canvas is what actually closes the window, and it is PG-35.
-  return waitForNewRender(page, atRest, "the upload is framed");
+  // PG-35 put the debounced render behind this button: it goes dark the moment the
+  // input changes and lights up only when the frame that will be downloaded has been
+  // painted. So the button is the settle signal here, and `expectRepaintGate` below
+  // is what proves the artifact is fresh rather than merely eventual.
 }
 
 async function exportFrame(page: Page) {
@@ -72,7 +68,7 @@ test.describe("statistic-frame-creator: the tool surface", () => {
   }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openFrame(page);
+    await openFrame(page);
 
     const defaults = await exportFrame(page);
     expect(defaults.name, "the file is named after the image, not the statistic").toBe(
@@ -83,8 +79,11 @@ test.describe("statistic-frame-creator: the tool surface", () => {
       "the export keeps the uploaded 840×566 shape"
     ).toEqual([840, 566]);
 
-    await topTextField(page).fill("ONE FRAMES");
-    await waitForNewRender(page, rendered, "the top line is written into the frame");
+    await expectRepaintGate(
+      pngButton(page),
+      () => topTextField(page).fill("ONE FRAMES"),
+      "the top line is written into the frame",
+    );
     const typed = await exportFrame(page);
     expect(
       [typed.fingerprint.width, typed.fingerprint.height],
@@ -102,11 +101,14 @@ test.describe("statistic-frame-creator: the tool surface", () => {
   test("the bottom line is its own control", async ({ page }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openFrame(page);
+    await openFrame(page);
 
     const before = await exportFrame(page);
-    await bottomTextField(page).fill("RECORDED TODAY");
-    await waitForNewRender(page, rendered, "the bottom line is written into the frame");
+    await expectRepaintGate(
+      pngButton(page),
+      () => bottomTextField(page).fill("RECORDED TODAY"),
+      "the bottom line is written into the frame",
+    );
     const after = await exportFrame(page);
     expectPixelsChanged(
       before.fingerprint,

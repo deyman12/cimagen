@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 import {
-  canvasSignature,
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
-  waitForNewRender,
   type ArtifactFingerprint,
 } from "../helpers/artifact";
 
@@ -21,10 +20,12 @@ import {
  * (`a-thumbnail-title.png`, `other-title-entirely.png`); the single colour control
  * paints the artifact, taking the red channel from 0 to 315,809 pixels.
  *
- * Both of those measurements needed the repaint wait this spec now performs. On the
- * first PG-31 run the retitled export kept the first title's checksum and the red
- * picker left 0 red pixels in the file: the name and the state change immediately,
- * the canvas arrives behind the debounce (PG-35).
+ * Both of those measurements originally needed a canvas wait: on the first PG-31 run
+ * the retitled export kept the first title's checksum and the red picker left 0 red
+ * pixels in the file, because the name and the state change immediately while the
+ * canvas arrived behind the debounce. PG-35 closed that window in the product, so
+ * this spec now reads freshness from the export button itself — the old expectations
+ * are still the claim, they are simply no longer reachable by a stale frame.
  */
 
 const pngButton = (page: Page) =>
@@ -33,16 +34,14 @@ const pngButton = (page: Page) =>
 /** The "Title Text" caption is an unattached `<label>`; the textarea is the field. */
 const titleField = (page: Page) => page.locator("main textarea").first();
 
-async function openThumbnail(page: Page, title: string): Promise<string> {
+async function openThumbnail(page: Page, title: string): Promise<void> {
   await page.goto(appUrl("/thumbnail-creator"), { waitUntil: "domcontentloaded" });
   await expect(titleField(page)).toBeVisible({ timeout: 20_000 });
-  const atRest = await canvasSignature(page);
   await titleField(page).fill(title);
   await expect(
     pngButton(page),
     "export enables once the thumbnail has a title",
   ).toBeEnabled({ timeout: 30_000 });
-  return waitForNewRender(page, atRest, "the titled thumbnail paints");
 }
 
 async function exportThumb(page: Page) {
@@ -60,7 +59,7 @@ test.describe("thumbnail-creator: the tool surface", () => {
   test("the title decides the file's name and its pixels", async ({ page }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openThumbnail(page, "A THUMBNAIL TITLE");
+    await openThumbnail(page, "A THUMBNAIL TITLE");
 
     const first = await exportThumb(page);
     expect(first.name, "the slug of the title becomes the filename").toBe(
@@ -71,8 +70,11 @@ test.describe("thumbnail-creator: the tool surface", () => {
       "a thumbnail is 800×400 whatever it says on it"
     ).toEqual([800, 400]);
 
-    await titleField(page).fill("OTHER TITLE ENTIRELY");
-    await waitForNewRender(page, rendered, "the new title paints");
+    await expectRepaintGate(
+      pngButton(page),
+      () => titleField(page).fill("OTHER TITLE ENTIRELY"),
+      "the new title paints",
+    );
     const second = await exportThumb(page);
     expect(second.name, "a new title renames the artifact").toBe(
       "other-title-entirely.png",
@@ -89,7 +91,7 @@ test.describe("thumbnail-creator: the tool surface", () => {
   test("the colour control paints the exported pixels", async ({ page }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
-    const rendered = await openThumbnail(page, "A THUMBNAIL TITLE");
+    await openThumbnail(page, "A THUMBNAIL TITLE");
 
     const before = await exportThumb(page);
     expect(
@@ -101,8 +103,11 @@ test.describe("thumbnail-creator: the tool surface", () => {
     expect(await colour.inputValue(), "the picker starts from the dark default").toBe(
       "#020617",
     );
-    await colour.fill("#ff0000");
-    await waitForNewRender(page, rendered, "the picked colour paints");
+    await expectRepaintGate(
+      pngButton(page),
+      () => colour.fill("#ff0000"),
+      "the picked colour paints",
+    );
     const after = await exportThumb(page);
     expect(
       after.fingerprint.redPixels,
