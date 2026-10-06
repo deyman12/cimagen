@@ -135,6 +135,27 @@ release boundary, because no release has been cut.
   nothing, reporting green. The gate is honest about its one blind spot — widen its home exemption and it
   will bless a real orphan — which is why the unit layer stands behind it rather than trusting it
   (`reports/89`).
+- **Image Compressor (`/image-compressor`)** — the 30th tool and wave 1's first row (EX-01). Its promise is a
+  file size, so the tool measures instead of asserting: encoder quality is binary-searched (0.05–0.95, ε=0.02,
+  six midpoints plus an explicit floor attempt), and when nothing fits at full size the **dimensions** step down
+  ×0.8 per pass to a 0.2 floor and the search runs again — nine passes before it hands back the smallest encode
+  it found and says the target was missed. PNG has no quality knob, so its passes are one encode each and the
+  copy states that rather than walking a parameter. The roadmap's third clause is the reason the search reads
+  `blob.type` at all: this Chromium was asked for `image/avif` and **returned a PNG successfully** — no throw, no
+  warning — so every attempt is judged by what the blob actually is and a fallback ends the search instead of
+  spending six encodes on a quality value the substituted encoder never read. Its input is wider than the shared
+  allow-list by exactly one type for the mirror-image reason: the same browser *does* decode AVIF (a 22×22
+  ffmpeg-produced file loads at `naturalWidth` 22) while refusing to encode it. That asymmetry is why the
+  compressor carries a local eight-MIME `accept` and the shared validator stays six, and why
+  `tests/unit/format-claim-sites.test.ts` now permits a wide sentence **only** on a route that pairs it with its
+  own local `accept` and drives it through `tests/tools/format-matrix.spec.ts` — six shared rows decode and
+  export under the *sniffed* extension, AVIF is a measured row, and the negative control refuses the same bytes at
+  the palette picker, so "wider" is a measurement of one surface rather than unnoticed global drift. Eleven census
+  ledgers re-pinned (shell consumers 26→27, export cards 24→25, error sites 29→30, long-job surfaces 4→5, intake
+  routes 22→23, registry locs 30→31, Edit 5→6 …) because the tool was **born into** the Stage 2 architecture
+  rather than folded onto it afterwards: no bespoke shell, no hand-authored button, and it opts in to **no**
+  discovery edge because nothing on the site was worth naming next to it. Its thumbnail is a screenshot of its own
+  built page, not drawn artwork — EX-08's design deliverable is still the owner's (`reports/103`).
 
 ### Changed
 - Accessibility floor: a visible `:focus-visible` ring, a

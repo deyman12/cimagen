@@ -199,6 +199,14 @@
       "image": "/cimagen/images/sample_image_upscaler.webp"
     },
     {
+      "path": "image-compressor",
+      "pageKey": "image-compressor",
+      "title": "Image Compressor - Target File Size Optimizer | CimaGen",
+      "description": "Compress images toward a target file size in the browser by searching encoder quality and dimensions, with the real encode reported honestly.",
+      "keywords": "image compressor, reduce file size, target kb, jpeg compressor, webp compressor, browser image optimizer",
+      "image": "/cimagen/images/sample_image_compressor.webp"
+    },
+    {
       "path": "html-to-image",
       "pageKey": "html-to-image",
       "title": "HTML to Image - Browser Screenshot Tool | CimaGen",

@@ -74,10 +74,10 @@ describe("the error box is one component (D5 single-source census)", () => {
     expect(text).toContain("if (!error) {");
   });
 
-  it("is reached by every tool that renders an error (29 sites)", () => {
-    // Stage 1 item 4 moved 26 of those sites behind `ToolPageLayout`'s `error`
+  it("is reached by every tool that renders an error (30 sites)", () => {
+    // Stage 1 item 4 moved 27 of those sites behind `ToolPageLayout`'s `error`
     // slot, so "the tool imports ErrorBanner" is no longer the observable shape —
-    // "the tool reaches exactly one banner" is, and it is the same claim: 26
+    // "the tool reaches exactly one banner" is, and it is the same claim: 27
     // pages route the text through the shell, 3 outliers still render it
     // themselves, no page does both, and the shared component is the only thing
     // any of them resolve to.
@@ -107,7 +107,7 @@ describe("the error box is one component (D5 single-source census)", () => {
         entry.rel.endsWith("Page.tsx") &&
         /<ToolPageLayout[\s\S]*?error=\{/.test(entry.text),
     );
-    expect(throughShell.length, "pages whose error the shell renders").toBe(26);
+    expect(throughShell.length, "pages whose error the shell renders").toBe(27);
 
     // A page that both keeps its own banner and hands the shell an `error` would
     // show the same text twice, so the two sets must not overlap.
@@ -116,6 +116,6 @@ describe("the error box is one component (D5 single-source census)", () => {
       .filter((rel) => directFiles.includes(rel));
     expect(doubleOwners, "pages with two banner owners").toEqual([]);
 
-    expect(throughShell.length + 3, "every tool still owns one error path").toBe(29);
+    expect(throughShell.length + 3, "every tool still owns one error path").toBe(30);
   });
 });

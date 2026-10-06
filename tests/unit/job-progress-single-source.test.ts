@@ -20,7 +20,7 @@ import type { JobProgressProps } from "../../src/shared/ui/JobProgress.tsx";
  *    or non-finite upstream percentage is clamped into the range the element
  *    declares rather than published past it.
  * 2. SINGLE SOURCE. One file in `src/` owns `role="progressbar"` and
- *    `aria-busy`, the four long-job surfaces all import it, and the
+ *    `aria-busy`, the five long-job surfaces all import it, and the
  *    feature-local component it replaced is gone.
  * 3. NOT A LIVE REGION. The stage line is ordinary content here; announcement
  *    stays with the app's single `StatusAnnouncer` (D1), so a progress card
@@ -35,12 +35,13 @@ import type { JobProgressProps } from "../../src/shared/ui/JobProgress.tsx";
 const ROOT = join(__dirname, "..", "..");
 const SHARED_PATH = join(ROOT, "src", "shared", "ui", "JobProgress.tsx");
 
-/** The four surfaces the census measured as long enough to need a contract. */
+/** The five surfaces the census measured as long enough to need a contract. */
 const ADOPTERS = [
   "src/features/image-upscaler/components/UpscalerLoadingOverlay.tsx",
   "src/features/image-upscaler/components/UpscalerResultDetailsCard.tsx",
   "src/features/ocr-reader/components/OcrTextEditorPane.tsx",
   "src/features/background-remover/components/BeforeAfterPreview.tsx",
+  "src/features/image-compressor/components/CompressorExportCard.tsx",
 ];
 
 function sourceOf(rel: string): string {
@@ -179,7 +180,7 @@ describe("JobProgress — single source", () => {
     expect(owners, "files with their own progressbar/aria-busy").toEqual([]);
   });
 
-  it("is imported by exactly the four measured long-job surfaces", () => {
+  it("is imported by exactly the five measured long-job surfaces", () => {
     const importers = walkFiles(join(ROOT, "src", "features"))
       .map(relOf)
       .filter((rel) => sourceOf(rel).includes("shared/ui/JobProgress.tsx"))
@@ -235,6 +236,7 @@ describe("JobProgress — single source", () => {
     ).toBe(barLabels.size);
     expect([...barLabels.values()].sort()).toEqual(
       [
+        "Compression progress",
         "OCR recognition progress",
         "Upscale inference progress",
         "Upscale preview progress",

@@ -106,11 +106,18 @@ which trips Playwright strict mode; locate option buttons via
 
 ## What is intentionally NOT covered
 
-- **Functional depth**: 8 of 29 tools get end-to-end flows (palette,
-  background-remover, OCR, upscaler, face-blur, app-icon, meme, plus the
-  invalid-input path). The remaining tools get a smoke test only (route
-  renders, no console/HTTP errors). A green suite is **not** full
-  end-to-end coverage.
+- **Functional depth**: **18 of 30** tools get a dedicated end-to-end spec
+  (`tests/tools/<tool>.spec.ts` — app-icon, background-remover, face-blur,
+  html-to-image, ico-converter, image-compressor, image-to-ansi-art, image-to-ascii,
+  image-to-emoji-mosaic, lowres-generator, meme, metadata-viewer, ocr,
+  color-palette-extractor, pdf-converter, svg-converter, image-upscaler, watermark).
+  The other twelve get a smoke test only (route renders, no console/HTTP errors),
+  plus whatever a cross-route spec happens to drive (`format-matrix`, `paste-image`,
+  `invalid-file`, `job-progress`, `reset-defaults`, `shared-*`, `mobile-foundation`
+  each cover the same surface on many routes at once). A green suite is **not** full
+  end-to-end coverage. The twelve un-covered routes are the nine Gen-1 creators and
+  three stylisers — deliberately shallow by HD-06's ruling, which is exactly why they
+  are not credited with depth they do not have.
 - **SEC-004 fragment pastes**: fragments are shell-wrapped **unsanitized** —
   frozen pre-existing behavior (audits/maintenance/03). The spec covers the
   full-document path only and must not be broadened unless the product

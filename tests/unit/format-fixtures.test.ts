@@ -8,11 +8,13 @@ import {
   PROBE_SIZE,
   buildBoundaryPng,
   buildOversizedPng,
+  buildProbeAvif,
   buildProbeBmp,
   buildProbeGif,
   buildProbePng,
   buildProbeSvg,
   buildProbeTiff,
+  compressorProbeAvif,
   crc32,
   probeColorIndex,
   probeFixture,
@@ -445,5 +447,56 @@ describe("probe TIFF", () => {
     expect(Array.from(tiff())).toEqual(Array.from(buildProbeTiff()));
     expect(digest(tiff())).toBe("0babafbac9423368");
     expect(tiff().length).toBe(1623);
+  });
+});
+
+/**
+ * The AVIF is EX-01's evidence that "browsers decode AVIF" is a fact, not a
+ * hope — the compressor's dropzone names it and nothing else in the repo had
+ * ever carried AVIF bytes. Unlike the four hand-built encodings these bytes are
+ * an ffmpeg artefact, so the node layer checks the *container* (what the base64
+ * really decodes to) and the browser leg checks the decode. A hand-verified
+ * `ftyp`/`avif` header walk is the honest amount of trust a wrapped AV1
+ * bitstream can get from a unit test.
+ */
+describe("probe AVIF", () => {
+  it("is a 344-byte ISO-BMFF file whose brand says avif", () => {
+    const avif = buildProbeAvif();
+    const dv = view(avif);
+    expect(avif.length).toBe(344);
+    // Box 1: size | "ftyp" | major brand "avif".
+    expect(dv.readUInt32BE(0)).toBe(32);
+    expect(String.fromCharCode(...Array.from(avif.subarray(4, 8)))).toBe("ftyp");
+    expect(String.fromCharCode(...Array.from(avif.subarray(8, 12)))).toBe("avif");
+    // The last box is `mdat` — the AV1 payload the browser has to decode.
+    const walk: string[] = [];
+    let off = 0;
+    while (off + 8 <= avif.length) {
+      const size = dv.readUInt32BE(off);
+      expect(size, "every box must fit the file").toBeGreaterThan(8);
+      expect(off + size, "and boxes must tile it exactly").toBeLessThanOrEqual(
+        avif.length,
+      );
+      walk.push(String.fromCharCode(...Array.from(avif.subarray(off + 4, off + 8))));
+      off += size;
+    }
+    expect(off, "the walk lands on the end of the file").toBe(avif.length);
+    expect(walk[0]).toBe("ftyp");
+    expect(walk[walk.length - 1]).toBe("mdat");
+  });
+
+  it("reaches the file input as the compressor names it", () => {
+    expect(compressorProbeAvif()).toMatchObject({
+      name: "probe.avif",
+      mimeType: "image/avif",
+    });
+  });
+
+  it("is deterministic and digest-pinned", () => {
+    // The digest of an embedded artefact pins the base64, so swapping the bytes
+    // for some other AVIF is a decision, not drift — same role the four PNG/GIF/
+    // BMP/SVG digests play above.
+    expect(Array.from(buildProbeAvif())).toEqual(Array.from(buildProbeAvif()));
+    expect(digest(buildProbeAvif())).toBe("185de94b29d41663");
   });
 });

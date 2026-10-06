@@ -449,3 +449,35 @@ export function buildProbeTiff(): Uint8Array {
 export function metadataProbeTiff(): BufferFile {
   return { name: "probe.tiff", mimeType: "image/tiff", buffer: buildProbeTiff() };
 }
+
+// ---------------------------------------------------------------- AVIF
+
+/**
+ * A real AVIF of the same 22x22 quadrant picture — EX-01's compressor claims
+ * AVIF *input*, and, following the TIFF lesson above, a name with no fixture
+ * cannot be proved.
+ *
+ * This one is not hand-encoded: AVIF wraps an AV1 bitstream, and a hand-written
+ * AV1 encoder would be the fixture's own untested bug. The bytes come from one
+ * deterministic ffmpeg invocation over `buildProbePng()` output
+ * (`ffmpeg -i probe-22.png -c:v libaom-av1 -cpu-used 8 -crf 20 -pix_fmt yuv420p
+ * -f avif probe-22.avif`, ffmpeg 7.1.1), embedded as base64 so the repository
+ * still carries text, not a binary — 344 bytes either way. Re-running the
+ * command is how the digest is regenerated, not silently re-frozen.
+ *
+ * Like JPEG and WebP, this leg asserts the pipeline, not pixel fidelity:
+ * lossy yuv420p cannot round-trip `#e63946` to the exact hex. What the fixture
+ * must guarantee is that Chromium can decode it — the fact the compressor's
+ * wider claim rests on ("browsers decode AVIF"), measured, not assumed.
+ */
+const PROBE_AVIF_B64 =
+  "AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAA3AAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAWAAAAFgAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAATY29scm5jbHgAAgACAAIAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAA/bWRhdAoKAAAAAiVqbXyAIDIpFAAqAAAAkACAFTiSL9n5rZh4LW6DkmtN0aGGBR9wsdKZUwEeqqxouMA=";
+
+export function buildProbeAvif(): Uint8Array {
+  return Uint8Array.from(Buffer.from(PROBE_AVIF_B64, "base64"));
+}
+
+/** The AVIF as the compressor's file input sees it. */
+export function compressorProbeAvif(): BufferFile {
+  return { name: "probe.avif", mimeType: "image/avif", buffer: buildProbeAvif() };
+}

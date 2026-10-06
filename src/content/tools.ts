@@ -296,6 +296,17 @@ export const tools: ToolDefinition[] = [
     tags: ["upscale", "enhance", "resolution", "lanczos", "ai", "converter"],
   },
   {
+    id: "image-compressor",
+    category: "Edit",
+    title: "Image Compressor",
+    description:
+      "Compress an image toward a target file size by searching encoder quality and, when needed, image dimensions. Download as JPG, WebP, or PNG.",
+    thumbnail: `${BASE}images/sample_image_compressor.webp`,
+    href: "/image-compressor",
+    icon: "fileImage",
+    tags: ["compress", "file size", "optimize", "jpeg", "webp", "target kb"],
+  },
+  {
     id: "html-to-image",
     category: "Convert",
     title: "HTML to Image",

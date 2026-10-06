@@ -7,6 +7,7 @@ import {
   PROBE_COLORS,
   PROBE_SIZE,
   boundaryFile,
+  compressorProbeAvif,
   metadataProbeTiff,
   nonImageFile,
   oversizedFile,
@@ -711,5 +712,143 @@ test.describe("the seven-name copy site: metadata-viewer", () => {
     const json = JSON.parse(fs.readFileSync(path!, "utf8")) as Record<string, string>;
     expect(json.Make, "the tag the fixture wrote").toBe("CimaGen");
     expect(json.Model, "and its second tag").toBe("probe-tiff");
+  });
+});
+
+/**
+ * EX-01 — the copy that claims seven formats at its own route.
+ *
+ * `image-compressor` is the third site whose sentence is wider than the trio,
+ * and the third the §9 rule applies to: a wide claim is allowed only where the
+ * route is driven through this matrix. Its width is exactly one format — AVIF —
+ * claimed locally (`compressorFormats.ts`) because the compressor's promise is
+ * about *decoding input*, which Chromium does, not about encoding it, which
+ * this same Chromium silently refuses by handing back a PNG.
+ *
+ * The claims here are the compressor's own:
+ *   1. the picker publishes the eight-MIME list the sentence is derived from —
+ *      the shared six plus `image/avif`, and nothing wider
+ *   2. every row decodes at this route (preview `naturalWidth`, i.e. the app's
+ *      own `sourceToCanvas` resolved)
+ *   3. the search exports through the real download path, and the filename
+ *      extension is the *sniffed* one — a PNG input clicked under "JPG" lands
+ *      as `.jpg` only if the search actually read `blob.type`
+ *   4. AVIF is a measured row, not a named one: the same fixture the node layer
+ *      digest-pins, uploaded through the chooser and encoded away under target.
+ *
+ * Colour equality is not asserted, same reason as lowres: the pipeline rewrites
+ * pixels, and AVIF/JPEG/WebP rows are lossy sources besides.
+ */
+test.describe("the seven-format copy site: image-compressor", () => {
+  const openCompressor = (page: Page) => openRoute(page, "/image-compressor");
+
+  /** Written as a literal on purpose, like `ACCEPT_MIME_LIST` above. */
+  const COMPRESSOR_ACCEPT =
+    "image/jpeg,image/jpg,image/png,image/webp,image/gif,image/bmp,image/svg+xml,image/avif";
+
+  const previewImg = (page: Page) => page.locator("main img").first();
+
+  test("the picker publishes exactly the compressor's eight-MIME list", async ({
+    page,
+  }) => {
+    await openCompressor(page);
+    const accept = await page
+      .locator('input[type="file"]')
+      .first()
+      .getAttribute("accept");
+    expect(accept).toBe(COMPRESSOR_ACCEPT);
+
+    // The sentence the user reads is the same list, in the shared rendering.
+    await expect(
+      page.getByText(
+        "JPEG, PNG, WebP, GIF, BMP, SVG, AVIF supported (max 20 MB)"
+      )
+    ).toBeVisible();
+  });
+
+  for (const row of ROWS) {
+    test(`${row.label}: decode -> search -> sniffed export`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = trackErrors(page);
+      await openCompressor(page);
+      await uploadFile(page, row.file());
+
+      await expect(previewImg(page), `${row.label} preview renders`).toBeVisible({
+        timeout: 30_000,
+      });
+      expect(
+        await previewImg(page).evaluate((el) => ({
+          width: (el as HTMLImageElement).naturalWidth,
+          height: (el as HTMLImageElement).naturalHeight,
+        })),
+        `${row.label} decodes through the app's canvas loader`
+      ).toEqual({ width: row.width, height: row.height });
+
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 60_000 }),
+        page.getByRole("button", { name: "JPG", exact: true }).click(),
+      ]);
+      const path = await download.path();
+      expect(path, `${row.label} export persisted`).not.toBeNull();
+      expect(fs.statSync(path!).size, `${row.label} export has bytes`).toBeGreaterThan(0);
+      // The extension is read off the encoder's actual output, so a silent
+      // fallback could not hide behind the button's name.
+      expect(
+        download.suggestedFilename(),
+        `${row.label} export name carries the sniffed type`
+      ).toMatch(/^compressed-.+\.jpg$/);
+
+      expect(realErrors(errors), `${row.label} ran without app errors`).toEqual([]);
+    });
+  }
+
+  test("AVIF: the one wider name is a measured row", async ({ page }) => {
+    // The roadmap fact EX-01 rests on — "browsers decode it; the whitelist does
+    // not list it" — proved at the surface that makes the claim. This Chromium
+    // decodes the embedded ffmpeg/libaom file (`naturalWidth` 22) even though
+    // `isValidImage` would reject the same upload at any other picker.
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await openCompressor(page);
+    await uploadFile(page, compressorProbeAvif());
+
+    await expect(previewImg(page), "AVIF preview renders").toBeVisible({
+      timeout: 30_000,
+    });
+    expect(
+      await previewImg(page).evaluate((el) => ({
+        width: (el as HTMLImageElement).naturalWidth,
+        height: (el as HTMLImageElement).naturalHeight,
+      })),
+      "the app's own loader decoded the AVIF"
+    ).toEqual({ width: PROBE_SIZE, height: PROBE_SIZE });
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 60_000 }),
+      page.getByRole("button", { name: "JPG", exact: true }).click(),
+    ]);
+    const path = await download.path();
+    expect(path, "AVIF export persisted").not.toBeNull();
+    expect(fs.statSync(path!).size, "AVIF export has bytes").toBeGreaterThan(0);
+    expect(download.suggestedFilename()).toBe("compressed-probe.jpg");
+
+    expect(realErrors(errors), "AVIF ran without app errors").toEqual([]);
+  });
+
+  test("AVIF input rejects at the shared six-format pickers, which is the point", async ({
+    page,
+  }) => {
+    // The negative control, so "wider" is a measurement and not a vibe: the
+    // *same bytes* at the palette surface (shared `isValidImage`) are refused.
+    // Without this row the compressor block could not distinguish a local
+    // widening from a global one that drifted silently.
+    test.setTimeout(120_000);
+    await openRoute(page, "/color-palette-extractor");
+    await uploadFile(page, compressorProbeAvif());
+    await expect(
+      page.getByText("Please select a valid image file."),
+      "the shared validator does not accept AVIF"
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(preview(page)).toHaveCount(0);
   });
 });

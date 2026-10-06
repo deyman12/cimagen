@@ -9,7 +9,7 @@ import { imageFromPaste, isEditableTarget } from "../../src/shared/lib/pasteImag
  * PG-06 — the paste door. Before this phase the product wrote to the clipboard
  * from seven features and read from it nowhere: `onPaste` and `clipboardData`
  * were 0 hits in `src`, so a person holding a screenshot had to save it to disk
- * first, on every one of the 22 image intake routes.
+ * first, on every one of the 23 image intake routes.
  *
  * This spec is the census that keeps the door from closing again: the clipboard
  * payload is read in one file, the `paste` listener is attached in one file, and
@@ -30,9 +30,9 @@ const READER = "src/shared/lib/pasteImage.ts";
 const HOOK = "src/shared/hooks/useImageFileInput.ts";
 
 /** Features with a paste-enabled primary intake, measured not assumed. */
-const EXPECTED_PASTE_FEATURES = 22;
+const EXPECTED_PASTE_FEATURES = 23;
 /** Intake instances in the product, of which two stay picker-only. */
-const EXPECTED_INTAKE_INSTANCES = 24;
+const EXPECTED_INTAKE_INSTANCES = 25;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

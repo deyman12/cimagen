@@ -75,6 +75,8 @@ const CALL_SHAPES = {
   bare: "uploadFormatsHint\\(\\s*\\)",
   six: "uploadFormatsHint\\(\\s*ACCEPTED_IMAGE_FORMATS\\s*\\)",
   seven: "uploadFormatsHint\\(\\s*METADATA_IMAGE_FORMATS\\s*\\)",
+  compressor:
+    "uploadFormatsHint\\(\\s*COMPRESSOR_IMAGE_FORMATS\\s*\\)",
 };
 
 /** Every component, not just `src/features`. */
@@ -87,30 +89,32 @@ describe("the dropzone format-claim inventory", () => {
   // user, and it must not be able to leave the census by moving directory. `.tsx`
   // only — a call inside a `.ts` builder is source data, not copy.
 
-  it("is twelve sentences, in exactly four shapes", () => {
-    const buckets = { bare: 0, six: 0, seven: 0, clickHint: 0 };
+  it("is thirteen sentences, in exactly five shapes", () => {
+    const buckets = { bare: 0, six: 0, seven: 0, compressor: 0, clickHint: 0 };
     for (const rel of featureTsx) {
       const text = read(rel);
       buckets.bare += countRe(text, CALL_SHAPES.bare);
       buckets.six += countRe(text, CALL_SHAPES.six);
       buckets.seven += countRe(text, CALL_SHAPES.seven);
+      buckets.compressor += countRe(text, CALL_SHAPES.compressor);
       // `DROPZONE_CLICK_HINT` also appears in each file's import line, and an
       // import is not a promise. Count the rendered form.
       buckets.clickHint += count(text, "{DROPZONE_CLICK_HINT}");
     }
-    expect(buckets, "10 trio sentences, one six, one seven").toEqual({
+    expect(buckets, "10 trio sentences, one six, one seven, one compressor seven").toEqual({
       bare: 7,
       six: 1,
       seven: 1,
+      compressor: 1,
       clickHint: 3,
     });
-    expect(buckets.bare + buckets.six + buckets.seven + buckets.clickHint).toBe(12);
+    expect(buckets.bare + buckets.six + buckets.seven + buckets.compressor + buckets.clickHint).toBe(13);
     // And nothing renders a hint this census has no row for: every call site in a
-    // component is one of the three argument shapes above.
+    // component is one of the four argument shapes above.
     expect(
       featureTsx.reduce((sum, rel) => sum + countRe(read(rel), "uploadFormatsHint\\("), 0),
-      "9 hint calls, all of them classified"
-    ).toBe(buckets.bare + buckets.six + buckets.seven);
+      "10 hint calls, all of them classified"
+    ).toBe(buckets.bare + buckets.six + buckets.seven + buckets.compressor);
   });
 
   it("names formats in exactly one feature component", () => {
@@ -159,7 +163,8 @@ describe("no wider claim without its own measurement", () => {
    * untouched and green. Now a new `uploadFormatsHint(<wide list>)` call in any
    * component changes this set, and the route it lives on has to be measured.
    */
-  const WIDE_CALL = /uploadFormatsHint\((ACCEPTED_IMAGE_FORMATS|METADATA_IMAGE_FORMATS)\)/;
+  const WIDE_CALL =
+    /uploadFormatsHint\((ACCEPTED_IMAGE_FORMATS|METADATA_IMAGE_FORMATS|COMPRESSOR_IMAGE_FORMATS)\)/;
   const wideRoutes = featureTsx
     .map((file) => relative(ROOT, file).split(sep).join("/"))
     .filter((rel) => WIDE_CALL.test(read(rel)))
@@ -173,10 +178,11 @@ describe("no wider claim without its own measurement", () => {
 
   it("measures every route that claims more than the trio", () => {
     // The invariant §9 asked for: a blanket pass from one surface to another is
-    // not allowed to accumulate silently. Two routes claim more than the trio,
-    // both are driven through the per-format matrix. Adding a third wide site
+    // not allowed to accumulate silently. Three routes claim more than the trio,
+    // all driven through the per-format matrix. Adding a fourth wide site
     // without its own rows makes this red; so does deleting a row set.
     expect(wideRoutes, "derived from the components, not from an array here").toEqual([
+      "/image-compressor",
       "/lowres-generator",
       "/metadata-viewer",
     ]);
@@ -189,10 +195,11 @@ describe("no wider claim without its own measurement", () => {
     ).toBeGreaterThanOrEqual(wideRoutes.length);
     expect(
       count(matrix, "for (const row of ROWS"),
-      "palette, lowres, metadata"
-    ).toBe(3);
+      "palette, lowres, metadata, compressor"
+    ).toBe(4);
     for (const route of [
       "/color-palette-extractor",
+      "/image-compressor",
       "/lowres-generator",
       "/metadata-viewer",
     ]) {
@@ -226,6 +233,27 @@ describe("no wider claim without its own measurement", () => {
     // readable, i.e. not a tainted draw. Format lists cannot express that.
     expect(block).toContain("getImageData");
     expect(block).toContain("opaque");
+  });
+
+  it("proves the compressor's seven-name site at its own route", () => {
+    // EX-01 widened the shared validator's six by exactly one type (AVIF) through
+    // a *local derived list*, not the shared allow-list. The same three facts
+    // metadata-viewer had to show: the sentence is `[...ACCEPTED, "AVIF"]` by
+    // reference, the picker offers AVIF in its own `accept`, and the route is
+    // driven through the matrix with its own block.
+    const lib = read("src/features/image-compressor/lib/compressorFormats.ts");
+    expect(lib).toContain("...ACCEPTED_IMAGE_FORMATS");
+    expect(lib, "the one added type is AVIF, spelled as the browser spells it").toMatch(
+      /\.\.\.ACCEPTED_IMAGE_FORMATS,\s*\n?\s*"AVIF",/,
+    );
+    expect(lib).toContain("image/avif");
+
+    const hint = read("src/features/image-compressor/components/CompressorEmptyState.tsx");
+    expect(hint).toContain("uploadFormatsHint(COMPRESSOR_IMAGE_FORMATS)");
+
+    const start = matrix.indexOf('test.describe("the seven-format copy site: image-compressor"');
+    expect(start, "the compressor block exists").toBeGreaterThan(-1);
+    expect(matrix.slice(start)).toContain('openRoute(page, "/image-compressor")');
   });
 
   it("keeps the seven-name site's local list paired with a local accept", () => {

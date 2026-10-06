@@ -54,6 +54,7 @@ const SHELL_LEDGER = [
   { feature: "face-blur", columns: "xl:grid-cols-[minmax(0,1.45fr)_460px]", gap: "gap-10", stackRight: false, maxWidth: "1760px", padding: "px-4 sm:px-6 lg:px-8 py-8" },
   { feature: "html-to-image", columns: "xl:grid-cols-[minmax(0,1.35fr)_420px]", gap: "gap-8", stackRight: false, maxWidth: "1520px", padding: "px-4 sm:px-6 lg:px-8 py-6" },
   { feature: "ico-converter", columns: "xl:grid-cols-[minmax(0,1.2fr)_420px]", gap: "gap-8", stackRight: true, maxWidth: "1760px", padding: "px-4 sm:px-6 lg:px-8 py-8" },
+  { feature: "image-compressor", columns: "xl:grid-cols-[minmax(0,1.35fr)_440px]", gap: "gap-8", stackRight: false, maxWidth: "1760px", padding: "px-4 sm:px-6 lg:px-8 py-8" },
   { feature: "image-to-ansi-art", columns: "xl:grid-cols-[minmax(0,1.35fr)_440px]", gap: "gap-8", stackRight: false, maxWidth: "1760px", padding: "px-4 sm:px-6 lg:px-8 py-8" },
   { feature: "image-to-ascii", columns: "xl:grid-cols-[minmax(0,1.35fr)_440px]", gap: "gap-8", stackRight: true, maxWidth: "1760px", padding: "px-4 sm:px-6 lg:px-8 py-8" },
   { feature: "image-to-emoji-mosaic", columns: "xl:grid-cols-[minmax(0,1.35fr)_440px]", gap: "gap-8", stackRight: false, maxWidth: "1760px", padding: "px-4 sm:px-6 lg:px-8 py-8" },
@@ -131,7 +132,11 @@ describe("shared ToolPageLayout — the 26 originals are frozen", () => {
   const fixtureFiles = readdirSync(FIXTURE_DIR).filter((name) => name.endsWith(".tsx"));
 
   it("keeps every original as a golden", () => {
-    expect(fixtureFiles.length).toBe(26);
+    // 26 frozen originals + one born-in-the-shell row: `image-compressor` (EX-01)
+    // never hand-wrote a shell, so its golden states the contract the shell
+    // renders rather than freezing history. It keeps the equivalence arm honest
+    // for the 27th consumer the same way the ledger does for the other 26.
+    expect(fixtureFiles.length).toBe(27);
     for (const name of fixtureFiles) {
       const source = readFileSync(join(FIXTURE_DIR, name), "utf8");
       expect(source, `${name} is a component`).toMatch(/export default function/);
@@ -246,7 +251,7 @@ describe("shared ToolPageLayout — equivalence against the 26 originals", () =>
 
 describe("shared ToolPageLayout — the ledger", () => {
   it("pins each tool to its measured knobs", () => {
-    expect(SHELL_LEDGER.length).toBe(26);
+    expect(SHELL_LEDGER.length).toBe(27);
 
     for (const row of SHELL_LEDGER) {
       const pageRel = pageFileOf(row.feature);
@@ -355,7 +360,7 @@ describe("shared ToolPageLayout — single source", () => {
     const consumers = SHELL_LEDGER.filter((row) =>
       read(pageFileOf(row.feature)).includes("<ToolPageLayout"),
     );
-    expect(consumers.length).toBe(26);
+    expect(consumers.length).toBe(27);
     expect(existsSync(SHARED_PATH)).toBe(true);
   });
 });
