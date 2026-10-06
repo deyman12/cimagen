@@ -214,6 +214,27 @@ release boundary, because no release has been cut.
   it: a spec that selected the lock as the row's *first* button broke the moment the row had three, clicking Hide where
   it meant Lock so the locked `fieldset` never disabled — one of three positional row selectors in the suite, the two
   `:last-child` ones surviving. That locator now names the control instead of occupying a slot (`reports/107`).
+- **Twelve tools got a spec about themselves, and the first run measured the app instead of the tests (`PG-31`).**
+  `EX-08` promised "a per-tool Playwright spec for each shipped tool"; the naive query answers 31/31 and is false, because
+  12 routes were driven only as a *sample* of somebody else's owner and none asserted that the tool's own parameter changes
+  its output. All twelve now have exactly one owning spec (`thumbnail-creator`, `statistic-frame-creator`, `duotone-creator`,
+  `blackpink-creator`, `wasted-creator`, `phlogo-creator`, `bluearchive-logo`, `paperwriter-creator`, `pokemon-card-creator`,
+  `image-to-pixel`, `image-to-line-art`, `advanced-cropper`) — 25 tests, each one export plus one parameter effect, with the
+  artifact's own bytes as the evidence. The census became a guard rather than a note: `tests/unit/tool-spec-coverage.test.ts`
+  pins `TOOL_COUNT = 32`, requires one owner per tool through a 7-entry alias table checked in both directions, and requires
+  each owner to name its own route, so the mistake that made this row read as done cannot recur. Two shared owners replaced
+  hand-written test-local logic: `tests/helpers/artifact.ts` is the only place pixels are read (it also carries the
+  documented 0×0 trap — `createImageBitmap` reports the *source* dimensions if you ask after `close()`), and
+  `tests/helpers/controls.ts` clicks a `CreatorCheckbox` the way a user does, because its `sr-only` input inside a wrapping
+  `<label>` made role-based clicks burn the full 150 s on pointer interception. **No source file changed** — the phase is
+  additive, and what it bought is three measured defect rows: **PG-35** (P1: the export enables before the picture exists —
+  9 of the 18 first-run failures, and because the filename comes from state at click time the user gets the *old* picture
+  under the *new* name), **PG-34** (`statistic-frame-creator` writes its 108 px block above a short canvas, so a 128 px
+  input exports byte-identical whatever you type; the spec pins the working case and names the owner instead of asserting the
+  break), and **PG-36** (15 unattached `<label>` captions on 7 routes — the specs' `nth()` coupling is the same wall a screen
+  reader hits). One spec limb was **deleted rather than faked**: `image-to-pixel`'s palette lives in a `CreatorSelect` whose
+  closed panel is `pointer-events-none` (→ `PG-25` / #166), so its four export formats are asserted instead. Gates: tsc×2
+  clean, lint 0e/82w (baseline unchanged), unit 601/56, full browser suite **490/490** (`reports/109`).
 
 ### Changed
 - The Image Compressor's dimension-stepping passes now go through the shared whole-image
