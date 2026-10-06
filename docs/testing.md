@@ -9,7 +9,7 @@ drives a browser through it — the same artifact shape GitHub Pages serves.
 
 | Command | Purpose |
 |---------|---------|
-| `npm test` | Full suite (builds first; ~1 minute) |
+| `npm test` | Full suite (builds first; ~5 minutes, 6 workers) |
 | `npm run test:headed` | Same, with a visible browser window |
 | `npm run test:ui` | Playwright UI mode for authoring/debugging |
 | `npx playwright test --config tests/playwright.config.ts <path>` | A single spec or folder |
@@ -45,10 +45,10 @@ tests/
   playwright.config.ts   # preview server, baseURL, traces, channels
   tsconfig.json          # checked by `npm run typecheck`
   fixtures/              # deterministic input images + invalid.txt
-  helpers/               # app.ts, upload.ts, downloads.ts, global-setup.ts,
-                         # distFreshness.ts
-  smoke/                 # every registered route renders (4 specs)
-  tools/                 # critical functional flows (23 specs)
+  helpers/               # app.ts, artifact.ts, controls.ts, downloads.ts,
+                         # upload.ts, global-setup.ts, distFreshness.ts
+  smoke/                 # every registered route renders (6 specs)
+  tools/                 # functional flows — one owning spec per tool (55 specs)
   security/              # SEC-004 / SEC-005 / SEC-006 regressions
   reliability/           # export single-flight, output serialization, model-load recovery
   workers/               # SEC-010 worker crash -> recovery
@@ -90,44 +90,76 @@ generation, no network fetches for inputs):
 ## Selector policy
 
 Preferred order: `getByRole` + name → label → visible text → semantic
-attributes (`title`, `data-*`) → test IDs. Two justified exceptions use
-XPath, because the UI genuinely lacks an association:
+attributes (`title`, `data-*`) → test IDs.
 
-- Palette range inputs (`Dominant Colors`, …) have a visual label but no
-  `for`/`aria-labelledby` → located as
-  `following::input[@type='range'][1]` after the label.
-- The CreatorSelect dropdown trigger is a sibling of its label text →
-  `following-sibling::button[1]`.
+**No control is located by walking to a sibling.** That was this file's
+standing exception until PG-36 attached the app's captions: the palette
+sliders had a visual label with no `for`, and a `CreatorSelect` trigger was a
+button beside its caption text, so both were reached by
+`following::input[@type='range'][1]` / `following-sibling::button[1]`. Every
+labelable control now carries `htmlFor`/`id` (or `aria-labelledby` for the
+button-shaped ones) and the rendered census
+(`tests/tools/caption-association.spec.ts`) walks all 32 tool routes for the
+three ways a caption can fail to attach, so those two locators are gone and a
+detached caption fails an assertion instead of passing by DOM order.
 
-Closed CreatorSelect dropdowns keep their options in the DOM (opacity-0),
-which trips Playwright strict mode; locate option buttons via
-`[role="listbox"] button` and readout cards via `strong` text instead of
-`getByText` on duplicated strings.
+XPath survives only where the target has no name to ask for — a value readout
+beside its caption (`preceding-sibling::div/span`), a paragraph line in a
+status card, the ancestor container a card is scoped by. That is structure, not
+a missing association, and `tests/unit/docs-claims.test.ts` refuses a
+label-walk for a control.
+
+Two `CreatorSelect` behaviours the suite depends on:
+
+- Its panel stays mounted while closed (`opacity-0`, `pointer-events-none`), so
+  a page-wide option query resolves to an unclickable copy. Locate options
+  inside `[role="listbox"]`, in the scope of the field that owns them.
+- Its trigger's accessible name is **caption + value** (`"Format PNG"`), the way
+  a native `<select>` under a caption is named. So `getByLabel("Format")` opens
+  it, and a value-only `getByRole("button", { name: "PNG" })` reaches the closed
+  option, not the trigger.
+
+## Coverage
+
+**Every tool has one spec whose subject is that tool** — 32 of 32, at
+`tests/tools/<feature>.spec.ts`, pinned by
+`tests/unit/tool-spec-coverage.test.ts`, which refuses a `src/features/<slug>`
+that ships without an owner and an owner that never drives its own route. That
+census replaced the **18 of 30** this file used to claim; the twelve tools that
+then had only a smoke test are the nine Gen-1 creators and three stylisers, and
+PG-31 gave each of them a spec that changes the tool's own parameter and reads
+the answer out of the exported bytes (`tests/helpers/artifact.ts`).
+
+Cross-route specs (`format-matrix`, `paste-image`, `invalid-file`,
+`job-progress`, `reset-defaults`, `shared-*`, `mobile-foundation`,
+`caption-association`) still cover one surface on many routes at once. A green
+suite is **not** full end-to-end coverage, and ownership is not depth.
 
 ## What is intentionally NOT covered
 
-- **Functional depth**: **18 of 30** tools get a dedicated end-to-end spec
-  (`tests/tools/<tool>.spec.ts` — app-icon, background-remover, face-blur,
-  html-to-image, ico-converter, image-compressor, image-to-ansi-art, image-to-ascii,
-  image-to-emoji-mosaic, lowres-generator, meme, metadata-viewer, ocr,
-  color-palette-extractor, pdf-converter, svg-converter, image-upscaler, watermark).
-  The other twelve get a smoke test only (route renders, no console/HTTP errors),
-  plus whatever a cross-route spec happens to drive (`format-matrix`, `paste-image`,
-  `invalid-file`, `job-progress`, `reset-defaults`, `shared-*`, `mobile-foundation`
-  each cover the same surface on many routes at once). A green suite is **not** full
-  end-to-end coverage. The twelve un-covered routes are the nine Gen-1 creators and
-  three stylisers — deliberately shallow by HD-06's ruling, which is exactly why they
-  are not credited with depth they do not have.
+- **Depth beyond the owning parameter.** An owning spec proves the tool's
+  headline control changes its artifact. It does not prove every control of
+  that tool does.
+- **Pointer drags on canvas overlays.** `watermark-tool`'s layer repositioning
+  and `advanced-cropper`'s crop drag are konva/overlay interactions no spec
+  drives; their sliders and numeric fields are. `tests/tools/slider-drag.spec.ts`
+  covers the pointer path on range controls only.
+- **Post-interaction a11y.** `caption-association.spec.ts` is a default-state
+  census; a control that appears only after an upload or after adding a layer is
+  not re-asked there (those flows carry their own name assertions).
 - **SEC-004 fragment pastes**: fragments are shell-wrapped **unsanitized** —
   frozen pre-existing behavior (audits/maintenance/03). The spec covers the
   full-document path only and must not be broadened unless the product
   changes.
 - Visual/screenshot regression, cross-browser matrix (Chromium channel only),
-  mobile viewports, performance budgets.
-- No CI workflow is wired to run the suite (structure documented here so a
-  future workflow is mechanical).
-- Watermark tool, BlueArchive logo generator and the art-transformation
-  family beyond their smoke presence.
+- OS-level artefacts: the system file picker, the real system clipboard, and
+  anything a synthetic `ClipboardEvent` cannot carry.
+- Performance budgets.
+
+The suite **is** wired to CI: `.github/workflows/deploy.yml` runs lint,
+typecheck, build, installs Chromium and runs `npm test` before it uploads the
+Pages artifact, so a red suite blocks the deploy rather than being discovered
+after it.
 
 ## Known caveats
 

@@ -1127,6 +1127,38 @@ release boundary, because no release has been cut.
 - Browser testing documented for contributors, alongside the Gen 2.x roadmap
   record (`98b7a91`, `7ac7cbf`).
 
+- **The documents were corrected from measurement, then made unable to rot.**
+  `README.md` and six files under `docs/` contradicted work the queue had already
+  closed: the catalogue was described at 29 tools where `src/app/routes.ts` measures
+  33 routes / **32 tools**, `docs/offline.md` promised "25 of 29" tools make no
+  third-party request, `docs/testing.md` said 18 of 30 tools own a spec (all 32 do
+  since PG-31) and that no CI workflow runs the suite (the Pages deploy has gated on
+  it since `1b7f2ff`), and `docs/development.md` still told a contributor to keep a
+  fourth copy of the SEO metadata in a file that has not held one since `9152f93`.
+  `docs/architecture.md` gained the shared-layer owner table (**15** owners, each
+  naming the guard that refuses a hand-roll) with its counts re-measured — 15
+  parameter panels, 2 reset exemptions, 27 export cards. Writing that table found a
+  description this phase had itself written from the component's *name* rather than
+  its code: `ToolPageLayout` was credited with a title block and a related-tools row
+  it does not render; it is now described as the two-column shell it is, and
+  `RelatedToolsCard` has its own row. Four test locators that walked from a `<label>`
+  to a sibling control were deleted rather than re-documented, since PG-36 attached
+  every caption (`app-icon.spec.ts`'s comment claiming an unassociated label turned
+  out to be false: `AppIconSettingsCard.tsx:77-85` carries `htmlFor`).
+  The four audits keep their dated findings and gain supersession blocks naming the
+  commit that closed each item (`07bf232`, `615f77f`, `e6da385`, `9152f93`,
+  `146cb73`/`7a3211c`/`1b7f2ff`), while the still-open debt is restated with fresh
+  numbers (watermark 574 + 418 lines, main chunk 1,102,870 B, 0 errors / 89 warnings,
+  `git tag` = 0). Correcting a number heals it once, so the phase's product is
+  `tests/unit/docs-claims.test.ts` (15 arms): it **derives** every claim it judges —
+  from the registry, the catalogue, `readdirSync`, `docs/offline.md`'s own exception
+  table and `deploy.yml` — over `README.md` plus every `docs/*.md` (scope derived, so
+  a new document inherits the questions), refuses dead paths and ghost test names,
+  refuses any count that is not the measured one unless it is exempt **by name** as a
+  historical figure, and proves itself against the stale shapes it replaced. It
+  cannot prove a *sentence* about behaviour is true, and says so
+  (`reports/113`).
+
 ### Removed
 
 **Baseline — the Gen 2 migration.**

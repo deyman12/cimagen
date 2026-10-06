@@ -114,7 +114,7 @@ and no conjunction, so the fold keeps that and the ledger pins both shapes
   and no test pinned any of them, so folding them into one constant would be a
   behaviour change this phase did not measure. The knob stays explicit at those
   sites rather than pretending the spread is gone.
-- **No sentence for the paste door.** The 22 intakes that now take a pasted image
+- **No sentence for the paste door.** The 24 intakes that now take a pasted image
   still say `Click to upload or drag and drop` / `PNG, JPG, WebP supported (max 20
   MB)`, not "or paste". Three measured reasons: `DROPZONE_TITLE` is shared with
   `pdf-converter`, a page with no paste door, so widening the constant would make

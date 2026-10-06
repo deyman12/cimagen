@@ -1,9 +1,10 @@
 # CimaGen
 
-Static client-side image processing toolkit built with React 19, TypeScript
-and Vite 7, deployed to GitHub Pages. Each route exposes a focused browser
-tool for image transformation, export, inspection, or generation. All image
-data is processed entirely in the browser — files are never uploaded.
+Static client-side image processing toolkit of 32 browser tools built with
+React 19, TypeScript and Vite 7, deployed to GitHub Pages. Each route exposes a
+focused browser tool for image transformation, export, inspection, or
+generation. All image data is processed entirely in the browser — files are
+never uploaded.
 
 Live site: [https://motebaya.github.io/cimagen/](https://motebaya.github.io/cimagen/)
 
@@ -30,7 +31,7 @@ The project is intentionally designed around static hosting. It does not depend 
 ## Features
 
 - Client-side image processing and export with no server-side render pipeline.
-- Tool coverage across meme generation, watermarking, OCR, metadata inspection, palette extraction, line-art conversion, upscaling, format conversion, PDF assembly, and logo composition.
+- Tool coverage across meme generation, watermarking, OCR, metadata inspection, palette extraction, line-art conversion, upscaling, file-size compression, batch resizing, tone adjustment, format conversion, PDF assembly, and logo composition.
 - Mixed processing strategies depending on the route: Canvas pixel work, worker-backed transforms, OCR, metadata parsing, ZIP packaging, PDF generation, and browser-side model inference.
 - Export targets including PNG, JPG, WEBP, SVG, TXT, JSON, PDF, ICO, and ZIP.
 - Static deployment on GitHub Pages with route-level code splitting.
@@ -69,6 +70,9 @@ The project is intentionally designed around static hosting. It does not depend 
 | 27 | <img src="public/images/sample_meme_generator.webp" alt="Meme Generator" width="120"> | Meme Generator | Choose a classic meme template, add draggable text or sticker layers, auto-fit captions, and export your finished meme offline. | [Open](https://motebaya.github.io/cimagen/meme-generator) |
 | 28 | <img src="public/images/sample_watermark_tool.webp" alt="Watermark Tool" width="120"> | Watermark Tool | Apply text, image, tiled, and template watermarks with drag controls, layer editing, and batch ZIP export in a wider editor layout. | [Open](https://motebaya.github.io/cimagen/watermark-tool) |
 | 29 | <img src="public/images/sample_background_remover.webp" alt="Background Remover" width="120"> | Background Remover | Remove image backgrounds offline with a worker-based segmentation pipeline, then export transparent or replaced-background versions. | [Open](https://motebaya.github.io/cimagen/background-remover) |
+| 30 | <img src="public/images/sample_image_compressor.webp" alt="Image Compressor" width="120"> | Image Compressor | Compress an image toward a target file size by searching encoder quality and, when needed, image dimensions. Download as JPG, WebP, or PNG. | [Open](https://motebaya.github.io/cimagen/image-compressor) |
+| 31 | <img src="public/images/sample_image_resizer.webp" alt="Image Resizer" width="120"> | Image Resizer | Resize a batch of images to exact pixels or a shared percentage, keep each file's own shape, and download one ZIP as PNG, JPG, or WebP. | [Open](https://motebaya.github.io/cimagen/image-resizer) |
+| 32 | <img src="public/images/sample_image_adjust.webp" alt="Image Adjust" width="120"> | Image Adjust | Adjust white balance, brightness, contrast, saturation, and hue in one pass, then download the result at its original size as PNG, JPG, or WebP. | [Open](https://motebaya.github.io/cimagen/image-adjust) |
 
 ## How It Works
 
@@ -110,12 +114,13 @@ npm install        # Node >= 22
 npm run dev        # dev server (served under /cimagen/)
 npm run build      # production bundle + prerendered SEO stubs
 npm run preview    # serve dist/ locally
-npm run typecheck  # tsc --noEmit
-npm run lint       # eslint src
+npm run typecheck  # tsc --noEmit (src + tests)
+npm run lint       # eslint src tests
+npm test           # Playwright suite against the production build
 ```
 
-All three gates (typecheck, build, lint) pass on `main` and are enforced by
-the GitHub Pages workflow. See [docs/development.md](docs/development.md)
+Four gates (typecheck, build, lint, browser suite) pass on `main` and are
+enforced by the GitHub Pages workflow. See [docs/development.md](docs/development.md)
 for conventions and how to add a tool, and
 [docs/deployment.md](docs/deployment.md) for the Pages pipeline.
 

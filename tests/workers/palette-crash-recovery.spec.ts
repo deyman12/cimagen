@@ -62,15 +62,13 @@ test.describe("worker crash recovery (palette, SEC-010)", () => {
       "worker crash reaches the UI",
     ).toBeVisible({ timeout: 30_000 });
 
-    // Disarm and nudge the "Dominant Colors" range (not label-associated, so
-    // resolved by DOM order) — a settings change re-triggers extraction.
+    // Disarm and nudge the "Dominant Colors" range — a settings change
+    // re-triggers extraction. PG-36 put a `for` on the shared slider's caption,
+    // so the control is taken by name instead of by DOM order.
     await page.evaluate(() => {
       (window as unknown as { __armCrash?: boolean }).__armCrash = false;
     });
-    const slider = page
-      .locator("label", { hasText: "Dominant Colors" })
-      .first()
-      .locator("xpath=following::input[@type='range'][1]");
+    const slider = page.getByLabel("Dominant Colors", { exact: true });
     await slider.click();
     await page.keyboard.press("ArrowRight");
 

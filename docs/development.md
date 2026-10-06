@@ -17,6 +17,7 @@
 | `npm run lint` | `eslint src tests` |
 | `npm run generate-seo` | Rerun the prerender script alone |
 | `npm test` | Playwright browser suite (runs `npm run build` first via `pretest`) |
+| `npm run test:unit` | Vitest guards (node environment — source censuses, pure logic) |
 | `npm run test:headed` | Suite with a visible browser |
 | `npm run test:ui` | Suite in Playwright UI mode |
 
@@ -35,8 +36,9 @@ Every change should leave these passing, as they do on `main`:
 
 ```bash
 npm run typecheck   # 0 errors (src + tests projects)
-npm run build       # exit 0, dist/ with 30 prerendered HTML stubs
+npm run build       # exit 0, dist/ with 33 prerendered HTML stubs
 npm run lint        # 0 errors (a baseline of non-blocking warnings exists)
+npm run test:unit   # Vitest: source censuses + pure logic
 npm test            # Playwright suite green against the production build
 ```
 
@@ -51,12 +53,19 @@ deliberately does not.
    `hooks/`, `components/`, `lib/`.
 2. Register the route in `src/app/routes.ts` with a lazy loader pointing at
    the barrel.
-3. Add the catalog entry to `src/content/tools.ts` (path must match the route).
-4. Add the page's SEO metadata to `src/config/seo.ts` and a matching entry in
-   `scripts/generateSEO.js` so the prerendered stub exists. (The prerender
-   script currently keeps its own inline copy of the metadata — keep both in
-   sync until they are unified.)
-5. Reuse `shared/ui` chrome (`CreatorTopBar`, export cards, dropzones) where
+3. Add the catalog entry to `src/content/tools.ts` (`href` must match the route).
+4. Add the page's metadata row to `src/config/seo-pages.json` — that file is the
+   single source both readers use: `src/config/seo.ts` renders the runtime
+   `<head>` and `scripts/generateSEO.js` writes the prerendered stub from the
+   same row. `scripts/generateSEO.js` holds no metadata copy of its own; the
+   old hand-maintained duplicate is what made a fourth registry, and it is gone.
+   All three registries must agree or the build itself refuses: `generateSEO.js`
+   exits 1 inside `npm run build`, ahead of every browser test, and
+   `tests/unit/registry-drift.test.ts` re-runs its matchers behind it.
+5. Give the tool an owning spec, `tests/tools/<slug>.spec.ts`, driving its own
+   route. `tests/unit/tool-spec-coverage.test.ts` refuses a feature that ships
+   without one.
+6. Reuse `shared/ui` chrome (`CreatorTopBar`, export cards, dropzones) where
    it fits, and `useEditHistory` if the tool benefits from history.
 
 ## Conventions

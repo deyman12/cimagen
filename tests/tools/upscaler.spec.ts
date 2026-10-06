@@ -34,10 +34,10 @@ test.describe("image upscaler", () => {
     ).toBeVisible();
 
     // Exercise the custom dropdown itself: open it and re-pick the option.
-    const methodLabel = page.getByText("Upscale Method", { exact: true });
-    const methodTrigger = methodLabel.locator(
-      "xpath=following-sibling::button[1]",
-    );
+    // PG-36 folded the caption into the trigger's accessible name, so the panel
+    // opens by label; the option is still reached inside [role="listbox"]
+    // because a closed panel keeps its options mounted and pointer-events-none.
+    const methodTrigger = page.getByLabel("Upscale Method", { exact: true });
     await methodTrigger.click();
     const legacyOption = page.locator('[role="listbox"] button', {
       hasText: "ESRGAN Legacy",

@@ -25,12 +25,10 @@ async function openZip(download: {
 }
 
 function appNameField(page: import("@playwright/test").Page) {
-  // This field's `<label>` is not programmatically associated with its input
-  // (a standing risk in this settings card), so the sibling axis is the only
-  // way to reach the control without guessing a DOM index.
-  return page
-    .locator("label", { hasText: /^App Name$/ })
-    .locator("xpath=following-sibling::input[1]");
+  // PG-36 put a `for` on this caption, so the field is reached by name — which
+  // also means a caption that detaches again fails here instead of silently
+  // filling a sibling.
+  return page.getByLabel("App Name", { exact: true });
 }
 
 async function exportZip(page: import("@playwright/test").Page) {
@@ -64,8 +62,7 @@ test.describe("app icon generator", () => {
     // different options, which is exactly how one of them going missing stays
     // invisible.
     await page
-      .locator("label", { hasText: /^Android File Name$/ })
-      .locator("xpath=following-sibling::input[1]")
+      .getByLabel("Android File Name", { exact: true })
       .fill("zephyr_icon");
 
     const entries = await openZip(await exportZip(page));

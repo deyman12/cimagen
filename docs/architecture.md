@@ -15,9 +15,9 @@ src/
 │   ├── routes.ts           # single route registry (data-only module)
 │   ├── HomePage.tsx        # tool index page
 │   └── providers/          # ThemeContext
-├── config/                 # seo.ts (page metadata used by the SPA)
+├── config/                 # seo-pages.json (the metadata source), seo.ts (its SPA reader)
 ├── content/                # tools.ts (homepage catalog), memeTemplates.ts
-├── features/<slug>/        # one directory per tool (29 slices)
+├── features/<slug>/        # one directory per tool (32 slices)
 ├── shared/                 # cross-feature code
 ├── types/                  # ambient declarations (browser.d.ts)
 └── index.css               # Tailwind v4 + CSS-variable design tokens
@@ -79,6 +79,37 @@ shared/
 `shared/ui/CreatorTopBar.tsx` and the `Creator*` components form the common
 editor chrome reused by the "creator" tools.
 
+The rest of the layer is a set of **owners**: one file decides a shape the
+features used to each re-author, and a guard refuses a hand-roll. This table is
+the current census of that contract — `tests/unit/docs-claims.test.ts` checks
+every path in it exists, and each guard names its own sites:
+
+| Owner | What it decides | Refusal |
+| --- | --- | --- |
+| `shared/ui/RangeField.tsx` | a slider row: caption `for` the input, value readout, commit on change | `range-field-single-source.test.ts` |
+| `shared/ui/NumberField.tsx` | a typed numeric field with its own caption and bounds | `number-field-contract.test.ts` |
+| `shared/ui/Toggle.tsx`, `shared/ui/CreatorCheckbox.tsx` | the two switch-shaped controls and their labels | `toggle-single-source.test.ts`, `checkbox-single-source.test.ts` |
+| `shared/ui/ColorField.tsx`, `shared/ui/HexColorInput.tsx` | a swatch's accessible name, its invalid-value fallback, and when a hex draft commits | `color-field-single-source.test.ts`, `hex-draft-single-source.test.ts` |
+| `shared/ui/ErrorBanner.tsx` | how a failure is stated on a tool page | `error-banner-single-source.test.ts` |
+| `shared/ui/JobProgress.tsx` | a batch job's progress line | `job-progress-single-source.test.ts` |
+| `shared/ui/CreatorExportCardShell.tsx` | the export card's chrome: box, heading, caption, metadata grid | `export-card-single-source.test.ts` |
+| `shared/ui/ExportActionButton.tsx` | the export button inside that chrome | `export-button-single-source.test.ts` |
+| `shared/ui/ToolPageLayout.tsx` | the two-column page shell: padding, grid columns, gap, sidebar stacking, the error slot | `tool-page-layout-single-source.test.ts` |
+| `shared/ui/RelatedToolsCard.tsx` | the opt-in discovery card — five authored edges, nothing guessed (`src/content/toolRelationships.ts`) | `related-tools-ledger.test.ts` (+ `tests/smoke/related-tools.spec.ts` for visibility) |
+| `shared/hooks/useImageFileInput.ts` + `shared/lib/pasteImage.ts` + `shared/lib/fileValidation.ts` | the intake door: pick, drop, paste, validate, reject in one sentence | `file-input-single-source.test.ts`, `paste-single-source.test.ts` |
+| `shared/hooks/useClipboardCopy.ts` + `shared/lib/clipboard.ts` | the only hands on `navigator.clipboard`, answering in outcomes | `clipboard-single-source.test.ts` |
+| `shared/hooks/useResettableSettings.ts` + `shared/ui/ResetSettingsButton.tsx` | what "reset to defaults" means and the word for it | `reset-single-source.test.ts` |
+| `shared/hooks/useAnnounceStatus.ts` + `shared/hooks/useExportSingleFlight.ts` + `shared/lib/exportImage.ts` | which four sentences the live region may speak, and when they stop | `announce-ownership.test.ts` |
+| `shared/lib/exportTypes.ts` + `shared/lib/fileTypes.ts` | which format a tool may claim, and the label that claim wears | `format-claim-sites.test.ts`, `terminology-single-source.test.ts` |
+
+A caption is not an owner's job — it is a contract on every control. PG-36
+attached the app's 46 detached captions at their sites (31 files, no new
+component, because nothing was there to share) and
+`tests/tools/caption-association.spec.ts` now asks every route three questions
+of the rendered accessibility tree: is a `<label>` attached to nothing, is a
+control uncaptioned, is a named group unnamed. It is a default-state census; see
+[testing.md](testing.md).
+
 ## Announcements
 
 One app-shell live region (`shared/ui/StatusAnnouncer.tsx`, a `role="status"`
@@ -139,7 +170,7 @@ sentence, which no source read can tell you.
 
 ## Settings and their defaults
 
-Eleven parameter panels keep their tunables in one `DEFAULT_*_SETTINGS` object.
+Fifteen parameter panels keep their tunables in one `DEFAULT_*_SETTINGS` object.
 `shared/hooks/useResettableSettings.ts` is the only thing in the app that puts
 those values back, and `shared/ui/ResetSettingsButton.tsx` the only thing that
 says the word for it: `{ settings, setSettings, updateSetting, resetSettings,
@@ -160,26 +191,33 @@ panel where the view model wraps `onResetSettings`, because a quick mode lights
 a chip that is not in the object and would otherwise keep claiming "Sketch" over
 default values.
 
-Three features own settings and deliberately have no such control, each for a
-measured reason: `advanced-cropper` already renders a button labelled `Reset` in
-the same card that restores **6 of the 15 keys** of its own settings object —
+Two features own settings and deliberately have no such control, each for a
+measured reason: `advanced-cropper` already renders a `Reset view` button in the
+same card that restores **6 of the 15 keys** of its own settings object —
 driven, Rotate `3→0` and Zoom `1.15→1` come back while Scale Multiplier `2.5` and
-a toggled checkbox stay exactly where the user left them — so the word already
-means "some of this panel" there, and a whole-object reset beside it would be a
-synonym for neither (`reports/94` §4, **PG-27**); `html-to-image` has one defaults
-object but its
+a toggled checkbox stay exactly where the user left them — so PG-27 fixed the
+**word** rather than widening the behaviour: the control now says what it covers,
+and a whole-object reset beside it would be a synonym for neither
+(`reports/94` §4); `html-to-image` has one defaults object but its
 thirteen settings fields live in sixteen separate `useState` calls across two
-hooks, so there is no single setter to own; `bluearchive-logo` keeps authored
-text in two of its five fields, so a reset there destroys content rather than
-parameters.
+hooks, so there is no single setter to own.
+
+A third panel is scoped rather than exempt. `bluearchive-logo` holds authored text
+in two of its five fields, so PG-26 put only the three parameters in
+`DEFAULT_BLUEARCHIVE_PARAM_SETTINGS` — the way back cannot delete what the user
+typed, and `reset-single-source.test.ts` goes red if a future edit folds the text
+in.
 
 Enforcement is layered the same way the announce contract is:
 `tests/unit/reset-single-source.test.ts` refuses a settings-owning feature with
 no way back, a fourth hand-written `Reset` label, a `setSettings(DEFAULT_…)`
 bypass and an owner that loses either half of its job.
-`tests/tools/reset-defaults.spec.ts` drives the eleven routes and reads the
-panel back, because only the browser can see a control that exists, is enabled,
-and restores the wrong things.
+`tests/tools/reset-defaults.spec.ts` drives the eleven panels that share its
+table, plus `bluearchive-logo`'s scoped case, and reads each panel back, because
+only the browser can see a control that exists, is enabled, and restores the
+wrong things. The three panels that arrived after that table was written
+(`image-compressor`, `image-resizer`, `image-adjust`) prove the same fact in
+their own specs, so all **15** adopters are driven — twelve here, three there.
 
 ## Putting a value on the clipboard
 
@@ -223,7 +261,8 @@ is a second shape for the same payload; the browser this repository measures
 exposes the file on `clipboardData.files`, which is what a `drop` already carries,
 so one reader serves both.
 
-The door is open at 22 routes and deliberately shut at two intakes —
+The door is open at 24 features (26 intake instances) and deliberately shut at
+two intakes —
 `background-remover`'s background layer and `meme-generator`'s extra image layer —
 because the listener mounts once per enabled instance and a second door turns one
 Ctrl+V into two uploads.
@@ -234,7 +273,7 @@ own rejection sentence, and a feature that opts in twice or never; it also tests
 the two predicates directly, including the pasted `text/plain` file, which the
 reader hands on instead of filtering — rejecting it is the validator's job.
 `tests/tools/paste-image.spec.ts` dispatches a real `ClipboardEvent` at each of the
-22 routes and reads the event's own `defaultPrevented`, because a grep over 22 call
+24 doors and reads the event's own `defaultPrevented`, because a grep over 24 call
 sites proves only the source text.
 
 Three things only the browser layer can see. `document.activeElement` is the whole
@@ -293,24 +332,31 @@ names surviving watermark's `<fieldset disabled>` → enabled transition.
 Two things this phase opened rather than absorbed: the companion **hex text boxes**
 (app-icon ×2, thumbnail ×1) still write their draft raw into state, which is a commit
 rule for whoever holds the value and not another prop on the colour owner (**PG-28**); and
-a `CreatorSelect` panel stays mounted while hidden (`opacity-0`, `pointer-events-none`),
-so its trigger and its selected option are one accessible name — the test scopes by the
-field's own caption (**PG-25**). (Census, the corrected rendered counts and the deliberate
+a `CreatorSelect` panel stays mounted while hidden (`opacity-0`, `pointer-events-none`).
+PG-36 named the trigger by `aria-labelledby` over its caption *and* its value — the way a
+native `<select>` under a caption is announced — so the panel's own option text is a second,
+unclickable copy in the DOM: a value-only query (`getByRole("button", { name: "PNG" })`)
+resolves to the closed option, not the trigger. Tests open it by caption
+(`getByLabel("Format")`) and reach options inside `[role="listbox"]` (**PG-25**, re-measured
+in `reports/112`). (Census, the corrected rendered counts and the deliberate
 deltas: `reports/96`, **PG-21 + PG-24**.)
 
 ## Choosing an export card
 
 `shared/ui/CreatorExportCardShell.tsx` owns the export card's **chrome** and
 nothing else: the `rounded-xl border p-5 space-y-4` box, the `<h2>` heading, the
-optional caption, and the metadata grid. All **24** `*ExportCard.tsx` components
-compose it. Eight of them used to re-author that same box, heading, caption and
-grid inline, in two box paddings and two grid classes, and nothing refused a ninth.
+optional caption, and the metadata grid. All **27** `*ExportCard.tsx` components
+compose it — the 24 the fold measured, plus the three (compressor, resizer,
+adjust) that were born in the shell. Eight of the 24 used to re-author that same
+box, heading, caption and grid inline, in two box paddings and two grid classes,
+and nothing refused a ninth.
 
 The API is census-derived and deliberately not wider than the census. `title`
-defaults to `"Export"` and has exactly **1** user — `html-to-image`, which keeps
-its own wording through the prop rather than by hand-writing an `<h2>`.
-`description` has **23** users; the exception is `advanced-cropper`, which never
-had a caption, and the fold did not invent one for it. `metadata` has **23** users
+defaults to `"Export"` and has exactly **1** user of the 27 — `html-to-image`,
+which keeps its own wording through the prop rather than by hand-writing an
+`<h2>`.
+`description` has **26** users; the exception is `advanced-cropper`, which never
+had a caption, and the fold did not invent one for it. `metadata` has **26** users
 and the empty arm is load-bearing for the same reason. The two shapes that
 disagreed were measured before anyone was given a prop to keep them: the 4-up
 metadata grid was **4** cards declaring `grid-cols-2 md:grid-cols-4` against **20**
@@ -330,14 +376,17 @@ semibold control, and two features gave up and extracted a local
 `ExportButton`/`ActionButton`. That is **PG-29**.
 
 Both layers are enforced. `tests/unit/export-card-single-source.test.ts` pins the
-census with `toEqual` — 24 cards, one shell each, per-card caption/heading/metadata
-expression, the measured prop adoption (1 / 23 / 23), and the retired shapes — and
+census with `toEqual` — 27 cards, one shell each, per-card caption/heading/metadata
+expression, the measured prop adoption (1 / 26 / 26), and the retired shapes — and
 its hand-roll detector is proven against the verbatim pre-fold chrome, because a
 refusal that matches nothing is indistinguishable from a clean product.
-`tests/tools/shared-export-card.spec.ts` holds the rendered table for all 24 routes
-at 1280 and 390: box class, computed padding and shadow, heading, caption or its
+`tests/tools/shared-export-card.spec.ts` holds the rendered table for the 24 routes
+that were re-chromed by the fold, at 1280 and 390: box class, computed padding and
+shadow, heading, caption or its
 absence, the four cell captions, **track count read from the browser's own CSSOM**,
-and the full button list. It also carries a warning about sampling a route that
+and the full button list. The three cards born in the shell are not in that table —
+there was no before to compare them against; they are pinned by the source census and
+driven by their own tool specs. It also carries a warning about sampling a route that
 renders itself: `html-to-image` paints its built-in document unprompted, so its
 `disabled={!capturedCanvas}` is only stable *after* that lands — read early, the
 route states the opposite of the truth (**PG-25**).

@@ -14,12 +14,16 @@ dispatch):
 2. `npm run lint`
 3. `npm run typecheck`
 4. `npm run build` — Vite production bundle, then `scripts/generateSEO.js`
-   rewrites each route into a prerendered HTML stub (30 total: home + 29
+   rewrites each route into a prerendered HTML stub (33 total: home + 32
    tools) so crawlers and link-preview bots see static meta tags without
    executing the SPA
-5. `actions/upload-pages-artifact` from `./dist`, then `actions/deploy-pages`
+5. `npx playwright install --with-deps chromium`, then `npm test` — the browser
+   suite against that `dist/`, with `PW_CHANNEL=""` so CI uses the bundled
+   Chromium instead of a local system Chrome
+6. `actions/upload-pages-artifact` from `./dist`, then `actions/deploy-pages`
 
-A failing lint or typecheck gate blocks deployment.
+A failing lint, typecheck, build or browser-suite step blocks deployment; the
+artifact is never uploaded past a red gate.
 
 ## Static-hosting properties
 

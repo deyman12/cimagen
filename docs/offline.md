@@ -14,7 +14,7 @@ accidental, not guaranteed.
 
 ## Per-tool network needs
 
-Most tools (25 of 29) make zero third-party requests: all libraries, fonts,
+Most tools (28 of 32) make zero third-party requests: all libraries, fonts,
 and same-origin assets ship with the site or are bundled by Vite.
 
 The exceptions, at first run:
