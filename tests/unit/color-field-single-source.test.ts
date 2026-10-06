@@ -160,13 +160,13 @@ const SITES: Site[] = [
     file: APPICON,
     label: "Background Color",
     value: "backgroundColor",
-    writes: ["onChange={onBackgroundColorChange}", 'type="text"'],
+    writes: ["onChange={onBackgroundColorChange}", "<HexColorInput"],
   },
   {
     file: APPICON,
     label: "Badge Color",
     value: "badgeColor",
-    writes: ["onChange={onBadgeColorChange}", 'type="text"'],
+    writes: ["onChange={onBadgeColorChange}", "<HexColorInput"],
   },
   {
     file: BGREMOVER,

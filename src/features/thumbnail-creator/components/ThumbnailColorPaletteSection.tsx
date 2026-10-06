@@ -1,4 +1,5 @@
 import { useId } from "react";
+import HexColorInput from "../../../shared/ui/HexColorInput.tsx";
 import type { ThumbnailSettingsCardProps } from "../hooks/useThumbnailCreator.js";
 
 type ThumbnailColorPaletteSectionProps = Pick<
@@ -13,7 +14,9 @@ export default function ThumbnailColorPaletteSection({
 }: ThumbnailColorPaletteSectionProps) {
   // PG-21 exemption: this caption names the whole palette group — the preset
   // grid is its first child — so the swatch cannot become a labelled field. The
-  // association below is the only thing it lacked; nothing else moved.
+  // association below is the only thing it lacked. The companion hex box is now
+  // the shared HexColorInput owner (PG-28); the swatch stays hand-written here
+  // because ColorField would re-parent the whole group under one label.
   const swatchId = useId();
 
   return (
@@ -55,21 +58,10 @@ export default function ThumbnailColorPaletteSection({
           className="w-11 h-11 rounded-lg cursor-pointer border-0 p-0"
           style={{ backgroundColor: "transparent" }}
         />
-        <input
-          type="text"
+        <HexColorInput
+          aria-label="Background colour hex"
           value={bgColor}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            const value = event.target.value;
-            if (/^#[0-9a-fA-F]{0,6}$/.test(value)) {
-              onBackgroundChange(value);
-            }
-          }}
-          className="w-32 px-3 py-2 rounded-lg border text-sm font-mono transition-colors focus:outline-none"
-          style={{
-            backgroundColor: "var(--input-bg)",
-            borderColor: "var(--border-color)",
-            color: "var(--text-primary)",
-          }}
+          onChange={onBackgroundChange}
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import ColorField from "../../../shared/ui/ColorField.tsx";
+import HexColorInput from "../../../shared/ui/HexColorInput.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import type { AppIconSettingsCardProps } from "../hooks/useAppIconGenerator.js";
 
@@ -52,10 +53,10 @@ export default function AppIconSettingsCard({
           value={backgroundColor}
           onChange={onBackgroundColorChange}
         >
-          <input
-            type="text"
+          <HexColorInput
+            aria-label="Background colour hex"
             value={backgroundColor}
-            onChange={(e) => onBackgroundColorChange(e.target.value)}
+            onChange={onBackgroundColorChange}
             className="flex-1 px-3 py-2 rounded-lg text-sm border-none"
             style={{
               backgroundColor: "var(--bg-tertiary)",
@@ -149,10 +150,10 @@ export default function AppIconSettingsCard({
                 value={badgeColor}
                 onChange={onBadgeColorChange}
               >
-                <input
-                  type="text"
+                <HexColorInput
+                  aria-label="Badge colour hex"
                   value={badgeColor}
-                  onChange={(e) => onBadgeColorChange(e.target.value)}
+                  onChange={onBadgeColorChange}
                   className="flex-1 px-3 py-2 rounded-lg text-sm border-none"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",

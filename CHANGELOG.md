@@ -201,6 +201,24 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The hex box beside a colour swatch stopped taking whatever you typed.** `reports/96`
+  counted three hand-written `#rrggbb` inputs and none owned the value it stored: the two in
+  `app-icon-generator` (`backgroundColor`, `badgeColor`) wrote the raw keystroke into state with **no
+  validation at all** — `#f`, `#12`, `#gggggg` were all legitimate colours until the renderer disagreed, and
+  it is the *state*, not the swatch paint `ColorField` normalises, that export reads; `thumbnail-creator`'s box
+  guarded the shape (`/^#[0-9a-fA-F]{0,6}$/`) so garbage never landed, but committed nothing on blur and let an
+  incomplete `#12` sit in state anyway. The remedy is a commit rule owned by whoever holds the value — the text
+  box, **not another prop on the colour owner** — so it mirrors the numeric owner's draft model: typing a complete
+  hex commits live so previews keep moving, an in-progress or invalid draft is never snapped over mid-word, and blur
+  either normalises a real hex (`#abc` → `#aabbcc`, `#FF8800` → lowercase `#ff8800`) or discards the draft back to the
+  last committed colour. One shared `HexColorInput` now holds all three, and the three boxes gain an accessible name
+  (`aria-label`) they never had. The guard proves the fold — every `<ColorField>` block refuses a hand-written text
+  child, the `{0,6}` anti-pattern is gone from `src`, the owner is the sole definer of `normalizeHexColor`, and a
+  non-vacuity arm plants a survivor the counter must catch — and a browser arm drives `thumbnail-creator`'s swatch as
+  a committed-state oracle: an incomplete `#12` and `#gggggg` never move the swatch and blur reverts them, `#00ff00`
+  commits before any blur, `#abc` normalises on blur and `#FF8800` settles to lowercase. Gates: tsc×2 clean, lint
+  0e/**81w**, unit **525/50** (+24), shared-hex-color-input **5/5**, full suite below.
+
 - **The cropper's reset stopped lying about how much it undoes.** `advanced-cropper` shipped a button labelled
   `Reset` *inside* its settings card (`CropToolbar`, between the Scale-Multiplier slider and the checkboxes) that
   `reports/94` §4 drove and found restores only **6 of the 15** keys — zoom/rotation/offset/flips yes, Scale
