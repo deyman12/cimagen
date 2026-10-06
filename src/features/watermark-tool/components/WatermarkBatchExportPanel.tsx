@@ -1,5 +1,6 @@
 import { Download, Loader2, Plus } from "lucide-react";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
@@ -143,30 +144,24 @@ export default function WatermarkBatchExportPanel({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button
+        <ExportActionButton
           onClick={onExportSingle}
           disabled={!hasImage || isExporting}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: "var(--color-primary-600)" }}
         >
           {isExporting ? (
             <Loader2 size={16} className="animate-spin" />
           ) : (
             <Download size={16} />
-          )}{" "}
+          )}
           Download Image
-        </button>
-        <button
+        </ExportActionButton>
+        <ExportActionButton
           onClick={onExportBatch}
           disabled={imageCount < 2 || isExporting}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            color: "var(--text-primary)",
-          }}
+          tone="secondary"
         >
           <Download size={16} /> Download ZIP
-        </button>
+        </ExportActionButton>
       </div>
     </div>
   );

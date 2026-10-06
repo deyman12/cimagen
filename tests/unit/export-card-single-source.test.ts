@@ -425,6 +425,24 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     );
   });
 
+  it("pins the shell box by shape, because the heading test could not see it", () => {
+    // PG-30. `handRolledCard` scans all of `src` but its predicate is
+    // "an export-ish heading AND a rounded border", and `EXPORT_HEADING` accepts
+    // Export / Download X / Save X / Output. Two cards carried the shell's box
+    // **verbatim** under the heading "Result Details" — `face-blur` and
+    // `image-upscaler` — so the whole-tree scan walked straight past them. The
+    // heading whitelist was the blind spot, not the file list.
+    //
+    // The fix cannot be "widen the heading alternation": any rounded box near a
+    // heading is then in scope, which is most of the app. The shell's *exact*
+    // class string is a precise signature instead — three files had it before the
+    // fold (the owner plus the two clones), and one has it now.
+    const carriers = ALL.filter((f) =>
+      f.text.includes('className="rounded-xl border p-5 space-y-4"'),
+    ).map((f) => f.rel);
+    expect(carriers, "files writing the shell's own box class").toEqual([OWNER]);
+  });
+
   it("sees exactly the 27 measured export cards, so a 28th cannot appear quietly", () => {
     const live = ALL.filter((f) => /components\/\w*ExportCard\.tsx$/.test(f.rel))
       .map((f) => f.rel)
@@ -523,14 +541,19 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
   });
 
   it("retires the two shapes the fold measured away", () => {
-    // 4-up metadata grid: it survives only in the upscaler's result-detail card,
-    // which is a different family and not an export card.
+    // 4-up metadata grid. PG-09 folded the four export cards that declared it and
+    // left one holdout, recording that it "survives only in the upscaler's
+    // result-detail card, which is a different family and not an export card".
+    // PG-30 folded that card onto the shell, which renders 2-up, so the shape is
+    // now retired tree-wide rather than exempt in one place — the same decided
+    // delta (4-up was never the intent; mobile never had 4 columns anywhere)
+    // landing on its last file.
     expect(
       ALL.filter((f) => f.text.includes("grid grid-cols-2 md:grid-cols-4")).map(
         (f) => f.rel,
       ),
       "files still declaring a 4-up grid",
-    ).toEqual(["src/features/image-upscaler/components/UpscalerResultDetailsCard.tsx"]);
+    ).toEqual([]);
     // The p-4 export box is gone; p-4 remains a settings-card shape.
     expect(
       CARDS.filter((c) => read(c.file).includes("rounded-xl border p-4")).map(

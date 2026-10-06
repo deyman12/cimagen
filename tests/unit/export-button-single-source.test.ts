@@ -80,6 +80,7 @@ const SITES: Site[] = [
   { file: card("bluearchive-logo", "BlueArchiveLogoExportCard.tsx"), open: 2, secondary: 1, lg: 0, fullWidth: 0 },
   { file: card("color-palette-extractor", "PaletteExportCard.tsx"), open: 4, secondary: 2, lg: 0, fullWidth: 0 },
   { file: card("duotone-creator", "DuotoneExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
+  { file: card("face-blur", "FaceBlurResultDetailsCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("html-to-image", "HtmlExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("ico-converter", "IcoExportCard.tsx"), open: 1, secondary: 0, lg: 1, fullWidth: 1 },
   { file: card("image-adjust", "AdjustExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
@@ -90,7 +91,9 @@ const SITES: Site[] = [
   { file: card("image-to-emoji-mosaic", "EmojiExportCard.tsx"), open: 4, secondary: 2, lg: 0, fullWidth: 0 },
   { file: card("image-to-line-art", "LineArtExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("image-to-pixel", "PixelExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
+  { file: card("image-upscaler", "UpscalerResultDetailsCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("lowres-generator", "LowResExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
+  { file: card("meme-generator", "MemeToolbar.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("metadata-viewer", "MetadataExportCard.tsx"), open: 5, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("ocr-reader", "OcrExportCard.tsx"), open: 4, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("paperwriter-creator", "PaperWriterExportCard.tsx"), open: 2, secondary: 0, lg: 0, fullWidth: 0 },
@@ -101,15 +104,26 @@ const SITES: Site[] = [
   { file: card("svg-converter", "SvgExportCard.tsx"), open: 1, secondary: 0, lg: 1, fullWidth: 1 },
   { file: card("thumbnail-creator", "ThumbnailExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
   { file: card("wasted-creator", "WastedExportCard.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
+  { file: card("watermark-tool", "WatermarkBatchExportPanel.tsx"), open: 2, secondary: 1, lg: 0, fullWidth: 0 },
+  { file: card("watermark-tool", "WatermarkEditorHeader.tsx"), open: 1, secondary: 0, lg: 0, fullWidth: 0 },
 ];
 
 /**
  * The hand-roll detector: a raw `<button>` carrying the export tone — a
  * primary-600 fill, or a bg-tertiary fill with a `text-primary` label — and an
  * export padding. This is exactly what the pre-fold buttons looked like.
+ *
+ * Tone and padding alone cannot tell an export action from an authoring action,
+ * because four controls in the tree are *visually identical* to an export button
+ * and semantically not one (see `NON_EXPORT_INTENT`). The handler name is what
+ * separates them, so the detector reports it instead of silently filtering on it
+ * — the exemptions then have a count, a reason, and a test that fails when one
+ * appears without being recorded.
  */
-function handRolledExportButton(source: string): string[] {
-  const hits: string[] = [];
+type HandRoll = { snippet: string; handler: string; text: string };
+
+function handRolledExportButton(source: string): HandRoll[] {
+  const hits: HandRoll[] = [];
   const re = /<button\b[\s\S]*?<\/button>/g;
   for (const match of source.match(re) ?? []) {
     const flat = flattened(match);
@@ -118,10 +132,31 @@ function handRolledExportButton(source: string): string[] {
       (/var\(--bg-tertiary\)/.test(flat) && /var\(--text-primary\)/.test(flat));
     const size =
       /px-4 py-2(?:\.5)? rounded-lg/.test(flat) || /px-6 py-3 rounded-xl/.test(flat);
-    if (tone && size) hits.push(flat.slice(0, 60));
+    if (!tone || !size) continue;
+    hits.push({
+      snippet: flat.slice(0, 60),
+      text: flat,
+      handler: /onClick=\{(?:\(\s*\)\s*=>\s*)?([A-Za-z_$][\w$]*)/.exec(flat)?.[1] ?? "",
+    });
   }
   return hits;
 }
+
+/**
+ * Export-toned controls that are **not** export actions, so folding them onto
+ * `ExportActionButton` would be wrong: a reset is not a download, and an intake
+ * button is not an export button. Measured by the whole-tree scan, not asserted
+ * from a reading — PG-30 opened with the scan finding exactly these four.
+ *
+ * `meme-generator/MemeToolbar` carries three (add text layer, add sticker, open
+ * the layer image picker) and `watermark-tool/WatermarkEditorHeader` one
+ * (reset). The watermark reset is adjacent to `ResetSettingsButton`, PG-05's
+ * owner, and this row is not the place to move it.
+ */
+const NON_EXPORT_INTENT = /^(onReset|onAdd\w+|onOpen\w+|onUpload\w+|onToggle\w+|onClear\w+|onRemove\w+|onSelect\w+|onChange\w+)$/;
+
+/** Sites the exemption is allowed to cover, so a fifth one fails the guard. */
+const EXPECTED_EXEMPTIONS = 4;
 
 /** Verbatim pre-fold shapes, so the detector is proven to fire, not to find nothing. */
 const PRE_FOLD_PRIMARY = `<button type="button" onClick={onExport} disabled={disabled}
@@ -152,13 +187,30 @@ describe("PG-29: the export button has one owner", () => {
     }
   });
 
-  it("no export surface hand-rolls an export-toned button any more", () => {
-    for (const site of SITES) {
-      expect(
-        handRolledExportButton(read(site.file)),
-        `${site.file}: hand-rolled export button`,
-      ).toEqual([]);
+  it("no file under src/features hand-rolls an export-toned button", () => {
+    // PG-30's root cause was this test's own shape, not the app's: it used to
+    // iterate `SITES`, a list curated by *file name* (`*ExportCard.tsx`), so the
+    // five survivors were never scanned — they live in `MemeToolbar`,
+    // `WatermarkEditorHeader`, `*ResultDetailsCard` and
+    // `WatermarkBatchExportPanel`. A census that only looks where it expects the
+    // thing to be is a census that reports what it expects. The scan now covers
+    // every feature source file; `SITES` stays as the per-file *prop* pins.
+    const exportRolls: string[] = [];
+    const exemptions: string[] = [];
+    for (const abs of sourceFiles(join(ROOT, "src/features"))) {
+      const rel = relative(ROOT, abs).split(sep).join("/");
+      for (const hit of handRolledExportButton(read(rel))) {
+        const site = `${rel}: ${hit.handler || "(no handler)"} — ${hit.snippet}`;
+        (NON_EXPORT_INTENT.test(hit.handler) ? exemptions : exportRolls).push(site);
+      }
     }
+    expect(exportRolls).toEqual([]);
+    // The exemption list is a measured count, not an open door: a fifth
+    // export-toned hand-roll has to be *named* here before it can pass.
+    expect(
+      exemptions.length,
+      `non-export export-toned hand-rolls (found: ${exemptions.join(" | ")})`,
+    ).toBe(EXPECTED_EXEMPTIONS);
   });
 
   it("the detector actually detects — pre-fold primary and secondary both fire", () => {
@@ -242,7 +294,7 @@ describe("PG-29: the export button has one owner", () => {
     // last hand-authored `border` controls in the family; none carry an export tone.
     for (const site of SITES) {
       for (const hit of handRolledExportButton(read(site.file))) {
-        expect(hit).not.toMatch(/\bborder\b(?!-none)/);
+        expect(hit.text).not.toMatch(/\bborder\b(?!-none)/);
       }
     }
   });
@@ -252,13 +304,13 @@ describe("PG-29: the export button has one owner", () => {
     const adopters = files.filter((f) =>
       read(relative(ROOT, f).split(sep).join("/")).includes("ExportActionButton.tsx"),
     );
-    expect(adopters.length, "surfaces importing the owner").toBe(28);
+    expect(adopters.length, "surfaces importing the owner").toBe(33);
     const totalOpen = SITES.reduce((n, s) => n + s.open, 0);
     const totalSecondary = SITES.reduce((n, s) => n + s.secondary, 0);
     const totalLg = SITES.reduce((n, s) => n + s.lg, 0);
     const totalFullWidth = SITES.reduce((n, s) => n + s.fullWidth, 0);
-    expect(totalOpen).toBe(49);
-    expect(totalSecondary, "tertiary copy actions").toBe(8);
+    expect(totalOpen).toBe(55);
+    expect(totalSecondary, "tertiary copy actions").toBe(9);
     expect(totalLg, "the three converter big CTAs").toBe(3);
     expect(totalFullWidth, "full-width CTAs (3 lg + pdf)").toBe(4);
   });

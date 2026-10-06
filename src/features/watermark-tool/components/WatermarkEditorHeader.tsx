@@ -6,6 +6,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import ErrorBanner from "../../../shared/ui/ErrorBanner.tsx";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 
 export type WatermarkEditorHeaderProps = {
   hasImage: boolean;
@@ -52,19 +53,17 @@ export default function WatermarkEditorHeader({
           >
             <RotateCcw size={16} /> Reset
           </button>
-          <button
+          <ExportActionButton
             onClick={onExport}
             disabled={!hasImage || isExporting}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "var(--color-primary-600)" }}
           >
             {isExporting ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <Download size={16} />
-            )}{" "}
+            )}
             Download
-          </button>
+          </ExportActionButton>
         </div>
       </div>
 

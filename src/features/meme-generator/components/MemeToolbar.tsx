@@ -1,6 +1,7 @@
 import { Download, Loader2, Plus, Sticker, Upload } from "lucide-react";
 import { IMAGE_EXPORT_FORMATS as EXPORT_FORMATS } from "../../../shared/lib/exportTypes.js";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
+import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import type { MemeToolbarProps } from "../hooks/useMemeEditor.js";
 
 export default function MemeToolbar({
@@ -62,13 +63,10 @@ export default function MemeToolbar({
         </button>
 
         {EXPORT_FORMATS.map(([format, label]) => (
-          <button
+          <ExportActionButton
             key={format}
-            type="button"
             onClick={() => onExport(format)}
             disabled={isExporting}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "var(--color-primary-600)" }}
           >
             {isExporting ? (
               <Loader2 size={16} className="animate-spin" />
@@ -76,7 +74,7 @@ export default function MemeToolbar({
               <Download size={16} />
             )}
             {label}
-          </button>
+          </ExportActionButton>
         ))}
       </div>
 

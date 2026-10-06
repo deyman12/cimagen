@@ -288,6 +288,37 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
+  rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
+  disabled fade again; **5** did, byte-identical (`face-blur`'s and `image-upscaler`'s result-details cards,
+  `meme-generator`'s toolbar, `watermark-tool`'s batch panel and editor header), so a disabled download read
+  differently on 5 of 31 routes than on the other 26. They survived because the guard counted file *names*
+  (`*ExportCard.tsx`), and `reports/105` §2 mis-described the card guard's matching blind spot as the same
+  thing: that one scanned all of `src` and missed two clones only because it looks for the *word* "Export" and
+  both cards head themselves "Result Details". Two different mechanisms, so two different fixes — the button
+  scan now walks all of `src/features` rather than a curated list, which is the structural part, and it
+  immediately returned **4** controls that wear the export tone but are not export actions (meme's Add Text
+  Layer, Add Sticker, Open Layer Image, watermark's Reset). Those are folded **not** at all: they're classified
+  into an exemption list the guard asserts at length 4, so a fifth one fails until someone names it and says
+  why. `face-blur` and `image-upscaler` also hand-wrote the shell's exact box, so they went onto
+  `CreatorExportCardShell` in the same change — a grey button inside an unowned box is still an unowned box —
+  with **0 new props** and **0 edits to either owner**. Two visual consequences, both previously decided and
+  arriving late: disabled export controls turn solid grey instead of half-fading, and the upscaler's metadata
+  grid loses its `md:grid-cols-4` (the card guard had exempted that file by name as "not an export card";
+  folding it empties the exemption, and PG-09 had already measured 4-up was never the intent — every route was
+  2-up at 390px). `background-remover`'s metadata grid stays hand-written: the repeated part there is a grid,
+  not a card, and exporting a `MetadataCell` for two remaining users buys a new abstraction with one file.
+  Handlers, labels, accessible names and disabled *conditions* are unchanged on all five; the image-upscaler's
+  second grid stayed a shell child because `resultSummary` already holds a `Model` row, so merging the two
+  would reorder what the card *says* — content, not chrome. Ledgers re-pinned by measurement (adopters 28→33,
+  open 49→55, secondary 8→9, exemptions 4). Verified by driving the built app: `/face-blur` and
+  `/watermark-tool` disabled controls computed `rgb(28,30,38)` on `rgb(107,110,117)` at **opacity 1**, meme's
+  format buttons computed primary-600/white after a real upload, and the upscaler card rendered 4 cells in 2
+  tracks. That pass also corrected the claim it was checking: the meme toolbar does not exist at rest — the
+  page is a template gallery until an image loads — so a probe that only opens the URL reports nothing. Gates:
+  tsc×2 clean, lint 0e/**82w** (unchanged), unit **598/55**, the two export guards **33** passed, full browser
+  suite **465/465**.
+
 - **The export button stopped being hand-written twenty-five times.** PG-09 folded the export card's *chrome*
   and deliberately left the button, "because a button inside the payload would have needed its own census of
   enabled/disabled colour states per route." `reports/102` ran that census and found the roadmap's three-shapes-
