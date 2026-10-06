@@ -27,12 +27,13 @@ import {
  */
 
 /**
- * The settings card's caption is an unattached `<label>` with no `htmlFor` and the
- * input carries no `aria-label` (measured in the DOM, and the same gap PG-24
- * recorded for the colour family), so `getByLabel` cannot reach it. The
- * placeholder is the input's own handle.
+ * PG-36 attached the card's "Your Text" caption, so the field is reachable by
+ * name. Before that the caption was an unattached `<label>` with no `htmlFor` and
+ * the input carried no `aria-label` (measured in the DOM, and the same gap PG-24
+ * recorded for the colour family), which left the placeholder as its only handle
+ * — a handle that renames itself whenever the copy does.
  */
-const text = (page: Page) => page.locator('input[placeholder="Enter text..."]');
+const text = (page: Page) => page.getByLabel("Your Text", { exact: true });
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 

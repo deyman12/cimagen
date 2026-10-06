@@ -124,8 +124,15 @@ test.describe("shared number field", () => {
 // is the renderer's own column count (`useAsciiRenderer.ts:26`), so a typed
 // width is measurable in the output.
 
+/**
+ * The numeric field that names itself `name`. Scoped to the number-input role
+ * because a name alone can be ambiguous now: PG-36 gave `CreatorSelect`'s
+ * trigger a name of caption + current value, so "Custom width" is also the
+ * trigger's name once that preset is selected. The role keeps the claim this
+ * helper exists to make — a `NumberField` whose own caption names it.
+ */
 const numberFieldByLabel = (page: import("@playwright/test").Page, name: string) =>
-  page.getByLabel(name, { exact: true });
+  page.getByRole("spinbutton", { name, exact: true });
 
 /** `fixScaling` doubles the width: the viewport renders 2 * width columns. */
 async function longestPreviewLine(
@@ -246,16 +253,14 @@ test.describe("numeric batch — image-to-ascii", () => {
 // reports the viewport the capture actually rendered at
 // (`useHtmlToImage.ts:136`).
 
-/** `CreatorSelect` is a button + always-mounted listbox, not a native select. */
+/** `CreatorSelect` is a button + always-mounted listbox, not a native select.
+ *  PG-36 attached its caption to the trigger, so the name reaches it. */
 async function selectOption(
   page: import("@playwright/test").Page,
   labelText: string,
   optionLabel: string,
 ): Promise<void> {
-  await page
-    .locator(`div.relative:has(> label:text-is("${labelText}")) > button`)
-    .first()
-    .click();
+  await page.getByLabel(labelText).first().click();
   await page
     .getByRole("listbox")
     .getByRole("button", { name: new RegExp(`^${optionLabel}`) })

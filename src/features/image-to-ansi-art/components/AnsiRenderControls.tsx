@@ -2,6 +2,7 @@ import {
   ANSI_COLUMN_PRESETS,
   getBlockCharacterOptions,
 } from "../lib/index.js";
+import { useId } from "react";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import AnsiSelect from "./AnsiSelect.tsx";
 import type { AnsiSettingsCardProps } from "../hooks/useImageToAnsiArt.js";
@@ -18,6 +19,7 @@ export default function AnsiRenderControls({
   settings: AnsiSettings;
   onUpdateSetting: AnsiSettingsCardProps["onUpdateSetting"];
 }) {
+  const customCharId = useId();
   const blockOptions = getBlockCharacterOptions().map((option) => ({
     value: option.value,
     label: option.label,
@@ -118,12 +120,14 @@ export default function AnsiRenderControls({
             />
             <div>
               <label
+                htmlFor={customCharId}
                 className="block text-sm font-medium mb-2"
                 style={{ color: "var(--text-secondary)" }}
               >
                 Custom Character
               </label>
               <input
+                id={customCharId}
                 type="text"
                 maxLength={2}
                 value={settings.customChar}

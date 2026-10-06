@@ -37,8 +37,8 @@ import {
 const downloadButton = (page: Page) =>
   page.getByRole("button", { name: "Download PNG", exact: true });
 
-/** `prev:Left Text` — the caption is an unattached `<label>`, so `getByLabel` misses it. */
-const leftText = (page: Page) => page.locator('main input[type="text"]').first();
+/** `prev:Left Text` — PG-36 attached the caption, so the name reaches the field. */
+const leftText = (page: Page) => page.getByLabel("Left Text", { exact: true });
 
 async function openLogo(page: Page): Promise<ArtifactFingerprint> {
   await page.goto(appUrl("/bluearchive-logo"), { waitUntil: "domcontentloaded" });

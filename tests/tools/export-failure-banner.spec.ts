@@ -74,7 +74,7 @@ test.describe("a failed encode reaches the tool's error banner", () => {
     await installNullBlobGate(page);
 
     await page.goto(appUrl("/html-to-image"));
-    await page.locator("textarea").fill(
+    await page.getByLabel("HTML Markup").fill(
       '<div style="width:300px;height:300px;background:#ff0000"></div>',
     );
 

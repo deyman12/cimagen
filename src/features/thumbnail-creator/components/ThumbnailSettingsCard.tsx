@@ -1,3 +1,4 @@
+import { useId } from "react";
 import ThumbnailColorPaletteSection from "./ThumbnailColorPaletteSection.tsx";
 import type { ThumbnailSettingsCardProps } from "../hooks/useThumbnailCreator.js";
 
@@ -8,6 +9,10 @@ export default function ThumbnailSettingsCard({
   presetColors,
   text,
 }: ThumbnailSettingsCardProps) {
+  // PG-36: "Title Text" sat above the textarea without naming it, so the spec
+  // could only say "the page's only textarea".
+  const titleTextId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -31,12 +36,14 @@ export default function ThumbnailSettingsCard({
       >
         <div>
           <label
+            htmlFor={titleTextId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Title Text
           </label>
           <textarea
+            id={titleTextId}
             value={text}
             onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
               onTextChange(event.target.value)

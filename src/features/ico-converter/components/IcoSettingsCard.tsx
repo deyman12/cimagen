@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { IcoSettingsCardProps } from "../hooks/useIcoConverter.js";
 
 export default function IcoSettingsCard({
@@ -5,6 +7,10 @@ export default function IcoSettingsCard({
   selectedSizes,
   toggleSize,
 }: IcoSettingsCardProps) {
+  // PG-36: a set of toggle buttons is not labelable, so the caption needs the
+  // group association Chromium exposes rather than a bare `<label>`.
+  const sizesGroupId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -26,13 +32,18 @@ export default function IcoSettingsCard({
         className="space-y-3 pt-1 border-t"
         style={{ borderColor: "var(--border-color)" }}
       >
-        <label
+        <span
+          id={sizesGroupId}
           className="block text-sm font-medium"
           style={{ color: "var(--text-secondary)" }}
         >
           Output Sizes
-        </label>
-        <div className="grid grid-cols-3 gap-2">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={sizesGroupId}
+          className="grid grid-cols-3 gap-2"
+        >
           {availableSizes.map((size) => (
             <button
               key={size}

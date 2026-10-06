@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { ResizeMethod } from "../lib/pokemonCardRenderer.js";
 import type { PokemonCardSettingsCardProps } from "../hooks/usePokemonCardCreator.js";
 
@@ -12,6 +14,14 @@ export default function PokemonCardSettingsCard({
   title,
   templateIndex,
 }: PokemonCardSettingsCardProps) {
+  // PG-36: two labelable fields and two captioned sets of buttons. The fields
+  // take a real `htmlFor`; the button sets take the group association, because a
+  // `<label for>` pointing at a button names nothing.
+  const titleFieldId = useId();
+  const descriptionFieldId = useId();
+  const templateGroupId = useId();
+  const resizeGroupId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -35,12 +45,14 @@ export default function PokemonCardSettingsCard({
       >
         <div>
           <label
+            htmlFor={titleFieldId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Card Title
           </label>
           <input
+            id={titleFieldId}
             type="text"
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
@@ -54,12 +66,14 @@ export default function PokemonCardSettingsCard({
         </div>
         <div>
           <label
+            htmlFor={descriptionFieldId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Description
           </label>
           <textarea
+            id={descriptionFieldId}
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
             rows={4}
@@ -72,13 +86,18 @@ export default function PokemonCardSettingsCard({
           />
         </div>
         <div>
-          <label
+          <span
+            id={templateGroupId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Card Template
-          </label>
-          <div className="grid grid-cols-4 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={templateGroupId}
+            className="grid grid-cols-4 gap-2"
+          >
             {templates.map((_, idx) => (
               <button
                 key={idx}
@@ -99,13 +118,18 @@ export default function PokemonCardSettingsCard({
           </div>
         </div>
         <div>
-          <label
+          <span
+            id={resizeGroupId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Image Resize Method
-          </label>
-          <div className="grid grid-cols-3 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={resizeGroupId}
+            className="grid grid-cols-3 gap-2"
+          >
             {[
               { value: ResizeMethod.AUTO, label: "Auto" },
               { value: ResizeMethod.SCALE, label: "Scale" },

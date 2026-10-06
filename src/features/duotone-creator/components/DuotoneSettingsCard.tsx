@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { DuotoneSettingsCardProps } from "../hooks/useDuotoneCreator.js";
 
 export default function DuotoneSettingsCard({
@@ -5,6 +7,12 @@ export default function DuotoneSettingsCard({
   filters,
   onFilterChange,
 }: DuotoneSettingsCardProps) {
+  // PG-36: these are toggle buttons, which HTML does not allow a `<label for>`
+  // to name, so the caption used to describe nothing. The set is the thing being
+  // captioned — `role="group"` + `aria-labelledby` is the association Chromium
+  // actually exposes.
+  const filterGroupId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -26,13 +34,18 @@ export default function DuotoneSettingsCard({
         className="space-y-3 pt-1 border-t"
         style={{ borderColor: "var(--border-color)" }}
       >
-        <label
+        <span
+          id={filterGroupId}
           className="block text-sm font-medium"
           style={{ color: "var(--text-secondary)" }}
         >
           Filter Mode
-        </label>
-        <div className="grid grid-cols-2 gap-2">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={filterGroupId}
+          className="grid grid-cols-2 gap-2"
+        >
           {filters.map((filter) => {
             const isSelected = activeFilter === filter.id;
             return (

@@ -1,4 +1,5 @@
 import { Download, Loader2, Upload, X } from "lucide-react";
+import { useId } from "react";
 import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
@@ -31,6 +32,10 @@ export default function BackgroundRemoverOutputPanel({
   onOpenBackgroundPicker,
   onUpdateSetting,
 }: BackgroundRemoverOutputPanelProps) {
+  // PG-36: the export row is a set of buttons, so its caption names the set
+  // through the group association rather than a bare `<label>`.
+  const exportGroupId = useId();
+
   return (
     <div className="space-y-4">
       <CreatorSelect
@@ -152,13 +157,18 @@ export default function BackgroundRemoverOutputPanel({
       )}
 
       <div>
-        <label
+        <span
+          id={exportGroupId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Export
-        </label>
-        <div className="flex flex-wrap gap-3">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={exportGroupId}
+          className="flex flex-wrap gap-3"
+        >
           {exportFormats.map(([format, label]) => (
             <ExportActionButton
               key={format}

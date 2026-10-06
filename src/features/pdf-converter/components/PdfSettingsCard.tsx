@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { PdfSettingsCardProps } from "../hooks/usePdfConverter.js";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import PdfSegmentControl from "./PdfSegmentControl.tsx";
@@ -19,6 +20,10 @@ export default function PdfSettingsCard({
   pageSize,
   pageSizeOptions,
 }: PdfSettingsCardProps) {
+  // PG-36: the spec reached this field as `getByPlaceholder("images.pdf")`,
+  // because the caption above it named nothing.
+  const filenameId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -84,12 +89,14 @@ export default function PdfSettingsCard({
 
         <div>
           <label
+            htmlFor={filenameId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Filename
           </label>
           <input
+            id={filenameId}
             type="text"
             value={filename}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

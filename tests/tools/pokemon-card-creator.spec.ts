@@ -34,13 +34,14 @@ import {
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 
-const titleField = (page: Page) => page.locator('main input[type="text"]').first();
+// PG-36 attached the card's captions, so both text surfaces are reachable by name.
+const titleField = (page: Page) => page.getByLabel("Card Title", { exact: true });
 
 async function openCard(page: Page, title: string): Promise<void> {
   await page.goto(appUrl("/pokemon-card-creator"), { waitUntil: "domcontentloaded" });
   await uploadFile(page, FIXTURES.textImage);
   await titleField(page).fill(title);
-  await page.locator("main textarea").first().fill("A small mouse pokemon.");
+  await page.getByLabel("Description", { exact: true }).fill("A small mouse pokemon.");
   await expect(
     pngButton(page),
     "export enables once the card has been drawn",

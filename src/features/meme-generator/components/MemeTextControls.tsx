@@ -1,3 +1,4 @@
+import { useId } from "react";
 import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
@@ -10,6 +11,10 @@ export default function MemeTextControls({
   layer: MemeLayer;
   onUpdateLayer: (layerId: string, patch: Partial<MemeLayer>) => void;
 }) {
+  // PG-36: one rendered instance of this per text layer, so the id has to come
+  // from `useId` (a literal would collide the moment a meme has two layers).
+  const textFieldId = useId();
+
   const updateCurrentLayer = (patch: Partial<MemeLayer>) =>
     onUpdateLayer(layer.id, patch);
 
@@ -17,12 +22,14 @@ export default function MemeTextControls({
     <>
       <div>
         <label
+          htmlFor={textFieldId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Text
         </label>
         <input
+          id={textFieldId}
           type="text"
           // NOTE: text/fontFamily/color are always initialised by the factory;
           // the `??` fallbacks only satisfy the optional types.

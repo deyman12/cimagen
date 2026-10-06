@@ -222,6 +222,10 @@ export default function WatermarkTool() {
                 )}
 
                 <fieldset
+                  // A fieldset with no <legend> is an unnamed group; this one is
+                  // a disabled-scope wrapper, so it carries an off-screen name
+                  // rather than a caption that no visual heading owns.
+                  aria-label="Watermark layer controls"
                   disabled={!imageSrc}
                   className={!imageSrc ? "space-y-4 opacity-60" : "space-y-4"}
                 >
@@ -304,6 +308,7 @@ export default function WatermarkTool() {
 
                   {selectedLayer && (
                     <fieldset
+                      aria-label="Selected layer settings"
                       disabled={selectedLayer.lock}
                       className={`space-y-4 ${selectedLayer.lock ? "opacity-60" : ""}`}
                     >

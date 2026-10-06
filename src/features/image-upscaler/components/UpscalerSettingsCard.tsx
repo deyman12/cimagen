@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { UpscalerSettingsCardProps } from "../hooks/useImageUpscaler.js";
 import UpscalerModelSelector from "./UpscalerModelSelector.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
@@ -13,6 +15,9 @@ export default function UpscalerSettingsCard({
   onResetSettings,
   onUpdateSetting,
 }: UpscalerSettingsCardProps) {
+  // PG-36: the scale options are toggle buttons, which no `<label>` can name.
+  const scaleFactorGroupId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -58,13 +63,18 @@ export default function UpscalerSettingsCard({
         style={{ borderColor: "var(--border-color)" }}
       >
         <div>
-          <label
+          <span
+            id={scaleFactorGroupId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Scale Factor
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={scaleFactorGroupId}
+            className="grid grid-cols-2 gap-2"
+          >
             {(modelState.selectedModel?.scaleOptions || [2]).map((value) => {
               const isSelected = settings.scale === value;
               return (

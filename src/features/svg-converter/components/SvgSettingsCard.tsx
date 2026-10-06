@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { SvgSettingsCardProps } from "../hooks/useSvgConverter.js";
 import type { SvgConvertMode } from "../lib/svgConverter.js";
 import NumberField from "../../../shared/ui/NumberField.tsx";
@@ -21,6 +23,9 @@ export default function SvgSettingsCard({
   onSmoothingChange,
   onWidthChange,
 }: SvgSettingsCardProps) {
+  // PG-36: the mode buttons are a captioned set, not a labelable control.
+  const modeGroupId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -43,13 +48,18 @@ export default function SvgSettingsCard({
         style={{ borderColor: "var(--border-color)" }}
       >
         <div>
-          <label
+          <span
+            id={modeGroupId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Mode
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={modeGroupId}
+            className="grid grid-cols-2 gap-2"
+          >
             {MODES.map((value) => (
               <button
                 key={value}

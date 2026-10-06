@@ -39,13 +39,13 @@ async function names(page: Page): Promise<Array<string | null>> {
 /**
  * `CreatorSelect` keeps its panel mounted (opacity + pointer-events), so the
  * selected option's text exists twice: on the trigger and in the listbox. The
- * pair is scoped to the field's own caption instead of matched by text alone.
+ * pair is scoped to the field's own select instead of matched by text alone.
+ * PG-36 folded the caption into the trigger's accessible name and made the
+ * caption a `<span>`, so the button is reached by label rather than by a
+ * `<label>`'s following sibling.
  */
 async function chooseBackgroundMode(page: Page, option: string): Promise<void> {
-  const trigger = page
-    .locator("label")
-    .filter({ hasText: /^Background Output$/ })
-    .locator("xpath=following-sibling::button[1]");
+  const trigger = page.getByLabel("Background Output");
   await expect(trigger, "the background select is mounted").toBeVisible();
   await trigger.click();
   const opt = trigger

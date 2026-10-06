@@ -1,3 +1,4 @@
+import { useId } from "react";
 import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
@@ -16,6 +17,14 @@ export default function WatermarkTextLayerSettings({
   layer,
   onChange,
 }: WatermarkTextLayerSettingsProps) {
+  // PG-36: four text fields live in this drawer. The main one has no visible
+  // caption at all (the `<p>` above it titles the section, not the box), so it
+  // gets an `aria-label` rather than invented on-screen copy; the three stamp
+  // regions already have captions that only needed attaching.
+  const secondaryId = useId();
+  const topId = useId();
+  const bottomId = useId();
+
   return (
     <div className="space-y-4">
       <div>
@@ -34,6 +43,7 @@ export default function WatermarkTextLayerSettings({
           </p>
         ) : (
           <textarea
+            aria-label="Watermark text"
             rows={3}
             value={layer.text}
             onChange={(event) => onChange({ text: event.target.value })}
@@ -49,6 +59,7 @@ export default function WatermarkTextLayerSettings({
       {layer.secondaryText !== undefined && (
         <div>
           <label
+            htmlFor={secondaryId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
@@ -57,6 +68,7 @@ export default function WatermarkTextLayerSettings({
               : "Secondary Text"}
           </label>
           <input
+            id={secondaryId}
             type="text"
             value={layer.secondaryText || ""}
             onChange={(event) => onChange({ secondaryText: event.target.value })}
@@ -73,12 +85,14 @@ export default function WatermarkTextLayerSettings({
         <>
           <div>
             <label
+              htmlFor={topId}
               className="block text-sm font-medium mb-2"
               style={{ color: "var(--text-secondary)" }}
             >
               Top Text
             </label>
             <input
+              id={topId}
               type="text"
               value={layer.text || ""}
               onChange={(event) => onChange({ text: event.target.value })}
@@ -92,12 +106,14 @@ export default function WatermarkTextLayerSettings({
           </div>
           <div>
             <label
+              htmlFor={bottomId}
               className="block text-sm font-medium mb-2"
               style={{ color: "var(--text-secondary)" }}
             >
               Bottom Text
             </label>
             <input
+              id={bottomId}
               type="text"
               value={layer.tertiaryText || ""}
               onChange={(event) => onChange({ tertiaryText: event.target.value })}

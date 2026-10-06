@@ -37,9 +37,10 @@ import {
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 
-/** The card's two captions ("Top Text", "Bottom Text") are unattached `<label>`s. */
-const topTextField = (page: Page) => page.locator('main input[type="text"]').nth(0);
-const bottomTextField = (page: Page) => page.locator('main input[type="text"]').nth(1);
+/** PG-36 attached the card's two captions, so each field is reachable by name. */
+const topTextField = (page: Page) => page.getByLabel("Top Text", { exact: true });
+const bottomTextField = (page: Page) =>
+  page.getByLabel("Bottom Text", { exact: true });
 
 /**
  * The containment claim PG-34 is about: the paint reaches the image and stops short

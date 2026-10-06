@@ -151,11 +151,9 @@ test.describe("image-resizer: the batch surface", () => {
     await openResizer(page);
 
     // `CreatorSelect` is a button + always-mounted listbox, so the panel has to
-    // open before an option is clickable (PG-25).
-    await page
-      .locator('div.relative:has(> label:text-is("Preset")) > button')
-      .first()
-      .click();
+    // open before an option is clickable (PG-25). PG-36 attached the caption to
+    // the trigger, so the name reaches that button.
+    await page.getByLabel("Preset").first().click();
     await page
       .getByRole("listbox")
       .getByRole("button", { name: /^HD 1280 x 720/ })

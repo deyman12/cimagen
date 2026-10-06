@@ -324,7 +324,8 @@ test.describe("reset to defaults", () => {
     await expect(reset, "exactly one reset control in the card").toHaveCount(1);
     await expect(reset, "a panel nobody has touched is not dirty").toBeDisabled();
 
-    const leftText = card.locator('input[type="text"]').first();
+    // PG-36 attached the card's captions, so the word field is reached by name.
+    const leftText = card.getByLabel("Left Text", { exact: true });
     await leftText.fill("Typed by me");
     await expect(
       reset,

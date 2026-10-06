@@ -105,14 +105,22 @@ async function downloadExportJpg(page: Page): Promise<Buffer> {
   return fs.readFileSync((await download.path())!);
 }
 
-/** Open the Format select by the label it currently shows, pick another. */
+/**
+ * `CreatorSelect` names its trigger by the caption beside it (PG-36), so the
+ * panel is opened by caption instead of by the value it currently shows. The
+ * listbox is always mounted and `pointer-events-none` while closed, so the
+ * option is reached inside `[role="listbox"]` — a page-wide button query would
+ * resolve to that unreachable copy while the popover is shut.
+ */
 async function chooseFormat(
   page: Page,
-  current: "PNG" | "JPG" | "WEBP",
   target: "PNG" | "JPG" | "WEBP",
 ): Promise<void> {
-  await page.getByRole("button", { name: current, exact: true }).first().click();
-  await page.getByRole("button", { name: target, exact: true }).click();
+  await batchCard(page).getByLabel("Format").click();
+  await batchCard(page)
+    .getByRole("listbox")
+    .getByRole("button", { name: target, exact: true })
+    .click();
 }
 
 /**
@@ -125,18 +133,20 @@ function batchCard(page: Page) {
 }
 
 /**
- * Open the export panel's Scale select and pick another entry — same shape as
- * `chooseFormat`: while the menu is open the trigger still shows the previous
- * value, so the target label matches exactly one button.
+ * The export panel's Scale select — same reach as `chooseFormat`, scoped to the
+ * batch card because the layer settings card carries its own control captioned
+ * Scale.
  */
 async function chooseExportScale(
   page: Page,
-  current: "1x" | "2x" | "4x",
   target: "1x" | "2x" | "4x",
 ): Promise<void> {
   const card = batchCard(page);
-  await card.getByRole("button", { name: current, exact: true }).first().click();
-  await card.getByRole("button", { name: target, exact: true }).click();
+  await card.getByLabel("Scale").click();
+  await card
+    .getByRole("listbox")
+    .getByRole("button", { name: target, exact: true })
+    .click();
 }
 
 async function deleteAllLayers(page: Page): Promise<void> {
@@ -581,7 +591,7 @@ test.describe("watermark tool", () => {
     await gotoWatermark(page);
     await uploadBase(page, FIXTURES.smallImage);
     await waitForPreviewRendered(page);
-    await chooseExportScale(page, "1x", "2x");
+    await chooseExportScale(page, "2x");
 
     expect(pngDims(await downloadExportPng(page))).toEqual({
       width: 256,
@@ -596,7 +606,7 @@ test.describe("watermark tool", () => {
     await gotoWatermark(page);
     await uploadBase(page, [FIXTURES.smallImage, FIXTURES.textImage]);
     await waitForPreviewRendered(page);
-    await chooseExportScale(page, "1x", "2x");
+    await chooseExportScale(page, "2x");
 
     const download = await expectDownload(
       page,
@@ -1007,7 +1017,7 @@ test.describe("watermark tool", () => {
     // Phase 3 — Quality reaches the encoder. Its only artifact surface is the
     // second argument of the canvas encode, which PNG ignores, so the export is
     // taken as JPG: the same pixels at two qualities must not be the same file.
-    await chooseFormat(page, "PNG", "JPG");
+    await chooseFormat(page, "JPG");
 
     const quality = sliderFor(page, "Quality");
     await quality.fill("0.5");
@@ -1033,7 +1043,7 @@ test.describe("watermark tool", () => {
     // probe (Home reported `0.5`), recorded as EV-142, and asserted here so the
     // next person meets it as evidence instead of rediscovering it as a surprise.
     await quality.fill("0.92");
-    await chooseFormat(page, "JPG", "PNG");
+    await chooseFormat(page, "PNG");
     await posX.fill("0.5");
     await waitForPreviewRendered(page);
     const centred = await downloadExportPng(page);
@@ -1167,7 +1177,9 @@ test.describe("watermark tool", () => {
     await waitForPreviewRendered(page);
     const first = await downloadExportPng(page);
 
-    await page.locator("textarea").first().fill("QODER C1 PROBE");
+    // PG-36 gave the layer's text area a name of its own (it has no visible
+    // caption — the section titles it), so this reaches the field by name.
+    await page.getByLabel("Watermark text").fill("QODER C1 PROBE");
     await waitForPreviewRendered(page);
     await expect(layerRow(page, "QODER C1 PROBE")).toBeVisible();
     const second = await downloadExportPng(page);

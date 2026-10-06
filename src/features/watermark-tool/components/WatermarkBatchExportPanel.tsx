@@ -1,4 +1,5 @@
 import { Download, Loader2, Plus } from "lucide-react";
+import { useId } from "react";
 import CreatorSelect from "../../../shared/ui/CreatorSelect.tsx";
 import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
@@ -38,6 +39,9 @@ export default function WatermarkBatchExportPanel({
   onExportSingle,
   onExportBatch,
 }: WatermarkBatchExportPanelProps) {
+  // PG-36: the one hand-written caption left in this card labels a real input.
+  const prefixFieldId = useId();
+
   return (
     <div
       className="rounded-xl border p-4 space-y-4"
@@ -75,13 +79,11 @@ export default function WatermarkBatchExportPanel({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Format
-          </label>
+          {/* PG-36: the caption goes through CreatorSelect, which now names its
+              own trigger; a hand-written `<label>` beside the widget could only
+              ever describe nothing. */}
           <CreatorSelect
+            label="Format"
             value={format}
             options={[
               { value: "png", label: "PNG" },
@@ -92,17 +94,12 @@ export default function WatermarkBatchExportPanel({
           />
         </div>
         <div>
-          <label
-            className="block text-sm font-medium mb-2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Scale
-          </label>
           {/* NOTE (CreatorSelect<T extends string>): scaleMultiplier is
               numeric at runtime; coerced to string for the generic
               select and parsed back with Number() — behaviour identical
               to the original numeric-value select. */}
           <CreatorSelect
+            label="Scale"
             value={String(scaleMultiplier)}
             options={[
               { value: "1", label: "1x" },
@@ -125,12 +122,14 @@ export default function WatermarkBatchExportPanel({
 
       <div>
         <label
+          htmlFor={prefixFieldId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Rename Prefix
         </label>
         <input
+          id={prefixFieldId}
           type="text"
           value={filePrefix}
           onChange={(event) => onPrefixChange(event.target.value)}

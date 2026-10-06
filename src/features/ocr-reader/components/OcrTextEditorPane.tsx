@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { FileText } from "lucide-react";
 import JobProgress from "../../../shared/ui/JobProgress.tsx";
 import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
@@ -27,6 +28,7 @@ export default function OcrTextEditorPane({
   // (reports/79), and at 3-6 s it is the long one. The floor string is the
   // app-wide one; the stage line is read from the surface itself.
   useAnnounceStatus(isProcessing, "Processing...");
+  const resultTitleId = useId();
   return (
     <div
       className="rounded-lg border overflow-hidden"
@@ -44,6 +46,7 @@ export default function OcrTextEditorPane({
       >
         <div>
           <p
+            id={resultTitleId}
             className="text-sm font-medium m-0"
             style={{ color: "var(--text-secondary)" }}
           >
@@ -72,6 +75,7 @@ export default function OcrTextEditorPane({
         style={{ backgroundColor: "var(--bg-tertiary)" }}
       >
         <textarea
+          aria-labelledby={resultTitleId}
           value={ocrText}
           onChange={(event) => onTextChange(event.target.value)}
           disabled={!hasImage || (isProcessing && !ocrText)}

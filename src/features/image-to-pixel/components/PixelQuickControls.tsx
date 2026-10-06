@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { PixelSettings } from "../lib/index.js";
 
 interface PixelQuickControlsProps {
@@ -22,16 +24,27 @@ export default function PixelQuickControls({
   settings,
   onUpdateSetting,
 }: PixelQuickControlsProps) {
+  // PG-36: three captioned sets of toggle buttons, none of them nameable by a
+  // `<label>`. Each set gets the group association instead.
+  const pixelSizeId = useId();
+  const colorCountId = useId();
+  const outputScaleId = useId();
+
   return (
     <div className="space-y-4">
       <div>
-        <label
+        <span
+          id={pixelSizeId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Pixel Size
-        </label>
-        <div className="grid grid-cols-5 gap-2">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={pixelSizeId}
+          className="grid grid-cols-5 gap-2"
+        >
           {pixelSizeOptions.map((value) => {
             const isSelected = settings.pixelSize === value;
             return (
@@ -58,13 +71,18 @@ export default function PixelQuickControls({
       </div>
 
       <div>
-        <label
+        <span
+          id={colorCountId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Color Count
-        </label>
-        <div className="grid grid-cols-6 gap-2">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={colorCountId}
+          className="grid grid-cols-6 gap-2"
+        >
           {colorCountOptions.map((value) => {
             const isSelected = settings.colorCount === value;
             return (
@@ -91,13 +109,18 @@ export default function PixelQuickControls({
       </div>
 
       <div>
-        <label
+        <span
+          id={outputScaleId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Output Scale
-        </label>
-        <div className="grid grid-cols-5 gap-2">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={outputScaleId}
+          className="grid grid-cols-5 gap-2"
+        >
           {outputScaleOptions.map((option) => {
             const isSelected = settings.outputScale === option.value;
             return (

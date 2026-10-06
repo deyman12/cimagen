@@ -225,15 +225,13 @@ async function metadataRows(
   });
 }
 
+// `RangeField` owns the caption→input association (PG-36 measured it at the
+// owner), so these reach the slider by its visible name.
 const paddingField = (page: Page) =>
-  page.locator(
-    'div:has(> div > label:text-is("Presentation padding")) > input[type="range"]',
-  );
+  page.getByLabel("Presentation padding", { exact: true });
 
 const scaleField = (page: Page) =>
-  page.locator(
-    'div:has(> div > label:text-is("Scale factor")) > input[type="range"]',
-  );
+  page.getByLabel("Scale factor", { exact: true });
 
 const colorField = (page: Page) => page.locator('input[type="color"]');
 
@@ -266,7 +264,7 @@ async function exportRaster(page: Page, label: "PNG" | "JPG" | "WEBP") {
 
 async function openFragmentMode(page: Page, markup: string): Promise<void> {
   await page.goto(appUrl("/html-to-image"));
-  const markupBox = page.locator("textarea");
+  const markupBox = page.getByLabel("HTML Markup");
   await expect(markupBox).toBeVisible();
   await markupBox.fill(markup);
 }
@@ -330,7 +328,7 @@ test.describe("html-to-image exported raster", () => {
       [200, 200],
     ]);
 
-    await page.locator("textarea").fill(GREEN_BLOCK);
+    await page.getByLabel("HTML Markup").fill(GREEN_BLOCK);
     const second = await exportRaster(page, "PNG");
     const secondPixels = await decodePngPixels(page, second.filePath, [
       [200, 200],

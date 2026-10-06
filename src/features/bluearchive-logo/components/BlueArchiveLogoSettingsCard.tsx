@@ -1,3 +1,4 @@
+import { useId } from "react";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 import BlueArchiveLogoPositionControls from "./BlueArchiveLogoPositionControls.tsx";
@@ -9,6 +10,11 @@ export default function BlueArchiveLogoSettingsCard({
   onUpdateSetting,
   settings,
 }: BlueArchiveLogoSettingsCardProps) {
+  // PG-36: the two text captions named nothing, so the LEFT/RIGHT half of the
+  // composition was only reachable by DOM order.
+  const leftTextId = useId();
+  const rightTextId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -33,12 +39,14 @@ export default function BlueArchiveLogoSettingsCard({
       >
         <div>
           <label
+            htmlFor={leftTextId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Left Text
           </label>
           <input
+            id={leftTextId}
             type="text"
             value={settings.leftText}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -55,12 +63,14 @@ export default function BlueArchiveLogoSettingsCard({
 
         <div>
           <label
+            htmlFor={rightTextId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Right Text
           </label>
           <input
+            id={rightTextId}
             type="text"
             value={settings.rightText}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { PdfSegmentOption } from "../lib/index.js";
 
 export default function PdfSegmentControl<T extends string>({
@@ -11,15 +13,21 @@ export default function PdfSegmentControl<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  // PG-36: every `PdfSegmentControl` call site (Page Size, Orientation, Layout,
+  // Background…) captioned a set of buttons with a bare `<label>`, so one fix
+  // here names the caption on all of them.
+  const groupId = useId();
+
   return (
     <div>
-      <label
+      <span
+        id={groupId}
         className="block text-sm font-medium mb-2"
         style={{ color: "var(--text-secondary)" }}
       >
         {label}
-      </label>
-      <div className="grid grid-cols-2 gap-2">
+      </span>
+      <div role="group" aria-labelledby={groupId} className="grid grid-cols-2 gap-2">
         {options.map((option) => {
           const isActive = option.value === value;
 

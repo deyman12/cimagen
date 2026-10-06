@@ -1,9 +1,15 @@
+import { useId } from "react";
+
 import type { PaperWriterSettingsCardProps } from "../hooks/usePaperWriterCreator.js";
 
 export default function PaperWriterSettingsCard({
   onTextChange,
   text,
 }: PaperWriterSettingsCardProps) {
+  // PG-36: the caption named nothing, so the spec reached the sheet as "the
+  // page's only textarea".
+  const textFieldId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -26,12 +32,14 @@ export default function PaperWriterSettingsCard({
         style={{ borderColor: "var(--border-color)" }}
       >
         <label
+          htmlFor={textFieldId}
           className="block text-sm font-medium"
           style={{ color: "var(--text-secondary)" }}
         >
           Your Text
         </label>
         <textarea
+          id={textFieldId}
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           rows={14}

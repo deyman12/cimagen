@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 export type CreatorSelectOption<T extends string = string> = {
@@ -23,6 +23,12 @@ export default function CreatorSelect<T extends string>({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // PG-36: the trigger is a button, so it is not a `<label for>` target and the
+  // caption used to name nothing. `aria-labelledby` on the button naming
+  // [caption, value] is what a native `<select>` under a caption announces —
+  // measured in Chromium as "Format PNG", and it keeps `getByLabel` working.
+  const captionId = useId();
+  const valueId = useId();
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value) || options[0],
     [options, value],
@@ -46,16 +52,18 @@ export default function CreatorSelect<T extends string>({
   return (
     <div ref={rootRef} className="relative">
       {label ? (
-        <label
+        <span
+          id={captionId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           {label}
-        </label>
+        </span>
       ) : null}
 
       <button
         type="button"
+        aria-labelledby={label ? `${captionId} ${valueId}` : undefined}
         onClick={() => {
           if (!disabled) {
             setOpen((current) => !current);
@@ -71,7 +79,7 @@ export default function CreatorSelect<T extends string>({
         disabled={disabled}
       >
         <span className="min-w-0">
-          <span className="block text-sm font-medium truncate">
+          <span id={valueId} className="block text-sm font-medium truncate">
             {selectedOption?.label}
           </span>
           {selectedOption?.description ? (

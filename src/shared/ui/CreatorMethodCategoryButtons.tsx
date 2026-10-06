@@ -1,4 +1,5 @@
 import { Cpu, SlidersHorizontal, Sparkles, Zap } from "lucide-react";
+import { useId } from "react";
 import type { ComponentType, ReactNode } from "react";
 
 const DEFAULT_ICONS: Record<string, ComponentType<{ size?: number }>> = {
@@ -29,16 +30,23 @@ export default function CreatorMethodCategoryButtons({
   selectedValue: string;
   onChange: (id: string) => void;
 }) {
+  // PG-36: the caption names the set. These are toggle buttons, not labelable
+  // form controls, so a `<label for>` would silently claim an association
+  // Chromium does not make; `role="group"` + `aria-labelledby` measured as the
+  // one that gives the set an accessible name without taking the buttons' own.
+  const groupId = useId();
+
   return (
     <div>
-      <label
+      <span
+        id={groupId}
         className="block text-sm font-medium mb-2"
         style={{ color: "var(--text-secondary)" }}
       >
         {label}
-      </label>
+      </span>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div role="group" aria-labelledby={groupId} className="grid grid-cols-2 gap-2">
         {options.map((option) => {
           const Icon = resolveIcon(option);
           const isSelected = option.id === selectedValue;

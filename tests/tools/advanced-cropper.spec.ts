@@ -139,9 +139,9 @@ test.describe("advanced-cropper: the tool surface", () => {
 
     // "Crop Shape" is a CreatorSelect: its option list exists in the DOM while
     // closed but carries `pointer-events-none` (PG-25 / roadmap #166), so a click
-    // aimed straight at the option never lands. The caption has no `htmlFor`, so
-    // the trigger is reached through the label it sits under.
-    await page.locator('label:text-is("Crop Shape") + button').click();
+    // aimed straight at the option never lands. PG-36 attached the caption to the
+    // trigger, so the name reaches the button that opens the list.
+    await page.getByLabel("Crop Shape").click();
     await page.getByRole("button", { name: "Circle", exact: true }).last().click();
     await waitForNewRender(page, rendered, "the Circle mask repaints");
     const circle = await fingerprintImage(

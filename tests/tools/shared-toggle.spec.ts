@@ -38,7 +38,7 @@ const TRANSFORM_OFF = "matrix(1, 0, 0, 1, 2, 0)";
 
 async function openFragmentMode(page: Page, markup: string): Promise<void> {
   await page.goto(appUrl("/html-to-image"));
-  const markupBox = page.locator("textarea");
+  const markupBox = page.getByLabel("HTML Markup");
   await expect(markupBox).toBeVisible();
   await markupBox.fill(markup);
 }

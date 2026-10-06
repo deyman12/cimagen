@@ -1,4 +1,5 @@
 import { Globe, LayoutTemplate, RefreshCcw } from "lucide-react";
+import { useId } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { HtmlSelectOption, HtmlSourceMode } from "../lib/htmlConstants.js";
 
@@ -27,6 +28,12 @@ export default function HtmlSourceControls({
   sourceModes,
   urlInput,
 }: HtmlSourceControlsProps) {
+  // PG-36: both captions sit beside a real form control two lines later, so the
+  // association is a plain `htmlFor` — the census's first guess ("it captions
+  // the Load-sample button") was wrong, which is why the fix is read per site.
+  const markupFieldId = useId();
+  const urlFieldId = useId();
+
   const iconMap: Record<HtmlSourceMode, LucideIcon> = {
     html: LayoutTemplate,
     url: Globe,
@@ -66,6 +73,7 @@ export default function HtmlSourceControls({
         <>
           <div className="flex items-center justify-between gap-3">
             <label
+              htmlFor={markupFieldId}
               className="text-sm font-medium"
               style={{ color: "var(--text-secondary)" }}
             >
@@ -94,6 +102,7 @@ export default function HtmlSourceControls({
           </div>
 
           <textarea
+            id={markupFieldId}
             rows={16}
             value={markup}
             onChange={(event) => onMarkupChange(event.target.value)}
@@ -109,12 +118,14 @@ export default function HtmlSourceControls({
       ) : (
         <div>
           <label
+            htmlFor={urlFieldId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             URL to reconstruct
           </label>
           <input
+            id={urlFieldId}
             type="url"
             value={urlInput}
             onChange={(event) => onUrlChange(event.target.value)}

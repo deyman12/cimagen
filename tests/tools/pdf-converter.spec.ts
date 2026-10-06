@@ -90,20 +90,18 @@ async function openPdfTool(page: Page, files: string[]): Promise<string[]> {
   return errors;
 }
 
-/** Open the `CreatorSelect` whose visible label is `labelText`, then pick an option. */
+/** Open the `CreatorSelect` whose visible caption is `labelText`, then pick an option. */
 async function selectSetting(
   page: Page,
   labelText: string,
   optionLabel: string,
 ): Promise<void> {
   // `CreatorSelect` is a button + listbox, not a native <select>, so the
-  // popover has to open before an option is clickable. The trigger is the
-  // button that is a direct sibling of the label — option buttons live in the
-  // always-mounted listbox and are pointer-events-none while it is closed.
-  await page
-    .locator(`div.relative:has(> label:text-is("${labelText}")) > button`)
-    .first()
-    .click();
+  // popover has to open before an option is clickable. PG-36 attached the
+  // caption to the trigger (`aria-labelledby` = caption + value), so the name
+  // reaches it — option buttons live in the always-mounted listbox and are
+  // pointer-events-none while it is closed.
+  await page.getByLabel(labelText).first().click();
   await page
     .getByRole("listbox")
     .getByRole("button", { name: new RegExp(`^${optionLabel}`) })
@@ -243,13 +241,15 @@ test.describe("pdf converter — exported PDF structure", () => {
   test("filename contract and invalid-file rejection", async ({ page }) => {
     const errors = await openPdfTool(page, [FIXTURES.smallImage]);
 
-    await page.getByPlaceholder("images.pdf").fill("report");
+    // PG-36 attached the "Filename" caption, so the field is reached by name
+    // rather than by the example it shows.
+    await page.getByLabel("Filename", { exact: true }).fill("report");
     expect((await exportPdf(page)).name).toBe("report.pdf");
 
-    await page.getByPlaceholder("images.pdf").fill("report.pdf");
+    await page.getByLabel("Filename", { exact: true }).fill("report.pdf");
     expect((await exportPdf(page)).name, "no double extension").toBe("report.pdf");
 
-    await page.getByPlaceholder("images.pdf").fill("   ");
+    await page.getByLabel("Filename", { exact: true }).fill("   ");
     expect((await exportPdf(page)).name).toMatch(/^images_\d+\.pdf$/);
 
     // A rejected file shows the banner, never enters the queue, and leaves the

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import ColorField from "../../../shared/ui/ColorField.tsx";
 import HexColorInput from "../../../shared/ui/HexColorInput.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
@@ -19,6 +20,14 @@ export default function AppIconSettingsCard({
   onZoomChange,
   zoom,
 }: AppIconSettingsCardProps) {
+  // PG-36: four captions here name nothing — three text boxes and a hand-rolled
+  // switch whose only "label" is the wrapping element around an `sr-only`
+  // checkbox, which carries no text at all.
+  const appNameId = useId();
+  const androidNameId = useId();
+  const badgeEnabledId = useId();
+  const badgeTextId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -66,12 +75,14 @@ export default function AppIconSettingsCard({
         </ColorField>
         <div>
           <label
+            htmlFor={appNameId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             App Name
           </label>
           <input
+            id={appNameId}
             type="text"
             value={appName}
             placeholder="My App"
@@ -85,12 +96,14 @@ export default function AppIconSettingsCard({
         </div>
         <div>
           <label
+            htmlFor={androidNameId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Android File Name
           </label>
           <input
+            id={androidNameId}
             type="text"
             value={androidName}
             onChange={(e) => onAndroidNameChange(e.target.value)}
@@ -109,6 +122,7 @@ export default function AppIconSettingsCard({
         >
           <div className="flex items-center justify-between mb-3">
             <label
+              htmlFor={badgeEnabledId}
               className="text-sm font-medium"
               style={{ color: "var(--text-secondary)" }}
             >
@@ -116,6 +130,7 @@ export default function AppIconSettingsCard({
             </label>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
+                id={badgeEnabledId}
                 type="checkbox"
                 checked={badgeEnabled}
                 onChange={(e) => onBadgeEnabledChange(e.target.checked)}
@@ -128,12 +143,14 @@ export default function AppIconSettingsCard({
             <div className="space-y-3">
               <div>
                 <label
+                  htmlFor={badgeTextId}
                   className="block text-sm font-medium mb-2"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   Badge Text
                 </label>
                 <input
+                  id={badgeTextId}
                   type="text"
                   value={badgeText}
                   onChange={(e) => onBadgeTextChange(e.target.value)}

@@ -31,8 +31,8 @@ import {
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 
-/** The "Title Text" caption is an unattached `<label>`; the textarea is the field. */
-const titleField = (page: Page) => page.locator("main textarea").first();
+/** PG-36 attached the "Title Text" caption, so the name reaches the textarea. */
+const titleField = (page: Page) => page.getByLabel("Title Text", { exact: true });
 
 async function openThumbnail(page: Page, title: string): Promise<void> {
   await page.goto(appUrl("/thumbnail-creator"), { waitUntil: "domcontentloaded" });

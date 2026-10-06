@@ -184,7 +184,8 @@ test.describe("IN-05 job progress contract", () => {
     await page.goto(appUrl("/ocr-reader"));
     await uploadImage(page, FIXTURES.textImage);
 
-    const editor = page.locator("textarea").first();
+    // PG-36 attached the pane's "OCR Result" caption to the textarea.
+    const editor = page.getByLabel("OCR Result");
     await expect(editor, "the editor pane mounts").toBeVisible({
       timeout: 30_000,
     });

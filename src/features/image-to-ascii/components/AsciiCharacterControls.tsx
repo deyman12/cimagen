@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { AsciiSettingsCardProps } from "../hooks/useImageToAscii.js";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
 import AsciiSelect from "./AsciiSelect.tsx";
@@ -18,6 +19,7 @@ export default function AsciiCharacterControls({
   onUpdateCharsetPreset,
   onUpdateSetting,
 }: AsciiCharacterControlsProps) {
+  const rampId = useId();
   return (
     <div className="space-y-4">
       <AsciiSelect
@@ -29,12 +31,14 @@ export default function AsciiCharacterControls({
 
       <div>
         <label
+          htmlFor={rampId}
           className="block text-sm font-medium mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Charset Ramp
         </label>
         <textarea
+          id={rampId}
           rows={4}
           value={settings.charset}
           onChange={(event) => onUpdateCharset(event.target.value)}

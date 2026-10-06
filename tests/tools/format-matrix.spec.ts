@@ -256,10 +256,9 @@ test.describe("a file that claims to be an image but is not", () => {
  * cheaper fix and the honest one — the assertion below still proves the mode took.
  */
 async function chooseReplacementBackgroundMode(page: Page): Promise<void> {
-  await page
-    .locator('div.relative:has(> label:text-is("Background Output")) > button')
-    .first()
-    .click();
+  // PG-36 attached the caption to the trigger, so the name reaches the button
+  // that opens the list.
+  await page.getByLabel("Background Output").first().click();
   await page
     .getByRole("listbox")
     .getByRole("button", { name: /^Replace with image/ })

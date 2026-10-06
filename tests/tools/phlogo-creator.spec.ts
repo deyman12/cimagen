@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 import {
   downloadBytes,
@@ -19,9 +19,9 @@ import {
  * `.scratch/pg31-detail4.mjs`): "LEFT"/"RIGHT" export
  * `phlogo_LEFT_RIGHT.png` at 761×600; replacing the left word with "ZZZZ" exports
  * `phlogo_ZZZZ_RIGHT.png` at 776×600 — the logo grows with its own lettering — and
- * the pixels differ. Both fields are text inputs under unattached captions
- * ("Left Text (White)", "Right Text (Orange Box)"), so `getByLabel` cannot name
- * them and the specs take them in the order the card lays them out.
+ * the pixels differ. Both fields are text inputs under the captions
+ * "Left Text (White)" and "Right Text (Orange Box)"; PG-36 attached them, so the
+ * spec names each field instead of taking them in layout order.
  *
  * The name is written from state at click time. Before PG-35 the canvas was still
  * behind its debounce while the button was clickable, so the first run's second
@@ -33,13 +33,22 @@ import {
 const pngButton = (page: Page) =>
   page.getByRole("button", { name: "PNG", exact: true });
 
-const fields = (page: Page) => page.locator('main input[type="text"]');
+// PG-36 attached the card's two captions, so each word field is reachable by its
+// own name — which also means a spec can no longer pass by filling the wrong one.
+// The captions are the full on-screen strings, colour qualifier included.
+const wordFields = (page: Page): [Locator, Locator] => [
+  page.getByLabel("Left Text (White)", { exact: true }),
+  page.getByLabel("Right Text (Orange Box)", { exact: true }),
+];
 
 async function openPhlogo(page: Page, left: string, right: string): Promise<void> {
   await page.goto(appUrl("/phlogo-creator"), { waitUntil: "domcontentloaded" });
-  await expect(fields(page), "the card offers two word fields").toHaveCount(2);
-  await fields(page).nth(0).fill(left);
-  await fields(page).nth(1).fill(right);
+  const [leftField, rightField] = wordFields(page);
+  await expect(leftField, "the card offers a left word field").toBeVisible({
+    timeout: 20_000,
+  });
+  await leftField.fill(left);
+  await rightField.fill(right);
   await expect(
     pngButton(page),
     "export enables once the logo is painted",
@@ -47,11 +56,11 @@ async function openPhlogo(page: Page, left: string, right: string): Promise<void
 }
 
 /** A new word over a painted logo: the export gate closes for the repaint. */
-async function reword(page: Page, index: number, words: string): Promise<void> {
+async function reword(page: Page, side: 0 | 1, words: string): Promise<void> {
   await expectRepaintGate(
     pngButton(page),
-    () => fields(page).nth(index).fill(words),
-    `the ${index === 0 ? "left" : "right"} word paints`,
+    () => wordFields(page)[side].fill(words),
+    `the ${side === 0 ? "left" : "right"} word paints`,
   );
 }
 

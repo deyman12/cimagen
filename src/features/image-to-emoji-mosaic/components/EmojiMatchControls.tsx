@@ -1,3 +1,4 @@
+import { useId } from "react";
 import RangeField from "../../../shared/ui/RangeField.tsx";
 import NumberField from "../../../shared/ui/NumberField.tsx";
 import EmojiSelect from "./EmojiSelect.tsx";
@@ -18,6 +19,7 @@ export default function EmojiMatchControls({
   settings: EmojiSettings;
   onUpdateSetting: UpdateEmojiSetting;
 }) {
+  const customSetId = useId();
   return (
     <div className="space-y-4">
       {/* The sibling grid below stays 2-up: Columns/Rows are number fields, and
@@ -40,12 +42,14 @@ export default function EmojiMatchControls({
       {settings.preset === "custom" && (
         <div>
           <label
+            htmlFor={customSetId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Custom Emoji Set
           </label>
           <textarea
+            id={customSetId}
             rows={3}
             value={settings.customEmojiSet}
             onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>

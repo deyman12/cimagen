@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { PixelSettingsCardProps } from "../hooks/useImageToPixel.js";
 import ColorField from "../../../shared/ui/ColorField.tsx";
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
@@ -20,6 +21,7 @@ export default function PixelSettingsCard({
   onResetSettings,
   onUpdateSetting,
 }: PixelSettingsCardProps) {
+  const customPaletteId = useId();
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -88,12 +90,14 @@ export default function PixelSettingsCard({
         {settings.palette === "custom" && (
           <div>
             <label
+              htmlFor={customPaletteId}
               className="block text-sm font-medium mb-2"
               style={{ color: "var(--text-secondary)" }}
             >
               Custom Palette
             </label>
             <textarea
+              id={customPaletteId}
               rows={3}
               value={settings.customPaletteText}
               onChange={(event) =>

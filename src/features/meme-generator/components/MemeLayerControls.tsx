@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Layers3 } from "lucide-react";
 import MemeImageControls from "./MemeImageControls.tsx";
 import RangeField from "../../../shared/ui/RangeField.tsx";
@@ -18,17 +19,23 @@ export default function MemeLayerControls({
   rangeFields: MemeRangeFieldConfig[];
   onUpdateLayer: (layerId: string, patch: Partial<MemeLayer>) => void;
 }) {
+  const headingId = useId();
+
   if (!layer) {
     return null;
   }
 
   return (
     <fieldset
+      // A fieldset without a <legend> is an unnamed group; the section title is
+      // this component's own heading, so the group points at it.
+      aria-labelledby={headingId}
       disabled={layer.lock}
       className={`space-y-4 ${layer.lock ? "opacity-60" : ""}`}
     >
       <div className="flex items-center justify-between gap-3">
         <p
+          id={headingId}
           className="text-sm font-medium m-0 flex items-center gap-2"
           style={{ color: "var(--text-secondary)" }}
         >

@@ -16,7 +16,8 @@ test.describe("ocr reader", () => {
     await page.goto(appUrl("/ocr-reader"));
     await uploadImage(page, FIXTURES.textImage);
 
-    const editor = page.locator("textarea").first();
+    // PG-36 attached the pane's "OCR Result" caption to the textarea.
+    const editor = page.getByLabel("OCR Result");
     await expect(editor, "recognized text appears").toBeVisible({ timeout: 30_000 });
     await expect
       .poll(

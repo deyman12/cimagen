@@ -34,7 +34,8 @@ import {
 const currentPageButton = (page: Page) =>
   page.getByRole("button", { name: "Current Page", exact: true });
 
-const writingField = (page: Page) => page.locator("main textarea").first();
+// PG-36 attached the "Your Text" caption, so the field is reachable by name.
+const writingField = (page: Page) => page.getByLabel("Your Text", { exact: true });
 
 async function openPaperwriter(page: Page, words: string): Promise<void> {
   await page.goto(appUrl("/paperwriter-creator"), { waitUntil: "domcontentloaded" });

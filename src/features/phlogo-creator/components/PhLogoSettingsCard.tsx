@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { PhLogoSettingsCardProps } from "../hooks/usePhLogoCreator.js";
 
 export default function PhLogoSettingsCard({
@@ -6,6 +8,11 @@ export default function PhLogoSettingsCard({
   text1,
   text2,
 }: PhLogoSettingsCardProps) {
+  // PG-36: two captions, two inputs, no association — the spec reached both by
+  // DOM order (`main input[type=text]` 0 and 1).
+  const leftTextId = useId();
+  const rightTextId = useId();
+
   return (
     <div
       className="rounded-xl border p-5 space-y-5"
@@ -29,12 +36,14 @@ export default function PhLogoSettingsCard({
       >
         <div>
           <label
+            htmlFor={leftTextId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Left Text (White)
           </label>
           <input
+            id={leftTextId}
             type="text"
             value={text1}
             onChange={(e) => onText1Change(e.target.value)}
@@ -48,12 +57,14 @@ export default function PhLogoSettingsCard({
         </div>
         <div>
           <label
+            htmlFor={rightTextId}
             className="block text-sm font-medium mb-2"
             style={{ color: "var(--text-secondary)" }}
           >
             Right Text (Orange Box)
           </label>
           <input
+            id={rightTextId}
             type="text"
             value={text2}
             onChange={(e) => onText2Change(e.target.value)}

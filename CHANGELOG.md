@@ -378,6 +378,39 @@ release boundary, because no release has been cut.
   `reliability/reset-defaults` once and passed it on retry — the load-sensitivity family **PG-25** already owns, not a
   new mechanism (`reports/110`).
 
+- **Every caption in the app names the control it describes (`PG-36`, P2).** `reports/109` §4 opened this as
+  "fifteen form captions on seven routes"; measuring the app instead of the nine cards someone was writing specs for
+  found **46** unattached `<label>` sites in **29** files — **69** rendered instances across 32 routes, plus **48**
+  controls exposed to assistive tech with no caption at all. The row also credited `CreatorInput`/`CreatorTextField`
+  with associating their labels: neither exists, and the real shared owners (`ColorField`/`NumberField`/`RangeField`)
+  were already correct. The highest-leverage site was the one the row could not see from the creator cards —
+  `shared/ui/CreatorSelect.tsx` renders its caption as text next to a `<button>` trigger, which a `<label>` cannot
+  attach to, so every route that uses the shared select inherited an unnamed control. It now carries
+  `aria-labelledby={[caption, value]}`, which is what a native `<select>` under a caption announces (Chromium reads
+  `Format PNG`). The other 30 files attach the caption by what the control *is*: `htmlFor`+`id` for a labelable field,
+  `useId()` where the component renders once per item (meme's layer and sticker editors — a literal id collides the
+  moment a meme has two stickers), `<span id>` + `aria-labelledby` for a captioned set of toggle buttons, `aria-label`
+  where there is no visible caption, and a name for the two `<fieldset>`s that were used as disabled-scope wrappers
+  with no `<legend>` to own them. **No new owner** — §32 refuses a `TextField` when every caption already had one, it
+  just was not attached. Enforcement is a rendered census, not a regex, because the question is what the browser
+  associates and not what the file spells (`ColorField.tsx` contains the string `<label>` in prose):
+  `tests/tools/caption-association.spec.ts` (**36** tests) imports `appRoutes` (pinned 33, so a route that exists gets
+  asked), runs one three-arm census per route — dead `<label>`, caption-less control, nameless group — and holds all
+  three at **0** on every route. It pins its own sight: **≥130** captions, **≥133** controls, **≥17** groups app-wide,
+  three routes named `EMPTY_ON_PURPOSE`, and a planted pre-fix trio (bare caption, placeholder-only input, unnamed
+  `role=group`) that all three arms must report. That pin is what caught the guard's first version reading **32 empty
+  shells** — `main` and `main.childElementCount > 0` both fire before the lazy feature chunk mounts, so an unread app
+  looks exactly like a fixed one; the mount signal is now the `h1` every tool page paints through `ToolPageLayout`.
+  **The second half of the row is what turns it into a claim:** 20 specs now reach their fields by name instead of
+  `nth()`/placeholder, which is how the suite found three real consequences of the fix — `watermark.spec.ts` opened
+  its Format and Scale selects "by the label they currently show", and after the rename that text matches the
+  *closed* listbox's `pointer-events-none` option instead of the trigger (retried until timeout); `shared-color-field`
+  reached the select through a `<label>` that is a `<span>` now; and `getByLabel` matches any element whose
+  `aria-labelledby` contains a node with that text, so `Custom width` names both the trigger ("Viewport preset Custom
+  width") and the number field — role-scoped. All three were re-measured green, and a spec that used to pass by
+  filling the wrong field now cannot. Gates: tsc×2 clean, lint 0e/**89w** (unchanged), unit **607/57**, new guard
+  **36/36**, full browser suite **527/527** (4.9 m, zero flaky — the +36 are this guard's arms).
+
 - **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
   rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
   disabled fade again; **5** did, byte-identical (`face-blur`'s and `image-upscaler`'s result-details cards,
