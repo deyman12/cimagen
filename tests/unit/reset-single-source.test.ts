@@ -98,10 +98,6 @@ const EXEMPT: ReadonlyArray<{ feature: string; why: string }> = [
     why: "its card already renders a button labelled `Reset` that restores 6 of the 15 keys of the same settings object, and `reports/94` §4 drove it — so the word already means \"some of this panel\" there",
   },
   {
-    feature: "bluearchive-logo",
-    why: "two of its five settings fields are authored text, so a reset there destroys content rather than parameters",
-  },
-  {
     feature: "html-to-image",
     why: "its defaults are one object, but the thirteen settings fields live in sixteen separate `useState` calls across two hooks, so there is no single setter to own",
   },
@@ -122,9 +118,10 @@ describe("every settings-owning feature owns a way back", () => {
     expect(unreset, "features with settings state and no reset").toEqual([]);
   });
 
-  it("the adoption is the eleven parameter panels the item measured", () => {
+  it("the adoption is the twelve parameter panels the item measured", () => {
     expect(adoptingFeatures).toEqual([
       "background-remover",
+      "bluearchive-logo",
       "color-palette-extractor",
       "face-blur",
       "image-to-ansi-art",
@@ -136,6 +133,43 @@ describe("every settings-owning feature owns a way back", () => {
       "lowres-generator",
       "pdf-converter",
     ]);
+  });
+
+  /**
+   * PG-26: the one adopting feature whose reset is *scoped*, not whole-panel.
+   * `bluearchive-logo` holds its two authored fields and its three parameters in
+   * one card, so the honest split is data — the resettable defaults carry the
+   * parameters and nothing else. This arm replaces the old exemption's reason:
+   * the text is no longer "reason enough to ship no way back", it is "reason to
+   * keep the text OUT of the way back." If a future edit folds leftText/rightText
+   * into `DEFAULT_BLUEARCHIVE_PARAM_SETTINGS` — i.e. makes Reset delete the user's
+   * words — this goes red, and that is the point.
+   */
+  it("bluearchive-logo's reset covers the parameters and never the authored text", () => {
+    const constants = read(
+      "src/features/bluearchive-logo/lib/constants.ts",
+    );
+    const body = constants
+      .slice(constants.indexOf("DEFAULT_BLUEARCHIVE_PARAM_SETTINGS"))
+      .match(/=\s*\{([\s\S]*?)\n\};/)?.[1];
+    expect(body, "the resettable defaults object is locatable").toBeTruthy();
+    const keys = [...body!.matchAll(/^\s*([A-Za-z0-9_]+):/gm)].map((m) => m[1]);
+    expect(keys.sort(), "exactly the three tunables, no authored text").toEqual([
+      "decorationOffsetX",
+      "decorationOffsetY",
+      "transparentMode",
+    ]);
+
+    const card = read(
+      "src/features/bluearchive-logo/components/BlueArchiveLogoSettingsCard.tsx",
+    );
+    expect(card, "the card still edits each text field by hand").toContain(
+      'onUpdateSetting("leftText"',
+    );
+    expect(card).toContain('onUpdateSetting("rightText"');
+    expect(card, "and the scoped reset is the shared control").toContain(
+      "<ResetSettingsButton",
+    );
   });
 
   /**
@@ -186,12 +220,6 @@ describe("every settings-owning feature owns a way back", () => {
       ].map((m) => m[1]).length,
       "and how many keys that settings object actually holds",
     ).toBe(15);
-
-    const logo = read("src/features/bluearchive-logo/hooks/useBlueArchiveLogo.ts");
-    expect(logo, "logo settings still carry authored text").toMatch(
-      /leftText:\s*"Blue",/,
-    );
-    expect(hasResetPrimitive("bluearchive-logo")).toBe(false);
 
     const stateCalls = [
       "src/features/html-to-image/hooks/useHtmlToImage.ts",
@@ -360,7 +388,7 @@ describe("the primitive keeps both of its halves", () => {
   });
 
   /** The extractor has to actually find the objects, or the arm above is vacuous. */
-  it("the nesting extractor sees all eleven defaults", () => {
+  it("the nesting extractor sees all twelve defaults", () => {
     const found = adoptingFeatures.filter((feature) =>
       filesOf(feature).some((rel) =>
         /const DEFAULT_[A-Z0-9_]*SETTINGS[^=]*=\s*\{/.test(read(rel)),

@@ -1,8 +1,11 @@
 import CreatorCheckbox from "../../../shared/ui/CreatorCheckbox.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 import BlueArchiveLogoPositionControls from "./BlueArchiveLogoPositionControls.tsx";
 import type { BlueArchiveLogoSettingsCardProps } from "../hooks/useBlueArchiveLogo.js";
 
 export default function BlueArchiveLogoSettingsCard({
+  canResetSettings,
+  onResetSettings,
   onUpdateSetting,
   settings,
 }: BlueArchiveLogoSettingsCardProps) {
@@ -69,6 +72,23 @@ export default function BlueArchiveLogoSettingsCard({
               borderColor: "var(--border-color)",
               color: "var(--text-primary)",
             }}
+          />
+        </div>
+
+        <div
+          className="flex items-center justify-between gap-3 pt-1 border-t"
+          style={{ borderColor: "var(--border-color)" }}
+        >
+          <h3
+            className="text-sm font-medium m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Layout
+          </h3>
+          <ResetSettingsButton
+            disabled={!canResetSettings}
+            onReset={onResetSettings}
+            title="Reset the halo position and transparency to their defaults — your text is kept"
           />
         </div>
 

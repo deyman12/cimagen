@@ -295,4 +295,52 @@ test.describe("reset to defaults", () => {
 
     expect(realErrors(errors)).toEqual([]);
   });
+
+  /**
+   * PG-26's scoped reset, driven where a whole-panel arm could not reach it.
+   * `bluearchive-logo` holds both the user's words and its tunables in one card,
+   * so its `Reset` covers only the parameters. This is the split the old unit
+   * exemption only asserted in source — here it is the observable behaviour:
+   * typing text must *not* light the button, toggling a parameter must, and the
+   * reset must put the parameter back while leaving the typed words on screen.
+   * A whole-panel reset here would fail the last assertion, which is the point.
+   */
+  test("bluearchive-logo resets its layout but never the user's text", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/bluearchive-logo"));
+    const card = settingsCard(page, /^Settings$/);
+    await expect(card, "the settings card mounts").toBeVisible();
+
+    const reset = resetButton(card);
+    await expect(reset, "exactly one reset control in the card").toHaveCount(1);
+    await expect(reset, "a panel nobody has touched is not dirty").toBeDisabled();
+
+    const leftText = card.locator('input[type="text"]').first();
+    await leftText.fill("Typed by me");
+    await expect(
+      reset,
+      "authored text is not a parameter, so typing does not make the panel dirty",
+    ).toBeDisabled();
+
+    await checkboxRow(card).click();
+    await expect(
+      reset,
+      "toggling transparent mode is a parameter, so it does",
+    ).toBeEnabled({ timeout: 5_000 });
+
+    await reset.click();
+    await expect(
+      card.locator('input[type="checkbox"]').first(),
+      "the parameter comes back",
+    ).not.toBeChecked();
+    await expect(reset, "clean again").toBeDisabled();
+    await expect(
+      leftText,
+      "and the user's words survive the reset — a whole-panel reset would not",
+    ).toHaveValue("Typed by me");
+
+    expect(realErrors(errors)).toEqual([]);
+  });
 });

@@ -37,6 +37,20 @@ export const DEFAULT_CROSS_OFFSET: BlueArchiveOffset = {
   y: 0,
 };
 
+/**
+ * The tunables a `Reset` puts back — and the reason PG-26 splits them out.
+ *
+ * `leftText` / `rightText` are the user's own words, so they are deliberately
+ * *not* in this object: a reset here returns the halo position and transparency
+ * without deleting what the user typed. This is the split `reports/94` §4 refused
+ * to shortcut with a whole-panel button.
+ */
+export const DEFAULT_BLUEARCHIVE_PARAM_SETTINGS = {
+  decorationOffsetX: DEFAULT_HALO_OFFSET.x,
+  decorationOffsetY: DEFAULT_HALO_OFFSET.y,
+  transparentMode: false,
+};
+
 /** Hollow-cut polygon in a 500x500 reference space ([x, y] pairs). */
 export const BLUEARCHIVE_HOLLOW_PATH: Array<[number, number]> = [
   [284, 136],

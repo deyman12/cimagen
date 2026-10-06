@@ -7,11 +7,12 @@ import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import useExportSingleFlight, {
   EXPORT_ALL,
 } from "../../../shared/hooks/useExportSingleFlight.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import {
   BLUEARCHIVE_EXPORT_FORMAT_OPTIONS,
   buildBlueArchiveClipboardBlob,
   buildBlueArchiveFilename,
-  DEFAULT_HALO_OFFSET,
+  DEFAULT_BLUEARCHIVE_PARAM_SETTINGS,
   prepareBlueArchiveExportCanvas,
   renderBlueArchiveLogo,
   type BlueArchiveExportFormat,
@@ -72,13 +73,22 @@ export default function useBlueArchiveLogo() {
   const [exportingKey, setExportingKey] =
     useState<BlueArchiveExportingKey | null>(null);
   const [isRendering, setIsRendering] = useState(false);
-  const [settings, setSettings] = useState<BlueArchiveLogoSettings>({
-    decorationOffsetX: DEFAULT_HALO_OFFSET.x,
-    decorationOffsetY: DEFAULT_HALO_OFFSET.y,
-    leftText: "Blue",
-    rightText: "Archive",
-    transparentMode: false,
-  });
+  // PG-26 split: the tunables a Reset can put back live in the resettable
+  // primitive; the user's own words (leftText/rightText) stay outside it so a
+  // reset never deletes content, and they keep per-field editing only.
+  const {
+    settings: paramSettings,
+    updateSetting: updateParam,
+    resetSettings,
+    isDirty: paramsDirty,
+  } = useResettableSettings(DEFAULT_BLUEARCHIVE_PARAM_SETTINGS);
+  const [leftText, setLeftText] = useState("Blue");
+  const [rightText, setRightText] = useState("Archive");
+  const settings: BlueArchiveLogoSettings = {
+    ...paramSettings,
+    leftText,
+    rightText,
+  };
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -108,16 +118,16 @@ export default function useBlueArchiveLogo() {
 
       try {
         const result = await renderBlueArchiveLogo({
-          leftText: settings.leftText,
-          rightText: settings.rightText,
-          transparentMode: settings.transparentMode,
+          leftText,
+          rightText,
+          transparentMode: paramSettings.transparentMode,
           haloOffset: {
-            x: settings.decorationOffsetX,
-            y: settings.decorationOffsetY,
+            x: paramSettings.decorationOffsetX,
+            y: paramSettings.decorationOffsetY,
           },
           crossOffset: {
-            x: settings.decorationOffsetX,
-            y: settings.decorationOffsetY,
+            x: paramSettings.decorationOffsetX,
+            y: paramSettings.decorationOffsetY,
           },
         });
 
@@ -161,7 +171,13 @@ export default function useBlueArchiveLogo() {
         clearTimeout(debounceRef.current);
       }
     };
-  }, [settings]);
+  }, [
+    leftText,
+    rightText,
+    paramSettings.decorationOffsetX,
+    paramSettings.decorationOffsetY,
+    paramSettings.transparentMode,
+  ]);
 
   const exportMetadata = useMemo<Array<[string, string]>>(
     () => [
@@ -188,10 +204,21 @@ export default function useBlueArchiveLogo() {
     key: K,
     value: BlueArchiveLogoSettings[K],
   ): void => {
-    setSettings((current) => ({
-      ...current,
-      [key]: value,
-    }));
+    // The two content fields live outside the resettable object; routing keeps
+    // the card's single `onUpdateSetting` edge while the reset still covers only
+    // the parameters.
+    if (key === "leftText") {
+      setLeftText(value as BlueArchiveLogoSettings["leftText"]);
+      return;
+    }
+    if (key === "rightText") {
+      setRightText(value as BlueArchiveLogoSettings["rightText"]);
+      return;
+    }
+    updateParam(
+      key as keyof typeof DEFAULT_BLUEARCHIVE_PARAM_SETTINGS,
+      value as BlueArchiveLogoSettings[keyof typeof DEFAULT_BLUEARCHIVE_PARAM_SETTINGS],
+    );
   };
 
   const flight = useExportSingleFlight();
@@ -278,6 +305,8 @@ export default function useBlueArchiveLogo() {
       transparentMode: settings.transparentMode,
     },
     settingsCard: {
+      canResetSettings: paramsDirty,
+      onResetSettings: resetSettings,
       onUpdateSetting: updateSetting,
       settings,
     },

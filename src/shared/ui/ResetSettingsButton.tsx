@@ -14,18 +14,25 @@ import { RotateCcw } from "lucide-react";
 export type ResetSettingsButtonProps = {
   disabled?: boolean;
   onReset: () => void;
+  /**
+   * What the control actually puts back. Defaults to the whole panel because
+   * most panels reset whole; a card whose reset is scoped (PG-26's authored-text
+   * split) passes the narrower sentence so the tooltip never overclaims.
+   */
+  title?: string;
 };
 
 export default function ResetSettingsButton({
   disabled = false,
   onReset,
+  title = "Reset this panel's settings to their defaults",
 }: ResetSettingsButtonProps) {
   return (
     <button
       type="button"
       onClick={onReset}
       disabled={disabled}
-      title="Reset this panel's settings to their defaults"
+      title={title}
       className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed"
       style={{
         borderColor: "var(--border-color)",

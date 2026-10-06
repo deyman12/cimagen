@@ -201,6 +201,24 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **`bluearchive-logo` got a way back for its knobs that cannot eat its words.** PG-05 shipped a `Reset` to
+  eleven panels and *exempted* this one by name: two of its five settings fields are the user's typed text
+  (`leftText`/`rightText`), so a whole-panel reset would have deleted content — a refusal `reports/94` §4 recorded
+  and pinned as a source literal. That was the right no, the wrong resting state: the three real parameters still
+  had no edge home, and the exemption arm risked rotting into a hiding place (the failure that very guard warns
+  about). The fix is a **split, not a button**: `useResettableSettings` now owns only `decorationOffsetX/Y` +
+  `transparentMode`, the text fields stay two plain `useState` written per-field and never in the resettable object,
+  and the `Reset` sits in a new `Layout` group beside exactly the controls it restores. The shared control gained one
+  **optional `title`** so a scoped reset can say what it covers instead of overclaiming "this panel's settings" —
+  PG-27's half-reset hazard stopped from the other side — while its visible `Reset` label stays single-owned
+  (PG-05's arm 2). The guard flipped: `bluearchive-logo` leaves `EXEMPT`, joins `adoptingFeatures` (**eleven → twelve**),
+  and a new arm requires the resettable defaults' keys to be *exactly* the three tunables — fold a text field in and
+  it goes red. A browser arm drives it live: typing does not light the button, toggling transparency does, and the
+  reset returns the checkbox **while leaving the typed words on screen**. It also caught its own regression — the
+  split briefly left the render effect reading a per-render `settings` object, so `exhaustive-deps` rose **81 → 82**
+  warnings and the debounce would have re-armed on unrelated renders; reading the locals put lint back on the
+  **81** baseline. Gates: tsc×2 clean, lint 0e/**81w**, unit **514/49** (+1), scoped browser arm green, full suite below.
+
 - **The thumbnail page now sells the tool it actually is.** The completed-render pass (**8** creators, **17**
   controls, every one honoured) found exactly one real defect and it was not a renderer: `thumbnail-creator`'s
   SEO copy promised "YouTube … custom … thumbnails … effects … high quality" while the measured tool is a
