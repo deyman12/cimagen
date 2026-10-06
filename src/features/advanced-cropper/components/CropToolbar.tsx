@@ -67,11 +67,12 @@ export default function CropToolbar({
       <button
         type="button"
         onClick={onResetTransforms}
+        title="Reset zoom, rotation, position and flips — leaves the other settings as they are"
         className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer border"
         style={buttonStyle}
       >
         <RotateCcw size={16} />
-        Reset
+        Reset view
       </button>
     </div>
   );

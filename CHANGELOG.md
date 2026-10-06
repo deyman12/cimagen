@@ -201,6 +201,21 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The cropper's reset stopped lying about how much it undoes.** `advanced-cropper` shipped a button labelled
+  `Reset` *inside* its settings card (`CropToolbar`, between the Scale-Multiplier slider and the checkboxes) that
+  `reports/94` §4 drove and found restores only **6 of the 15** keys — zoom/rotation/offset/flips yes, Scale
+  Multiplier and a toggled checkbox no. PG-05 had exempted it on the theory that the toolbar container scoped the
+  word; PG-27 records that theory fails because the toolbar sits *in the panel*. The honest remedy was the label,
+  not the behaviour: widening it would have silently started resetting aspect ratio, crop shape, output width and
+  the checkboxes — the feature expansion PG-05 declined in this card, on the product's busiest tool. So the control
+  is renamed **`Reset view`** with a tooltip naming the six keys it actually returns, icon and wiring untouched. It
+  is the same principle PG-26 shipped one commit earlier — a scoped reset says its scope instead of borrowing the
+  generic word. The guard flipped to match: the bare word's census drops **three owners → two** (sample markup,
+  watermark layers), the exemption now states the scoped name, and the browser arm first proves *no* bare `Reset`
+  lives in the cropper card, then shows `Reset view` honouring its own label. Deliberately not claimed: the
+  fifteen-key object still has no whole-panel way back — that is an open question, and PG-27 only removes a lie
+  from a label. Gates: tsc×2 clean, lint 0e/**81w**, unit **514/49**, reset-defaults **6/6**, full suite below.
+
 - **`bluearchive-logo` got a way back for its knobs that cannot eat its words.** PG-05 shipped a `Reset` to
   eleven panels and *exempted* this one by name: two of its five settings fields are the user's typed text
   (`leftText`/`rightText`), so a whole-panel reset would have deleted content — a refusal `reports/94` §4 recorded

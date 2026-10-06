@@ -217,21 +217,28 @@ test.describe("reset to defaults", () => {
   });
 
   /**
-   * The exclusion, checked where it matters. `advanced-cropper` keeps a `Reset`
-   * that means transform handles, rendered inside its own settings card
-   * (`CropSettingsCard.tsx:108`). Driving it shows why that is a collision and
-   * not a convenience: the card's own `Reset` leaves a setting the user just
-   * changed sitting there, still labelled `Reset`. If it ever starts restoring
-   * `DEFAULT_CROP_SETTINGS` the exemption is stale and the feature owes the
-   * shared control — that is what this arm would notice.
+   * PG-27: the cropper's transform control used to be a six-of-fifteen-key reset
+   * labelled with the bare panel word `Reset`, so a user who moved a checkbox in
+   * the card and pressed it saw nothing happen and the word lied (`reports/94` §4
+   / `reports/99`). It is now honestly named `Reset view`. This arm proves the
+   * rename is real (the bare word is gone from the card) and that the scoped
+   * control still leaves a setting it never claimed — which is fine, because its
+   * label now says as much. If the control ever starts restoring
+   * `DEFAULT_CROP_SETTINGS` the whole exemption is stale and it owes the shared
+   * `ResetSettingsButton`; the enabled-state arms above would then apply.
    */
-  test("the cropper's existing Reset still does not reset its settings", async ({
+  test("the cropper's reset says what it covers and leaves the rest", async ({
     page,
   }) => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/advanced-cropper"));
     const card = settingsCard(page, /^Settings$/);
     await expect(card, "the cropper has a settings card").toBeVisible();
+
+    await expect(
+      card.getByRole("button", { name: "Reset", exact: true }),
+      "PG-27: no bare whole-panel `Reset` lives in the cropper card anymore",
+    ).toHaveCount(0);
 
     const boxes = card.locator('input[type="checkbox"]:not([disabled])');
     await expect(
@@ -247,10 +254,10 @@ test.describe("reset to defaults", () => {
       "a checkbox in the card is a setting that can be moved",
     ).not.toBe(start);
 
-    await card.getByRole("button", { name: "Reset", exact: true }).click();
+    await card.getByRole("button", { name: "Reset view", exact: true }).click();
     expect(
       await panelState(card),
-      "and the card's own Reset leaves it where it is — that is the collision PG-05 refused",
+      "and `Reset view` leaves it where it is — a transform reset, honestly named",
     ).toBe(changed);
 
     expect(realErrors(errors)).toEqual([]);

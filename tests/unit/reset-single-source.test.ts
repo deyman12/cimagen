@@ -95,7 +95,7 @@ const rendersResetLabel = (text: string): boolean =>
 const EXEMPT: ReadonlyArray<{ feature: string; why: string }> = [
   {
     feature: "advanced-cropper",
-    why: "its card already renders a button labelled `Reset` that restores 6 of the 15 keys of the same settings object, and `reports/94` §4 drove it — so the word already means \"some of this panel\" there",
+    why: "its reset is a transform `Reset view` that restores 6 of the 15 keys and no longer claims the bare panel word `Reset`; PG-05 declined a second whole-panel reset here and PG-27 fixed the label rather than widening behaviour, so the control now says what it covers",
   },
   {
     feature: "html-to-image",
@@ -185,14 +185,19 @@ describe("every settings-owning feature owns a way back", () => {
      */
     expect(
       read("src/features/advanced-cropper/components/CropSettingsCard.tsx"),
-      "the toolbar with the existing Reset is still inside the settings card",
+      "the transform toolbar is still inside the settings card",
     ).toContain("<CropToolbar");
+    const cropToolbar = read(
+      "src/features/advanced-cropper/components/CropToolbar.tsx",
+    );
     expect(
-      rendersResetLabel(
-        read("src/features/advanced-cropper/components/CropToolbar.tsx"),
-      ),
-      "that toolbar still says Reset",
-    ).toBe(true);
+      rendersResetLabel(cropToolbar),
+      "PG-27: the toolbar no longer claims the bare panel word `Reset`",
+    ).toBe(false);
+    expect(
+      cropToolbar,
+      "and now names the scope it actually resets",
+    ).toContain("Reset view");
     expect(hasResetPrimitive("advanced-cropper")).toBe(false);
 
     /**
@@ -257,12 +262,15 @@ describe("every settings-owning feature owns a way back", () => {
 
 describe("the reset label has one owner", () => {
   /**
-   * The three labels that existed before PG-05, each scoped by the container it
-   * sits in: crop transforms, sample markup, watermark layers. The item
-   * deliberately did not rename them — it declined to *add* a fourth.
+   * The bare word `Reset` as a whole-panel claim now has exactly two owners, each
+   * scoped by the container it sits in: the sample-markup reset and the watermark
+   * layer reset. `advanced-cropper` came off this list at PG-27 — its control was
+   * a six-of-fifteen transform reset wearing the panel word, so it was renamed to
+   * the scope it actually covers rather than widened. A third hand-written whole
+   * `Reset` in a *settings* card is the `Export`/`Download` drift (IN-11) this
+   * arm exists to refuse.
    */
   const PRE_EXISTING = [
-    "src/features/advanced-cropper/components/CropToolbar.tsx",
     "src/features/html-to-image/components/HtmlSourceControls.tsx",
     "src/features/watermark-tool/components/WatermarkEditorHeader.tsx",
   ].sort();
