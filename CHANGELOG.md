@@ -309,6 +309,34 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **A failed export stops promising a file it will never send (`PG-37`, P2).** The export verb said
+  `Exporting...` when it started and `Download started: <file>` when it delivered — and said nothing at all
+  when it did not. Driving the built app with the browser's own null verdict on `canvas.toBlob` (the same
+  induction that already proves the failure banner), **4 of 4** encode failures left the live region stranded
+  on `Exporting...` (`/image-to-ansi-art`, `/image-compressor`, `/ico-converter`, `/image-resizer`), each
+  alongside a correct `role="alert"` sentence — so a screen-reader user heard an honest error and a promise
+  that contradicted it, and kept waiting. The closer is at the owner that opened the sentence:
+  `liveAnnouncer.retireIfCurrent` withdraws a message **only while it is still the current one** (compared
+  against the sentence as authored, since the store's zero-width repeat is its own private encoding), and
+  `useExportSingleFlight.end()` calls it when nothing else is in flight — so the success path, which has
+  already named the file, is inert, and a second format still encoding is never spoken for by a silence. **No
+  fifth sentence was added**: the failure already has an owner, the assertive banner, and the polite region
+  owes only the withdrawal. This also closes the `EV-167` premise that opened the row, which was wrong on both
+  legs — `/image-compressor` and `/image-resizer` are not silent (they speak twice per export and are the only
+  two of four driven `JobProgress` routes announcing the *export* verb), and no `JobProgress` surface
+  announces its stage text, which is the coalescing policy `reports/93` measured as **EV-159** holding, not two
+  missing clones; the prescribed `JobProgress`-announces-its-own-stage fix was refused, because per-item ticks
+  like `Resizing 1 of 3` would reach a user as one utterance of whichever tick landed last. One handler moved
+  to keep the new contract readable: `/lowres-generator` emitted from a `canvas.toBlob` callback that released
+  the flight *before* handing the blob over, and is folded to a single deliver → release → clear exit. **Measured
+  honestly:** that reorder has no observable surface difference today — a clear and an announce inside one task
+  coalesce under `useSyncExternalStore`, and the mutant survived the browser suite — so the ordering is pinned in
+  source across the **28** claim windows that also hand over a file, as contract conformance rather than a fix.
+  Guards: 5 store arms (including *retire must not mute the verb for the next operation*), 3 ownership arms, and
+  a browser arm that fails, retires, then succeeds — the healthy retry is what distinguishes a retired sentence
+  from a muted one. Residual, named rather than folded in: `/html-to-image` is one of five features outside the
+  funnel, so its export start was never announced and a failed encode leaves it reading *another verb's* sentence.
+
 - **`/ico-converter` gives you one `.ico` with every size you selected, not one file per size (`PG-33`, P2).**
   The row asked which of the two shapes the product promises; the answer was in the artifact the page already
   advertises. `IcoConverterPage.tsx:30`, `src/content/tools.ts:132`, the README row and the SEO title

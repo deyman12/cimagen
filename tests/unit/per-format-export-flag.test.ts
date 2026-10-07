@@ -134,9 +134,12 @@ describe("the B13 ordering survives the migration", () => {
       { claims: 0, releases: 0, begins: 0, ends: 0 },
     );
 
-    // 16 claims, 16 releases, 16 begins, 17 ends — the lowres generator clears
-    // the flag in both arms of its `canvas.toBlob` callback.
-    expect(totals).toEqual({ claims: 16, releases: 16, begins: 16, ends: 17 });
+    // 16 claims, 16 releases, 16 begins, 16 ends. The counts used to be
+    // 16/16/16/**17**: the lowres generator cleared the flag in both arms of its
+    // `canvas.toBlob` callback, and PG-37 folded those arms into one exit
+    // because the release must be the last word *and* precede `endExport` —
+    // a split pair of clear sites is how that ordering gets lost.
+    expect(totals).toEqual({ claims: 16, releases: 16, begins: 16, ends: 16 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {

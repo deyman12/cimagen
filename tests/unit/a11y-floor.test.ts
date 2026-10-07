@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   announce,
   getSnapshot,
+  retireIfCurrent,
   subscribe,
 } from "../../src/shared/lib/liveAnnouncer.js";
 
@@ -74,6 +75,57 @@ describe("the live-announcer store", () => {
     announce("after unsubscribe");
 
     expect(calls).toBe(1);
+  });
+});
+
+/**
+ * PG-37: a start sentence is a promise, and one its own owner broke must not
+ * stay in the region — a screen-reader user left on `Exporting...` after a
+ * failed encode is waiting for a file that will never arrive. Withdrawal is a
+ * **store** capability because the zero-width repeat above is the store's
+ * private encoding: a caller comparing "is this still current?" itself would
+ * have to re-implement the suffix rule, and would get it wrong from the second
+ * repetition onward.
+ */
+describe("retireIfCurrent — a sentence is withdrawn only while it is current", () => {
+  it("silences the region when nothing has spoken since", () => {
+    announce("Exporting...");
+    expect(retireIfCurrent("Exporting...")).toBe(true);
+    expect(getSnapshot()).toBe("");
+  });
+
+  it("leaves a later sentence alone — the success path is inert", () => {
+    announce("Exporting...");
+    announce("Download started: a.png");
+    expect(retireIfCurrent("Exporting...")).toBe(false);
+    expect(getSnapshot()).toBe("Download started: a.png");
+  });
+
+  it("sees through its own zero-width repeat", () => {
+    announce("Retired twice");
+    announce("Retired twice");
+    expect(getSnapshot()).toBe("Retired twice" + String.fromCharCode(0x200b));
+    expect(retireIfCurrent("Retired twice")).toBe(true);
+    expect(getSnapshot()).toBe("");
+  });
+
+  it("does not mute the sentence for the next operation", () => {
+    announce("Again");
+    expect(retireIfCurrent("Again")).toBe(true);
+    // Re-announced after a retire: a fresh message, so the alternation resets
+    // rather than carrying a suffix the region no longer holds.
+    announce("Again");
+    expect(getSnapshot()).toBe("Again");
+  });
+
+  it("notifies nobody when it withdraws nothing", () => {
+    announce("Keep me");
+    const seen: string[] = [];
+    const unsubscribe = subscribe(() => seen.push(getSnapshot()));
+    expect(retireIfCurrent("A sentence the region never said")).toBe(false);
+    unsubscribe();
+    expect(seen).toEqual([]);
+    expect(getSnapshot()).toBe("Keep me");
   });
 });
 

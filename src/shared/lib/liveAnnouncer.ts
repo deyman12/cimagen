@@ -26,6 +26,26 @@ export function announce(message: string): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * Retire `message` when it is still the newest sentence, and only then.
+ *
+ * A live-region sentence is a promise kept only while it is current: an export
+ * that ends without handing anything over has left "Exporting..." describing an
+ * operation that is over, and a stale promise is worse than silence because the
+ * user waits for a file that will not arrive. Anything the region has said
+ * since — including this store's own zero-width repeats of a later message — is
+ * not ours to erase, so the comparison is against the sentence as authored, not
+ * against the rendered snapshot. Returns whether the region was retired.
+ */
+export function retireIfCurrent(message: string): boolean {
+  if (last !== message) return false;
+  last = null;
+  repeats = 0;
+  snapshot = "";
+  for (const listener of listeners) listener();
+  return true;
+}
+
 export function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

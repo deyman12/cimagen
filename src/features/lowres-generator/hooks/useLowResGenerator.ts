@@ -118,18 +118,19 @@ export default function useLowResGenerator() {
 
     canvas.toBlob(
       (blob) => {
-        flight.end(format);
-        if (!blob) {
+        // One exit, and this order: the handover sentence is said before the
+        // flight releases it, and the flight releases before the button stops
+        // reading busy (B13). Splitting these two statements across the arms of
+        // an `if` is how that ordering gets lost.
+        if (blob) {
+          downloadBlob(
+            blob,
+            `lowres-${getBaseFilename(imageFilename)}.${extension}`,
+          );
+        } else {
           setFileError("Failed to export image. Please try again.");
-          endExport(format);
-          return;
         }
-
-        downloadBlob(
-          blob,
-          `lowres-${getBaseFilename(imageFilename)}.${extension}`,
-        );
-
+        flight.end(format);
         endExport(format);
       },
       mimeType,

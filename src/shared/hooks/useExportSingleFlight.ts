@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
-import { announce } from "../lib/liveAnnouncer.js";
+import { announce, retireIfCurrent } from "../lib/liveAnnouncer.js";
 
 /**
  * Synchronous re-entry guard for exports whose artifact is emitted
@@ -15,6 +15,14 @@ import { announce } from "../lib/liveAnnouncer.js";
  * exclusion its UI already advertises — a global "one export at a time" lock,
  * or the per-format flags of a multi-format button row — instead of silently
  * inheriting a different one.
+ *
+ * The live-region sentence is the other half of the contract: `tryBegin` opens
+ * "Exporting..." and `end` closes it. That sentence promises a file, and a run
+ * that ends without handing one over has broken the promise — the failure
+ * reports itself through the feature's `role="alert"` banner, so the polite
+ * region owes nothing more than the withdrawal. (PG-37 measured four routes
+ * stranded on the start sentence.) A caller cannot be trusted to keep that
+ * ordering, which is why both halves live here.
  */
 
 /** Key for a hook whose exports are mutually exclusive as a whole. */
@@ -23,7 +31,8 @@ export const EXPORT_ALL = "*";
 export type ExportSingleFlight = {
   /** Claim `key`; false when that export is already running. */
   tryBegin: (key?: string) => boolean;
-  /** Release `key`. Call from the handler's `finally` (or its async callback). */
+  /** Release `key` as the handler's last act. Call from its `finally` (or its
+   * async callback) — the handover sentence must be said before the release. */
   end: (key?: string) => void;
 };
 
@@ -39,6 +48,11 @@ export default function useExportSingleFlight(): ExportSingleFlight {
 
   const end = useCallback((key: string = EXPORT_ALL): void => {
     inFlight.current.delete(key);
+    // A successful export has already replaced the sentence with
+    // `Download started: …`, so this retires nothing on that path. The size
+    // check is what keeps a second format still encoding from being spoken for
+    // by a silence.
+    if (inFlight.current.size === 0) retireIfCurrent("Exporting...");
   }, []);
 
   return useMemo(() => ({ tryBegin, end }), [tryBegin, end]);

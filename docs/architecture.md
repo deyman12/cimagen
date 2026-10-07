@@ -124,12 +124,19 @@ among them and does not write its own:
 | --- | --- | --- |
 | work the page paints as busy (`animate-spin`) | `Processing...` | `shared/hooks/useAnnounceStatus(flag, …)`, called where the flag is painted |
 | that work ending | `Processing complete.` | the same hook — it owns both edges of the flag |
-| an export that takes time | `Exporting...` | `shared/hooks/useExportSingleFlight` — `tryBegin()` announces as it claims |
+| an export that takes time | `Exporting...` | `shared/hooks/useExportSingleFlight` — `tryBegin()` announces as it claims, and `end()` **withdraws** that sentence if nothing has replaced it |
 | a file handed to the browser | `Download started: <filename>` | `shared/lib/exportImage.ts#downloadBlob` |
 
-The store keeps only the newest message and has no `clear()`, so a start sentence
-with no end is a live region stuck on `Processing...` after the job is provably
-over — which is what 16 of 23 driven routes did before PG-23 (`reports/92`).
+The store keeps only the newest message. It has no general `clear()`, and exactly
+one narrow withdrawal — `retireIfCurrent(message)`, which silences the region only
+while `message` is still the newest sentence. That asymmetry is the point: a start
+sentence with no end is a live region stuck on `Processing...` (or `Exporting...`)
+after the operation is provably over — which is what 16 of 23 driven routes did
+before PG-23 (`reports/92`), and what four routes still did on a failed export
+before PG-37 (`reports/115`). A withdrawal is not a fifth sentence: the failure
+itself belongs to the assertive `role="alert"` banner, and the polite region owes
+nothing more than stopping its promise.
+
 Stopping is therefore a **verb the owner speaks**, not something a feature opts
 into: `useAnnounceStatus` says the closer once the flag has stayed down for
 600 ms, and a flag that rises again in that window cancels the closer instead of
@@ -162,8 +169,9 @@ Two corollaries the same measurement produced:
 
 Enforcement is layered by what each layer can see:
 `tests/unit/announce-ownership.test.ts` refuses a new anchor, a feature with no
-owner at all, an async export without the funnel, a fifth sentence and a feature
-that copies the closer. `tests/tools/announce-coverage.spec.ts` drives the real
+owner at all, an async export without the funnel, a fifth sentence, a feature that
+copies the closer or withdraws a sentence itself, and a handler that releases the flight
+before naming the file it delivered. `tests/tools/announce-coverage.spec.ts` drives the real
 routes and reads the region, which is the only way to catch an owner that exists
 but never fires — and the only way to see whether the region is left *on* a start
 sentence, which no source read can tell you.

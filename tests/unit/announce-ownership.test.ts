@@ -14,6 +14,11 @@ import { describe, expect, it } from "vitest";
  *   processing finished      → the same hook's `SETTLE_MS` closer (PG-23)
  *   export started           → `useExportSingleFlight.tryBegin()` → "Exporting..."
  *   artifact handed over     → `downloadBlob()` → "Download started: <file>"
+ *   export ended with no file→ the same hook's `end()` withdraws that sentence (PG-37)
+ *
+ * The last row is a *withdrawal*, not a fifth sentence: a failed export is
+ * reported by the feature's `role="alert"` banner, which is assertive, and the
+ * polite region must simply stop promising.
  *
  * A feature that bypasses an owner is not missing a feature flag, it is missing
  * a message. So these arms guard the bypasses, derived from the sources rather
@@ -305,5 +310,98 @@ describe("the announcement text has owners", () => {
     expect(text).toContain("clearTimeout(pending.current)");
     expect(text).toContain("if (!started.current)");
     expect(text).toMatch(/started\.current = false;\s*announce\(doneMessage\)/);
+  });
+
+  /**
+   * The two export sentences have an order: the handover is what *keeps* the
+   * promise, so a release that runs first would withdraw a sentence the run has
+   * not replaced yet. Invisible at the surface — a clear and an `announce`
+   * inside one task coalesce into a single commit (EV-148 from the DOM side),
+   * which is exactly why the ordering is pinned in source instead. Measured over
+   * every `tryBegin` site that also hands over a file.
+   */
+  it("the handover is said before the flight releases", () => {
+    const checked: string[] = [];
+    for (const rel of srcFiles(join("src", "features"))
+      .map(relOf)
+      .sort()) {
+      const text = read(rel);
+      if (!text.includes("flight.tryBegin(")) continue;
+      // Window each claim between itself and the next claim in the same file: a
+      // later handler's handover is not this one's business.
+      const claims: number[] = [];
+      for (let from = 0; ; ) {
+        const found = text.indexOf("flight.tryBegin(", from);
+        if (found === -1) break;
+        claims.push(found);
+        from = found + 1;
+      }
+      claims.forEach((claim, i) => {
+        const stop = i + 1 < claims.length ? claims[i + 1]! : text.length;
+        const window = text.slice(claim, stop);
+        const release = window.indexOf("flight.end(");
+        const handover = /\bdownload[A-Z]\w*\(/.exec(window);
+        // A window that hands nothing over is not a promise this arm can read.
+        if (release === -1 || handover === null) return;
+        checked.push(`${rel}:${text.slice(0, claim).split("\n").length}`);
+        expect(
+          handover.index < release,
+          `${rel}: the release at line ${
+            text.slice(0, claim + release).split("\n").length
+          } precedes the handover at line ${
+            text.slice(0, claim + handover.index).split("\n").length
+          } — the region would be retired before the file is named`,
+        ).toBe(true);
+      });
+    }
+    // The claim reads the *first* handover, not the last: a per-format batch
+    // loop may legitimately interleave later ones, so the wider claim would
+    // over-constrain a shape that is not a bug. 28 of the 29 measured
+    // `tryBegin` windows hand a file over here; the 29th is `html-to-image`,
+    // which sits outside this funnel entirely (PG-37's side finding).
+    expect(
+      checked.length,
+      `the claim is only as wide as the sites measured (${checked.join(", ")})`,
+    ).toBe(28);
+    expect(
+      checked.some((site) => site.startsWith("src/features/lowres-generator/")),
+      "the one callback-emitting site is in the census",
+    ).toBe(true);
+  });
+
+  /**
+   * PG-37 / EV-167. The export verb had the same missing half in a different
+   * shape: `tryBegin` opened "Exporting..." and `end` said nothing, so an export
+   * that ended without handing a file over left the region promising one —
+   * measured stranded on four routes (`reports/115`). The closer lives here for
+   * the same reason PG-23's lives in `useAnnounceStatus`: a caller cannot be
+   * trusted to know whether the sentence it wrote is still the current one.
+   * Both halves are pinned because the *conditions* are the claim, not the call:
+   * retire only when the funnel is fully released, or a second format still
+   * encoding is spoken for by a silence.
+   */
+  it("the export sentence is closed by the owner that opened it", () => {
+    const text = read("src/shared/hooks/useExportSingleFlight.ts");
+    expect(text).toContain('announce("Exporting...")');
+    const end = /const end = useCallback[\s\S]*?\}, \[\]\);/.exec(text);
+    expect(end, "the release half of the funnel").not.toBeNull();
+    expect(end?.[0]).toContain('retireIfCurrent("Exporting...")');
+    expect(end?.[0]).toContain("inFlight.current.size === 0");
+  });
+
+  /**
+   * Withdrawal is the narrowest capability the store offers, so it is also the
+   * one most easily used as a mute. Derived from the sources like arm 4: a
+   * feature that clears the region is a tool that decided silence is its own.
+   */
+  it("only the shared owners withdraw a sentence", () => {
+    const withdrawers = srcFiles("src")
+      .map(relOf)
+      .filter((rel) => contains(rel, "retireIfCurrent("))
+      .sort();
+    expect(withdrawers).toEqual([
+      "src/shared/hooks/useExportSingleFlight.ts",
+      "src/shared/lib/liveAnnouncer.ts",
+    ]);
   });
 });

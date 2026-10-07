@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
+import {
+  installNullBlobGate,
+  setNullBlobGate,
+} from "../helpers/encodeFailure";
 
 /**
  * IN-08: the announce contract, observed at the surface that speaks it.
@@ -176,6 +180,17 @@ test.describe("the announce verbs, at the routes that owe them", () => {
         `${arm.route} sequence: ${JSON.stringify(all)} downloads: ${downloads.length}`,
       );
 
+      // PG-37: the release must not blank the region on the way to naming the
+      // file. The recorder's first entry is the region's mount state, which is
+      // legitimately empty; what is never allowed is an empty *mutation*.
+      const firstSpoken = all.findIndex((text) => text !== "");
+      expect(
+        (firstSpoken === -1 ? [] : all.slice(firstSpoken)).filter(
+          (text) => text === "",
+        ),
+        `a sentence withdrawn during a successful handover: ${JSON.stringify(all)}`,
+      ).toEqual([]);
+
       if (arm.exporting) {
         expect(
           all.some((text) => text.includes("Exporting...")),
@@ -343,5 +358,99 @@ test("/pdf-converter reports its export once, then names the file", async ({
     "the delivered file is named",
   ).toBe(true);
 
+  expect(realErrors(errors)).toEqual([]);
+});
+
+/**
+ * PG-37 / EV-167: the export verb's other half, driven where PG-23's strand was
+ * driven — from the region's point of view.
+ *
+ * `tryBegin()` says "Exporting...". An export that hands over a file replaces
+ * that promise with `Download started: <file>`; an export that *fails* replaces
+ * it with nothing, because `end()` released the lock and spoke no word. The
+ * failure itself is reported honestly by the feature's `role="alert"` banner, so
+ * the polite region was left holding the one sentence the run had just
+ * contradicted. Measured stranded on four routes before the closer landed:
+ * `/image-to-ansi-art`, `/image-compressor`, `/ico-converter`,
+ * `/image-resizer` (`reports/115`).
+ *
+ * The induction is the one `export-failure-banner.spec.ts` already proves —
+ * `tests/helpers/encodeFailure.ts` wraps `canvas.toBlob` so it hands back the
+ * browser's own null verdict on demand, armed only after the preview has
+ * settled. The healthy second click is not a convenience — it is what
+ * distinguishes a retired sentence from a muted one.
+ */
+const JPG_FAILURE =
+  "Failed to export as JPG. The format may not be supported by your browser.";
+
+test("/image-compressor withdraws the export promise it could not keep, and says it again next time", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors = trackErrors(page);
+  await page.addInitScript(RECORDER_SCRIPT);
+  await installNullBlobGate(page);
+
+  await page.goto(appUrl("/image-compressor"));
+  await uploadImage(page, FIXTURES.textImage);
+
+  const jpg = page.getByRole("button", { name: "JPG", exact: true });
+  await expect(jpg, "the format control unlocks").toBeEnabled({
+    timeout: 60_000,
+  });
+
+  const downloads: string[] = [];
+  page.on("download", (download) => {
+    downloads.push(download.suggestedFilename());
+    download.cancel().catch(() => undefined);
+  });
+
+  await setNullBlobGate(page, true);
+  await jpg.click();
+  await expect(
+    page.getByRole("alert"),
+    "the failure is reported where failures are reported",
+  ).toHaveText(JPG_FAILURE, { timeout: 60_000 });
+  expect(downloads, "no file was handed over").toEqual([]);
+  await page.waitForTimeout(1_000);
+
+  const strip = (texts: string[]): string[] =>
+    texts.map((text) => text.replace(/[\u200B]/g, ""));
+  const failed = strip(await announced(page));
+  console.log(`/image-compressor failed-export sequence: ${JSON.stringify(failed)}`);
+  expect(
+    failed.some((text) => text.includes("Exporting...")),
+    `the start was announced, saw ${JSON.stringify(failed)}`,
+  ).toBe(true);
+  expect(
+    failed.at(-1),
+    `the region is not left promising a file: ${JSON.stringify(failed)}`,
+  ).toBe("");
+
+  // The healthy retry: the retire must not have muted the verb, and the run
+  // that succeeds still ends on the handover it names.
+  await setNullBlobGate(page, false);
+  await jpg.click();
+  await expect
+    .poll(() => downloads.length, { timeout: 60_000, message: "the retry delivers" })
+    .toBe(1);
+  await page.waitForTimeout(1_500);
+
+  const retried = strip(await announced(page));
+  console.log(`/image-compressor retry sequence: ${JSON.stringify(retried)}`);
+  expect(
+    retried.filter((text) => text.includes("Exporting...")).length,
+    `"Exporting..." is available again after a retire: ${JSON.stringify(retried)}`,
+  ).toBe(2);
+  expect(
+    retried.at(-1),
+    `the run that delivered names its file: ${JSON.stringify(retried)}`,
+  ).toContain(`Download started: ${downloads[0]}`);
+
+  // The healthy-page claim, which for this route is stricter than the three
+  // banner specs' "exactly one logged error": `useImageCompressor` reports an
+  // encode failure through `setFileError` and logs nothing, so a console error
+  // here would be an unhandled rejection escaping the click handler. Every
+  // other arm in this file already reads it this way.
   expect(realErrors(errors)).toEqual([]);
 });
