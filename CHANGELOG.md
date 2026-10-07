@@ -309,6 +309,38 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **`/ico-converter` gives you one `.ico` with every size you selected, not one file per size (`PG-33`, P2).**
+  The row asked which of the two shapes the product promises; the answer was in the artifact the page already
+  advertises. `IcoConverterPage.tsx:30`, `src/content/tools.ts:132`, the README row and the SEO title
+  ("Favicon Generator") all say *"`.ico` format with multiple sizes"*, and driving the built app said otherwise:
+  one click handed over **6 files**, and every one of them parsed to `ICONDIR.count === 1` — six single-resolution
+  icons, 266 + 442 + 1,670 + 2,211 + 4,865 + 11,005 = **20,459 bytes**, paced 84–99 ms apart, last file at
+  **+725 ms**, and **7** live-region mutations (`Exporting...` then six `Download started:` sentences that
+  superseded each other inside 460 ms). Meanwhile `convertToIco(canvas, sizes)` — which writes a multi-entry
+  container and whose *default parameter is the six-size list* — had exactly one call site in `src`, always with a
+  one-element array, so the branch the copy describes was unreachable from any UI. It was measured by importing the
+  shipped module in a real browser: **20,429 bytes in one file**, `count = 6`, entries ascending, tiling with no gap
+  or overlap, each payload's PNG IHDR matching its directory entry, the 256 width encoded as `0`, encoded in 212 ms —
+  i.e. the same six rasters 30 bytes *smaller*, in the container the format has a directory field *for*. One click
+  now yields `text-image.ico` and a **2**-sentence announce stream. Under HD-03 ("Toolkit first… prefer the utility")
+  the single file is the utility path — six loose icons force the user to discard five or re-merge them elsewhere,
+  and the "give me a set of files" job already has an owner: `/app-icon-generator` exports a ZIP. **Refused:** a
+  one-file/N-files control, which would be a new promise and a new settings row with no second user (§32). What broke
+  with the artifact had to be re-measured, not edited around: `ico-converter.spec.ts`'s title arm now asserts
+  `count === 6` and the entry list instead of six single-entry files, and gains two arms — a **real browser decodes
+  the container** (the downloaded bytes go through Chromium's own image stack, so the claim is not this repo's writer
+  agreeing with this repo's parser) and **the container carries exactly the sizes the panel previews**.
+  `ico-export-single-flight.spec.ts` keeps its guard because the same-task double click survives the fold: planting
+  `if (false && !flight.tryBegin())` and rebuilding fails it with `settled after 2 download(s): text-image.ico,
+  text-image.ico`. `announce-coverage` moved from `downloadCount: 6` to `1`, and the export card's plural *"Download
+  ICOs"* — a label computed from a metadata *array index* — became the always-singular *"Download ICO"*, which is the
+  kind of index coupling `export-card-single-source` and the rendered caption census re-pinned with it.
+  **Residual, recorded not fixed:** `/paperwriter-creator`'s *Download All* still loops N files with the same 80 ms
+  pacing (`usePaperWriterCreator.ts:124-135`) and is deliberately untouched — handwritten pages have no single-image
+  container, so that is the same *shape*, not the same defect. Gates: tsc×2 clean, lint 0e/**89w** (unchanged), unit
+  **622/58**, the ICO specs **8/8**, full browser suite **529/529** (4.4 m, exit 0; the +2 are the new arms).
+  `reports/114`.
+
 - **The statistic frame now fits the image it is drawn on (`PG-34`, P2).** The renderer was ported from
   `statistic_frame.py` with a fixed 108 px design written at `height − blockHeight − 50`, which assumes the tall
   canvases that script was run against. On a 128 px input the top line's block starts at **y = −116**, so the export

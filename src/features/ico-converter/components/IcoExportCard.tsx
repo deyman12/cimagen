@@ -11,7 +11,7 @@ export default function IcoExportCard({
 }: IcoExportCardProps) {
   return (
     <CreatorExportCardShell
-      description="Exports all selected ICO sizes once an image is uploaded and cropped."
+      description="Bundles every selected size into one .ico file once an image is uploaded and cropped."
       metadata={exportMetadata}
     >
       <ExportActionButton
@@ -28,7 +28,7 @@ export default function IcoExportCard({
         ) : (
           <>
             <Download size={18} />
-            Download ICO{exportMetadata[2]?.[1] !== 1 ? "s" : ""}
+            Download ICO
           </>
         )}
       </ExportActionButton>

@@ -223,7 +223,7 @@ const CARDS: Card[] = [
     file: card("ico-converter", "IcoExportCard.tsx"),
     title: null,
     description:
-      "Exports all selected ICO sizes once an image is uploaded and cropped.",
+      "Bundles every selected size into one .ico file once an image is uploaded and cropped.",
     metadata: "exportMetadata",
   },
   {

@@ -56,9 +56,10 @@ type Arm = {
   processing: boolean;
   exporting: boolean;
   /**
-   * Files this click must hand over. `ico` loops its selected sizes, so reading
-   * the announcement list as soon as the *first* sentence appears would record
-   * one of six and call it coverage.
+   * Files this click must hand over. Reading the announcement list as soon as
+   * the *first* sentence appears would record one handover and call it coverage,
+   * so every arm states the count it expects and the arm below waits past the
+   * tail before reading the sentences.
    */
   downloadCount: number;
   /** Some routes need a beat after upload before the export is meaningful. */
@@ -89,13 +90,17 @@ const ARMS: Arm[] = [
     settleMs: 2_500,
   },
   {
-    // Six downloads from one click, none of them announced before the fold.
+    // Six downloads from one click, none of them announced before the fold, and
+    // five of the six filenames were superseded in the region within 460 ms of
+    // being said. PG-33 folded the loop into one container (`reports/114`), so
+    // the route now owes the handover sentence once — which is the shape the
+    // arm was always trying to reach.
     route: "/ico-converter",
     fixture: FIXTURES.textImage,
     exportName: /^Download ICO/,
     processing: false,
     exporting: true,
-    downloadCount: 6,
+    downloadCount: 1,
     settleMs: 2_500,
   },
   {
@@ -159,8 +164,11 @@ test.describe("the announce verbs, at the routes that owe them", () => {
           message: `${arm.downloadCount} file(s) handed over`,
         })
         .toBe(arm.downloadCount);
-      // The ico loop paces itself 80 ms apart; wait past the tail so a late
-      // sentence is not recorded as missing and an extra one as absent.
+      // Wait past the tail so a late sentence is not recorded as missing and an
+      // extra one as absent. This beat used to be earned by `/ico-converter`,
+      // which paced one anchor-click per size 80 ms apart; PG-33 folded that
+      // export into a single container (`reports/114`) and the wait is now
+      // generic tail-settling.
       await page.waitForTimeout(1_500);
 
       const all = await announced(page);

@@ -24,6 +24,11 @@ import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 // description paragraph inside the button (bluearchive-logo's format grid) and the
 // census measured them the same way on both sides of the fold. A trailing "?"
 // means disabled at rest.
+//
+// One row of this table has since moved on purpose, and says so: `/ico-converter`'s
+// caption and button label were rewritten by PG-33 (`reports/114`) when its export
+// stopped being one file per selected size. Every other row is still the byte-level
+// fold census.
 
 type CardFacts = {
   heading: string;
@@ -112,9 +117,9 @@ const CARDS: Record<string, CardFacts> = {
   "/ico-converter": {
     heading: "Export",
     description:
-      "Exports all selected ICO sizes once an image is uploaded and cropped.",
+      "Bundles every selected size into one .ico file once an image is uploaded and cropped.",
     cells: ["Source", "Crop", "Sizes", "Format"],
-    buttons: ["Download ICOs?"],
+    buttons: ["Download ICO?"],
   },
   "/image-to-ansi-art": {
     heading: "Export",

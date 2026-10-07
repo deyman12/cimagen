@@ -77,20 +77,23 @@ export default function useIcoConverter() {
   const handleExport = async (): Promise<void> => {
     // The guard is the shared single-flight, not `isProcessing`: a second click
     // that lands before React commits the state change runs in the same render
-    // closure, sees false, and starts a second pipeline. Measured at a3be5b1 —
-    // two interleaved loops of the 6-size set produced 10 downloads and no
-    // 256x256 file, identically on three runs.
+    // closure, sees false, and starts a second pipeline. Measured at a3be5b1,
+    // when this export looped one file per size — two interleaved loops of the
+    // 6-size set produced 10 downloads and no 256x256 file, identically on three
+    // runs. PG-33 folded the loop into one container (`reports/114`), which ends
+    // the *partial set* failure but not the duplicate: with the guard disabled
+    // the same double click settles at 2 downloads of `text-image.ico`, and the
+    // user keeps a copy they did not ask for.
     if (!croppedCanvas || selectedSizes.length === 0) return;
     if (!flight.tryBegin()) return;
     setIsProcessing(true);
     setError(null);
     try {
       const baseFilename = imageFilename.replace(/\.[^/.]+$/, "");
-      for (const size of selectedSizes) {
-        const icoBlob = await convertToIco(croppedCanvas, [size]);
-        downloadBlob(icoBlob, `${baseFilename}_${size}x${size}.ico`);
-        await new Promise((resolve) => setTimeout(resolve, 80));
-      }
+      // Every selected size is an ICONDIRENTRY in the one file — which is what
+      // `.ico` is a container *for*, and what this page's own sentence promises.
+      const icoBlob = await convertToIco(croppedCanvas, selectedSizes);
+      downloadBlob(icoBlob, `${baseFilename}.ico`);
     } catch (exportError) {
       console.error(exportError);
       setError("Failed to convert image. Please try again.");
