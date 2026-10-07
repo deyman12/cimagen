@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { downloadBlob } from "../../../shared/lib/exportImage.js";
+import { downloadBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import { imageExportFormatsInOrder } from "../../../shared/lib/exportTypes.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
@@ -31,10 +31,6 @@ const LOW_RES_EXPORT_FORMATS = imageExportFormatsInOrder([
   "png",
   "webp",
 ]);
-
-function getBaseFilename(filename: string): string {
-  return filename.replace(/\.[^/.]+$/, "") || "lowres-image";
-}
 
 function formatEnabledEffects(settings: LowResSettings): string {
   const labels: string[] = [];
@@ -127,7 +123,7 @@ export default function useLowResGenerator() {
         if (blob) {
           downloadBlob(
             blob,
-            `lowres-${getBaseFilename(imageFilename)}.${extension}`,
+            `lowres-${stripExtension(imageFilename) || "lowres-image"}.${extension}`,
           );
         } else {
           setFileError("Failed to export image. Please try again.");

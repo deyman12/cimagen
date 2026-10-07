@@ -1,3 +1,4 @@
+import { stripExtension } from "../../../shared/lib/exportImage.js";
 import type { MemeLayer } from "./layerFactories.js";
 
 /** A gallery template entry (built-in or user-uploaded). */
@@ -57,7 +58,7 @@ export function createCustomTemplate(
 ): MemeTemplate {
   return {
     id: "custom-template",
-    title: file.name.replace(/\.[^.]+$/, ""),
+    title: stripExtension(file.name),
     fileName: file.name,
     src,
   };

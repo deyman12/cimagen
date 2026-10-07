@@ -7,7 +7,7 @@ import type {
   EditHistory,
   HistoryEntry,
 } from "../../../shared/hooks/historyTypes.js";
-import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import { downloadCanvas, stripExtension } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -25,7 +25,7 @@ type PreviewSize = { width: number; height: number };
 
 function buildExportName(imageFilename: string): string {
   const base = imageFilename
-    ? imageFilename.replace(/\.[^.]+$/, "")
+    ? stripExtension(imageFilename)
     : "statistic-frame";
   return `statistic-frame-${base}`;
 }

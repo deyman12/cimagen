@@ -555,6 +555,35 @@ release boundary, because no release has been cut.
   almost-empty `main` and was green either side of it; locally `retries: 0`, so that transient turns the gate red.
   Recorded as a residual — a retry policy is an owner decision about what a red gate means, not something to slip in.
 
+- **Thirteen hand-written cuts of the same string now have one owner (`PG-32`, P3).** The row said "four identical
+  private `getBaseFilename`s and a shared owner that does it a fifth way"; measured on `1d2ca55`'s blobs it is **13**
+  files with **13** strip expressions — **5** of them hidden inside a feature-local helper (`getBaseFilename` ×4 plus
+  `baseName` ×1 in `resizeBatch`, whose different name made it invisible to an identifier census) and **8** inline —
+  split across **2** regex spellings (`/\.[^/.]+$/` ×8, `/\.[^.]+$/` ×5, the owner among the loose five) and carrying
+  **9** fallback sites over **7** distinct words, where the row counted **5**: it missed the two ternaries that fire on
+  an empty *filename* (`duotone`, `statistic-frame`) and the two that fall back *before* stripping (`wasted-creator`,
+  `batchWatermark`). Same failure class PG-30 recorded about itself — an identifier-shaped census on a regex-shaped
+  family under-counts by construction. The fold is behaviour-preserving and that was checked before it was claimed:
+  both spellings are in the guard as executable functions, equal over a 12-name corpus of what these sites actually
+  receive (`.png → ""`, `archive.tar.gz → "archive.tar"`, `noext → noext`, `"" → ""`), diverging on exactly one class
+  — `photo.pn/g`, where the loose form cuts from the *first* dot — and no site can receive it, because every one is
+  handed a bare `File.name` or a filename this app built. The **strict** pattern is the one kept because it is the one
+  that cannot reach into a path (`stripExtension("dir/photo.png") === "dir/photo"`), so the fold holds even if a name
+  ever does grow a separator. One exported `stripExtension()` in `shared/lib/exportImage.ts` — the module **12** of the
+  13 files already import, and the thirteenth is imported by one that does, so no new chunk edge appears — with the
+  regex's reason written in its docblock and `downloadCanvas` calling it instead of hand-writing the loose fifth. The
+  **9 fallback words stay each feature's own** (HD-07's scope: they are the names a user sees in a download), now as
+  **11** visible expressions because the two-artifact features repeat their word where a helper used to hide it; the
+  owner's body is pinned fallback-free. `metadataFormatting`'s `split(".").pop()` is named as an exemption, not hidden
+  from the census: it derives the *extension* — the inverse job, one caller, and a `getExtension()` owner would be an
+  abstraction with one user (§32). The guard walks `src` by code shape, pins the population (12 consumer files, **14**
+  feature sites, **1** owner site), proves its own non-vacuity on 7 verbatim pre-fold snippets and refuses 4 unrelated
+  `replace` calls, and a mutant battery killed 5/5 planted re-duplicates with an inert control staying green — one leg
+  first reported **NOT RUN** because its two-line anchor never matched the file's CRLF, which is not a pass and the
+  script says so. No user-visible behaviour moved on any route, so no browser leg was written for this fold: the suite
+  is a regression gate here, not a proof of new behaviour. Gates: tsc×2 clean, lint 0e/**89w** (held), unit **683**
+  (+11 arms, 61 files), browser **506/506** in one clean run (4.7 m, zero reds, zero retries). `reports/121`.
+
 - **The six routes that handed back the previous picture on a fast click now wait for the render that made the
   artifact (`PG-39`, P1).** PG-25 opened this row by measuring PG-35's *named exemptions* instead of trusting them:
   upload A, upload B, click the export the instant it answers → **A's artifact 18/18**, fresh **0/18**, control enabled

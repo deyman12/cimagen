@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { convertToIco } from "../lib/icoConverter.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
-import { downloadBlob } from "../../../shared/lib/exportImage.js";
+import { downloadBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
@@ -89,7 +89,7 @@ export default function useIcoConverter() {
     setIsProcessing(true);
     setError(null);
     try {
-      const baseFilename = imageFilename.replace(/\.[^/.]+$/, "");
+      const baseFilename = stripExtension(imageFilename);
       // Every selected size is an ICONDIRENTRY in the one file — which is what
       // `.ico` is a container *for*, and what this page's own sentence promises.
       const icoBlob = await convertToIco(croppedCanvas, selectedSizes);

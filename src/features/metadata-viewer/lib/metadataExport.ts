@@ -1,10 +1,6 @@
-import { downloadBlob } from "../../../shared/lib/exportImage.js";
+import { downloadBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import { removeMetadata } from "./metadataExtractor.js";
 import type { MetadataTreeNode } from "./metadataNormalization.js";
-
-function getBaseFilename(filename: string): string {
-  return filename.replace(/\.[^/.]+$/, "") || "metadata";
-}
 
 function appendNodeLines(
   lines: string[],
@@ -32,7 +28,7 @@ export function downloadMetadataJson(
   data: unknown,
   imageFilename: string,
 ): void {
-  const filename = `${getBaseFilename(imageFilename)}_metadata.json`;
+  const filename = `${stripExtension(imageFilename) || "metadata"}_metadata.json`;
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json",
   });
@@ -43,7 +39,7 @@ export function downloadMetadataText(
   nodes: MetadataTreeNode[],
   imageFilename: string,
 ): void {
-  const filename = `${getBaseFilename(imageFilename)}_metadata.txt`;
+  const filename = `${stripExtension(imageFilename) || "metadata"}_metadata.txt`;
   const blob = new Blob([buildMetadataTreeText(nodes)], { type: "text/plain" });
   downloadBlob(blob, filename);
 }

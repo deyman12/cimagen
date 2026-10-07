@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
-import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import { downloadCanvas, stripExtension } from "../../../shared/lib/exportImage.js";
 import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
@@ -18,9 +18,7 @@ function getExportFilename(
   imageFilename: string,
   activeFilter: string,
 ): string {
-  const base = imageFilename
-    ? imageFilename.replace(/\.[^.]+$/, "")
-    : "duotone";
+  const base = imageFilename ? stripExtension(imageFilename) : "duotone";
   return `duotone_${activeFilter}_${base}`;
 }
 

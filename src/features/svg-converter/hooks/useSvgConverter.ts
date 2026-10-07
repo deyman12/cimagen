@@ -5,7 +5,7 @@ import {
   type SvgConvertMode,
 } from "../lib/svgConverter.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
-import { downloadBlob } from "../../../shared/lib/exportImage.js";
+import { downloadBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 
 export type SvgConverterViewModel = ReturnType<typeof useSvgConverter>;
@@ -132,7 +132,7 @@ export default function useSvgConverter() {
     if (!svgOutput) return;
     downloadBlob(
       new Blob([svgOutput], { type: "image/svg+xml" }),
-      `${imageFilename.replace(/\.[^/.]+$/, "")}.svg`,
+      `${stripExtension(imageFilename)}.svg`,
     );
   };
   // The size the document will really declare. Guarding here rather than in the

@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { exportCanvasToBlob } from "../../../shared/lib/exportImage.js";
+import { exportCanvasToBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import { scaleCanvas } from "./editorLayerUtils.js";
 import { exportWatermarkedCanvas } from "./watermarkRenderer.js";
 import type {
@@ -30,7 +30,7 @@ export async function exportBatchWatermark(
       options.quality || 0.92,
     );
     const extension = options.format || "png";
-    const baseName = (file.name || "image").replace(/\.[^.]+$/, "");
+    const baseName = stripExtension(file.name || "image");
     zip.file(`${options.prefix || "watermark"}_${baseName}.${extension}`, blob);
   }
 

@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { resampleToSize, sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
-import { exportCanvasToBlob } from "../../../shared/lib/exportImage.js";
+import { exportCanvasToBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import { IMAGE_FORMAT_MIME, type ImageFormat } from "../../../shared/lib/exportTypes.js";
 import {
   resolveTargetSize,
@@ -89,17 +89,13 @@ export function bytesLabel(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function baseName(name: string): string {
-  return name.replace(/\.[^/.]+$/, "") || "image";
-}
-
 /** The name inside the ZIP: what it was, and what it became. */
 export function outputName(
   name: string,
   size: SourceSize,
   format: ImageFormat,
 ): string {
-  return `${baseName(name)}_${size.width}x${size.height}.${format}`;
+  return `${stripExtension(name) || "image"}_${size.width}x${size.height}.${format}`;
 }
 
 export async function resizeItemsToZip(

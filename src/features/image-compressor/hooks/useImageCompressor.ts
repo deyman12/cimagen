@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
-import { downloadBlob, exportCanvasToBlob } from "../../../shared/lib/exportImage.js";
+import { downloadBlob, exportCanvasToBlob, stripExtension } from "../../../shared/lib/exportImage.js";
 import {
   imageExportFormatsInOrder,
   type ImageFormat,
@@ -35,10 +35,6 @@ const COMPRESSOR_EXPORT_FORMATS = imageExportFormatsInOrder([
   "webp",
   "png",
 ]);
-
-function getBaseFilename(filename: string): string {
-  return filename.replace(/\.[^/.]+$/, "") || "compressed-image";
-}
 
 function kilobytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -154,7 +150,7 @@ export default function useImageCompressor() {
 
         downloadBlob(
           outcome.blob,
-          `compressed-${getBaseFilename(imageFilename)}.${extensionForType(outcome.blob.type)}`,
+          `compressed-${stripExtension(imageFilename) || "compressed-image"}.${extensionForType(outcome.blob.type)}`,
         );
         setLastOutput({
           bytes: outcome.blob.size,

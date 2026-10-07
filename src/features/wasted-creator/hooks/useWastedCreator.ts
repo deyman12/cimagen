@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditHistory } from "../../../shared/hooks/useEditHistory.js";
 import { useBeforeUnload } from "../../../shared/hooks/useBeforeUnload.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
-import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import { downloadCanvas, stripExtension } from "../../../shared/lib/exportImage.js";
 import type { RenderTicket } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
@@ -11,7 +11,7 @@ import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 
 function getFilename(imageFilename: string): string {
-  return `wasted_${(imageFilename || "image").replace(/\.[^/.]+$/, "")}`;
+  return `wasted_${stripExtension(imageFilename || "image")}`;
 }
 
 export type WastedCreatorViewModel = ReturnType<typeof useWastedCreator>;
