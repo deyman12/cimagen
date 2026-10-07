@@ -14,7 +14,8 @@ import type {
   HtmlSourceMode,
   HtmlTheme,
 } from "../lib/index.js";
-import { drawCanvasSurface, loadSampleMarkup } from "../lib/index.js";
+import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
+import { loadSampleMarkup } from "../lib/index.js";
 import useHtmlExport from "./useHtmlExport.js";
 import useHtmlRenderer from "./useHtmlRenderer.js";
 import useHtmlViewport from "./useHtmlViewport.js";

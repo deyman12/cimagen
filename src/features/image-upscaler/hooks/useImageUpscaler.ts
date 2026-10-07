@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_UPSCALER_SETTINGS,
-  drawCanvasSurface,
   formatDuration,
   PREVIEW_MAX_DIMENSIONS,
   resizeCanvas,
@@ -10,6 +9,7 @@ import {
   UPSCALE_EXPORT_FORMATS,
 } from "../lib/index.js";
 import type { UpscaledResult } from "../lib/index.js";
+import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
 import { announce } from "../../../shared/lib/liveAnnouncer.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useUpscalerExport from "./useUpscalerExport.js";

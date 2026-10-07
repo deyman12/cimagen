@@ -30,7 +30,11 @@ export type BlueArchiveLogoSettings = {
 /** Identifier of the in-flight export action (format key or "copy"). */
 export type BlueArchiveExportingKey = BlueArchiveExportFormat | "copy";
 
-function drawCanvasSurface(
+/**
+ * Not the shared `drawCanvasSurface`: this one returns quietly when the browser
+ * gives no 2D context, where that one would throw (IN-03 item 3 census).
+ */
+function drawCanvasSurfaceIfContext(
   target: HTMLCanvasElement | null,
   source: HTMLCanvasElement | null,
 ): void {
@@ -140,8 +144,8 @@ export default function useBlueArchiveLogo() {
           return;
         }
 
-        drawCanvasSurface(previewCanvasRef.current, result.previewCanvas);
-        drawCanvasSurface(exportCanvasRef.current, result.exportCanvas);
+        drawCanvasSurfaceIfContext(previewCanvasRef.current, result.previewCanvas);
+        drawCanvasSurfaceIfContext(exportCanvasRef.current, result.exportCanvas);
         setPreviewDimensions({
           width: result.previewCanvas.width,
           height: result.previewCanvas.height,

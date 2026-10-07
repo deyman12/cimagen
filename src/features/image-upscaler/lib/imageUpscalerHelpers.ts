@@ -1,7 +1,4 @@
-import {
-  createCanvas,
-  getAspectFitScale,
-} from "../../../shared/lib/canvasUtils.js";
+import { createCanvas } from "../../../shared/lib/canvasUtils.js";
 import type { ResizePassOptions } from "./upscalerTypes.js";
 
 export function clamp(value: number, min: number, max: number): number {
@@ -10,49 +7,6 @@ export function clamp(value: number, min: number, max: number): number {
 
 export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
-}
-
-export function drawCanvasSurface(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) return;
-
-  // NOTE: original JS assumed a 2D context is always available; a null context
-  // would throw at runtime either way, so the non-null assertion preserves behavior.
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}
-
-export function fitCanvasToMaxDimension(
-  sourceCanvas: HTMLCanvasElement,
-  maxDimension: number,
-): HTMLCanvasElement {
-  if (
-    !maxDimension ||
-    Math.max(sourceCanvas.width, sourceCanvas.height) <= maxDimension
-  ) {
-    return sourceCanvas;
-  }
-
-  const scale = getAspectFitScale(
-    sourceCanvas.width,
-    sourceCanvas.height,
-    maxDimension,
-    maxDimension,
-  );
-  const canvas = createCanvas(
-    Math.max(1, Math.round(sourceCanvas.width * scale)),
-    Math.max(1, Math.round(sourceCanvas.height * scale)),
-  );
-  const context = canvas.getContext("2d")!;
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
-  return canvas;
 }
 
 export function resizeCanvas(

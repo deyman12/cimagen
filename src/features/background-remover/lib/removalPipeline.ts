@@ -14,7 +14,7 @@ import {
   resizeMask,
   type MaskResult,
 } from "./imageMaskUtils.js";
-import { fitCanvasToMaxDimension } from "./backgroundRemovalHelpers.js";
+import { fitCanvasToMaxDimensionDefaultSmoothing } from "./backgroundRemovalHelpers.js";
 import {
   getBackgroundRemovalModelById,
   getDefaultBackgroundRemovalModel,
@@ -104,7 +104,7 @@ async function runSinglePass(
   segmentationCanvas: HTMLCanvasElement;
   baseMask: MaskResult;
 }> {
-  const segmentationCanvas = fitCanvasToMaxDimension(
+  const segmentationCanvas = fitCanvasToMaxDimensionDefaultSmoothing(
     sourceCanvas,
     maxDimension,
   );
@@ -132,7 +132,7 @@ async function buildSegmentationMask(
   maskResult: MaskResult;
 }> {
   if (model.pipeline === "worker-only") {
-    const segmentationCanvas = fitCanvasToMaxDimension(
+    const segmentationCanvas = fitCanvasToMaxDimensionDefaultSmoothing(
       sourceCanvas,
       segmentationDimension || model.segmentationMaxDimension,
     );
@@ -240,9 +240,9 @@ export async function removeBackground(
   const { runtime, resolvedModel, fallbackNote } =
     await resolveRuntime(selectedModel);
   const outputSourceCanvas = options.outputMaxDimension
-    ? fitCanvasToMaxDimension(sourceCanvas, options.outputMaxDimension)
+    ? fitCanvasToMaxDimensionDefaultSmoothing(sourceCanvas, options.outputMaxDimension)
     : sourceCanvas;
-  const originalCanvas = fitCanvasToMaxDimension(
+  const originalCanvas = fitCanvasToMaxDimensionDefaultSmoothing(
     sourceCanvas,
     options.previewMaxDimension ||
       options.outputMaxDimension ||

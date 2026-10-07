@@ -58,21 +58,6 @@ export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
 }
 
-export function drawCanvasSurface(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) {
-    return;
-  }
-
-  const ctx = target.getContext("2d")!; // NOTE: throws on null ctx like pre-migration
-  target.width = source.width;
-  target.height = source.height;
-  ctx.clearRect(0, 0, target.width, target.height);
-  ctx.drawImage(source, 0, 0);
-}
-
 export function resizeCanvas(
   sourceCanvas: HTMLCanvasElement,
   width: number,

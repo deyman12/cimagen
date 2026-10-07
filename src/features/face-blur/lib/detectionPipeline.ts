@@ -3,14 +3,12 @@
  * — behavior unchanged). Turns an image source into normalized `FaceDetection[]`.
  */
 import {
+  fitCanvasToMaxDimension,
   sourceToCanvas,
   type ImageSource,
 } from "../../../shared/lib/canvasUtils.js";
 import { loadFaceBlurModel } from "./modelLoader.js";
-import {
-  fitCanvasToMaxDimension,
-  type FaceDetection,
-} from "./faceBlurHelpers.js";
+import type { FaceDetection } from "./faceBlurHelpers.js";
 import { PREVIEW_MAX_DIMENSION } from "./faceBlurConstants.js";
 
 /** Options for a `detectFaces()` run. */

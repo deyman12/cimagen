@@ -13,7 +13,6 @@ export {
   VIEWPORT_WIDTH_OPTIONS,
 } from "./htmlConstants.js";
 export {
-  drawCanvasSurface,
   getTimestamp,
   loadSampleMarkup,
   resolveViewportHeight,

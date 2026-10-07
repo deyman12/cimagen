@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
+import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
@@ -12,7 +13,6 @@ import {
   EXPORT_FORMATS,
   PREVIEW_MAX_HEIGHT,
   PREVIEW_MAX_WIDTH,
-  drawCanvasSurface,
   renderCropPreview,
   exportCroppedImage,
 } from "../lib/index.js";

@@ -8,13 +8,15 @@ import {
 } from "../lib/faceBlurConstants.js";
 import {
   detectFaces,
-  drawCanvasSurface,
-  fitCanvasToMaxDimension,
   syncFaceActivity,
   type FaceDetection,
 } from "../lib/index.js";
 import { renderFaceBlurPreview } from "../lib/blurPipeline.js";
-import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
+import {
+  drawCanvasSurface,
+  fitCanvasToMaxDimension,
+  sourceToCanvas,
+} from "../../../shared/lib/canvasUtils.js";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import useFaceBlurExport from "./useFaceBlurExport.js";

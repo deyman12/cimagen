@@ -11,8 +11,6 @@ export {
   UPSCALE_TIER_OPTIONS,
 } from "./imageUpscalerConstants.js";
 export {
-  drawCanvasSurface,
-  fitCanvasToMaxDimension,
   formatDuration,
   getTimestamp,
   resizeCanvas,

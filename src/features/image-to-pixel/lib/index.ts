@@ -14,7 +14,6 @@ export {
 } from "./pixelConstants.js";
 export {
   clamp,
-  drawCanvasSurface,
   getTimestamp,
   resolveBackgroundValue,
 } from "./pixelHelpers.js";

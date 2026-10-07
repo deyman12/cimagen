@@ -263,18 +263,3 @@ export function drawPreviewGuides(
 
   context.restore();
 }
-
-export function drawCanvasSurface(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) return;
-
-  // NOTE: original assumed a 2D context is always available (would throw a
-  // TypeError otherwise); `!` keeps that behavior identical.
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}

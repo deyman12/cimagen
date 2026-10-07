@@ -4,20 +4,6 @@ export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
 }
 
-export function drawCanvas(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) return;
-
-  // NOTE (behavior freeze): a 2D context is always available for a real canvas.
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}
-
 /**
  * Return a canvas resized by `multiplier`, or the source itself when the
  * multiplier changes nothing. Both export paths need this: they each carried

@@ -75,22 +75,6 @@ export function resolveColors(
   };
 }
 
-export function drawCanvasSurface(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) {
-    return;
-  }
-
-  // `!` preserves the original TypeError on a null 2D context (behavior frozen).
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}
-
 export function renderScaledSourceCanvas(
   sourceCanvas: HTMLCanvasElement,
   width: number,

@@ -584,6 +584,39 @@ release boundary, because no release has been cut.
   is a regression gate here, not a proof of new behaviour. Gates: tsc×2 clean, lint 0e/**89w** (held), unit **683**
   (+11 arms, 61 files), browser **506/506** in one clean run (4.7 m, zero reds, zero retries). `reports/121`.
 
+- **Nine features hand-wrote the same five canvas statements, and the census found the copy that differs by pixels
+  (`IN-03` item 3, P3).** Re-derived from `41128cf`'s blobs rather than from the row's wording: the whole-surface 1:1
+  blit — resize `target` from `source`, take its 2D context, clear it, draw at the origin — was written out **9** times
+  over 9 features as *the same text*, differing only in a comment, in brace style around one `return`, and in whether
+  the local context is `ctx` or `context`; the aspect-fit downscale was written out **2** times identically
+  (`face-blur`, `image-upscaler`), where the two bodies differ in exactly one token because `ctx2d(canvas)` *is*
+  `canvas.getContext("2d")!`. Both now live once in `shared/lib/canvasUtils.ts`, and "behaviour-preserving" is an
+  executed equality rather than a claim about intent: the ledger holds all **11** frozen pre-fold bodies verbatim,
+  strips comments, inlines that one-liner, unifies the two context names and the two `if` spellings, then compares each
+  against the owner's **whole** contract — so the fold cannot pass by dropping the guard or by checking the context
+  instead of asserting it. Two arrived differences were kept, not tidied: the owner takes its context with
+  `getContext("2d")!` because all nine copies note that the `!` freezes the pre-migration `TypeError` (routing them
+  through the throwing `getContext2d` would swap the error type, a behaviour change no cleanup owns), and the redundant
+  `clearRect` after the resize stays because nine features shipped it and deleting it makes the owner promise something
+  they never did. What did *not* fold is pinned by name, not left to the next reader: **11** further blit sites in
+  **10** files split into checked-context copies that return where this throws (`4`), creator editors whose guard lives
+  outside the blit (`3`), sites that size from an `HTMLImageElement` rather than a canvas (`3` in `2` files), and
+  `reduceColorDepth`; and of the **3** aspect-fit authors only the owner asks for `imageSmoothingQuality = "high"` —
+  `background-remover`'s and `watermark-tool`'s copies never set either smoothing line, so they resample at the context
+  default and unifying them would move pixels, which is a product decision this row does not make. Two residuals shipped
+  under the owner's own name and were renamed to what they do — `drawCanvasSurfaceIfContext` (**2** files, **6** calls)
+  and `fitCanvasToMaxDimensionDefaultSmoothing` (**1** file, **5** calls) — identifier-only edits, because "one owner"
+  has to survive a grep. `html-to-image` is the one feature that gains a module dependency (**8** of the 9 already
+  imported it), and no chunk appeared or disappeared: measured over both builds, **116** JS chunks either way,
+  3,793,700 B → **3,792,374 B**. The row's other half — a shared processing-queue hook — is declined on its own numbers:
+  per-item status has exactly **1** consumer and the two existing queues still disagree on append-vs-replace and
+  sequential-vs-`Promise.all`, and §32 refuses an abstraction with one user. The guard is **15** arms (shape census,
+  population pins for 9 importers/**15** calls and 4 importers/**4** calls, a partition check, op-log arms for statement
+  order and the short-circuit, non-vacuity refused on 2 checked-context and 4 unrelated snippets), and its battery killed
+  **11/11** mutations — including a re-added copy whose operands are renamed, which no text diff can see — with both
+  inert legs green and every restore sha-verified. Gates: tsc×2 clean, lint 0e/**89w** (held), unit **698** (+15 arms,
+  62 files), browser **506/506** in one clean run (4.7 m, zero reds, zero retries). `reports/122`.
+
 - **The six routes that handed back the previous picture on a fast click now wait for the render that made the
   artifact (`PG-39`, P1).** PG-25 opened this row by measuring PG-35's *named exemptions* instead of trusting them:
   upload A, upload B, click the export the instant it answers → **A's artifact 18/18**, fresh **0/18**, control enabled

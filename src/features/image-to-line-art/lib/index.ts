@@ -14,7 +14,6 @@ export {
 } from "./lineArtConstants.js";
 export {
   clamp,
-  drawCanvasSurface,
   getPreviewSize,
   getTimestamp,
   parseHexColor,

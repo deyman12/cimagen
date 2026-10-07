@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
+import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
@@ -18,7 +19,6 @@ import {
 } from "../lib/index.js";
 import {
   createCustomTemplate,
-  drawCanvas,
   getRangeFields,
   getTimestamp,
   type MemeTemplate,
@@ -148,7 +148,7 @@ export default function useMemeEditor() {
       })
         .then((result) => {
           if (!active) return;
-          drawCanvas(previewCanvasRef.current, result.canvas);
+          drawCanvasSurface(previewCanvasRef.current, result.canvas);
           setRendered(result);
         })
         .catch((renderError) => {

@@ -45,6 +45,55 @@ export function cloneCanvas(
   return canvas;
 }
 
+/**
+ * Paint `source` onto `target` at 1:1, resizing `target` to `source` first.
+ *
+ * `IN-03` item 3 found this written out **9** times across 9 features. The copies
+ * were not near-identical, they were *the same text* — five statements in the
+ * same order, differing only in a comment, in brace style around one `return`,
+ * and in whether the local context is called `context` or `ctx`. That is what
+ * makes this fold provable instead of argued: the unit ledger compares each
+ * frozen pre-fold body against this one after stripping comments and names, so
+ * "behaviour-preserving" is an executed equality, not a claim about intent.
+ *
+ * Two things are deliberately kept as they arrived, not unified:
+ *
+ * - **`getContext("2d")!`, not {@link getContext2d}.** Every one of the nine
+ *   copies carries a note saying the `!` freezes the pre-migration JavaScript's
+ *   `TypeError` on a null context. Routing them through `getContext2d` would
+ *   turn that into an explicit `Error` — a behaviour change no cleanup owns, and
+ *   the reason this file now holds both context contracts on purpose.
+ * - **The `clearRect` after the resize.** Setting `width` already clears a
+ *   canvas, so the call is redundant; nine features shipped it, and deleting it
+ *   would make this owner prove something the copies never promised.
+ *
+ * Not here — the census finds **11** further whole-surface blit *sites* in **10**
+ * files, and none of them is this text: the **4** files that null-check the
+ * context and return instead of throwing (`bluearchive-logo`, `lowres-generator`,
+ * `paperwriter-creator`, `pokemon-card-creator`; the first two keep a private
+ * `drawCanvasSurfaceIfContext` so this name has exactly one definition); the
+ * **3** creator editors that guard each ref separately inside a `forEach` and
+ * would lose their error banner to a silent no-op (`blackpink-creator`,
+ * `phlogo-creator`, `wasted-creator`); the **3** sites in **2** files that size a
+ * fresh canvas from an `HTMLImageElement` rather than blit canvas to canvas
+ * (`app-icon-generator`, `pokemon-card-creator/lib`); and `lowres-generator`'s
+ * `reduceColorDepth`, which is {@link cloneCanvas}'s shape with the `!` context
+ * contract. Each differs on a line that decides what the user sees when something
+ * is missing, or what pixels come out.
+ */
+export function drawCanvasSurface(
+  target: HTMLCanvasElement | null,
+  source: HTMLCanvasElement | null,
+): void {
+  if (!target || !source) return;
+
+  const context = target.getContext("2d")!;
+  target.width = source.width;
+  target.height = source.height;
+  context.clearRect(0, 0, target.width, target.height);
+  context.drawImage(source, 0, 0);
+}
+
 export function imageDataToCanvas(imageData: ImageData): HTMLCanvasElement {
   const canvas = createCanvas(imageData.width, imageData.height);
   const ctx = getContext2d(canvas);
@@ -187,6 +236,62 @@ export function resampleToSize(
   ctx.imageSmoothingEnabled = options.smoothing ?? true;
   ctx.imageSmoothingQuality = options.quality ?? "high";
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/**
+ * Downscale to fit the longest edge inside `maxDimension`, or hand back the
+ * source untouched when it already fits.
+ *
+ * Two features (`face-blur`, `image-upscaler`) shipped this helper with bodies
+ * that differ in exactly one token — `ctx2d(canvas)` versus
+ * `canvas.getContext("2d")!`, which are the same expression, since that private
+ * one-liner *is* the non-null assertion. So this fold is the same executed
+ * equality as {@link drawCanvasSurface}'s, and it keeps the `!` for the same
+ * reason: the pre-migration `TypeError` on a null context stays a `TypeError`.
+ *
+ * Deliberately *not* expressed over {@link resampleToSize}, even though the last
+ * four statements are what it does: `resampleToSize` takes the throwing
+ * `getContext2d`, so calling it would swap the error type on a path both
+ * features had frozen the other way. Sharing an owner is not worth a behaviour
+ * change that arrived disguised as a tidy-up.
+ *
+ * Not here: `background-remover`'s and `watermark-tool`'s copies, both of which
+ * omit the two smoothing lines and therefore resample with the context default
+ * quality (`"low"`) where these two ask for `"high"`. That is a picture
+ * difference, not a spelling one, and unifying it is a product decision this row
+ * does not make. `meme-generator`'s `fitCanvas` computes the same scale but hands
+ * it to its own `scaleCanvas`, so it is not a second inline resample at all, and
+ * `image-to-line-art`'s `getPreviewSize` only asks the shared
+ * {@link getAspectFitScale} how big to make a canvas it then paints itself. A
+ * census on `getAspectFitScale` therefore sees five files where the fit family
+ * has three.
+ */
+export function fitCanvasToMaxDimension(
+  sourceCanvas: HTMLCanvasElement,
+  maxDimension: number,
+): HTMLCanvasElement {
+  if (
+    !maxDimension ||
+    Math.max(sourceCanvas.width, sourceCanvas.height) <= maxDimension
+  ) {
+    return sourceCanvas;
+  }
+
+  const scale = getAspectFitScale(
+    sourceCanvas.width,
+    sourceCanvas.height,
+    maxDimension,
+    maxDimension,
+  );
+  const canvas = createCanvas(
+    Math.max(1, Math.round(sourceCanvas.width * scale)),
+    Math.max(1, Math.round(sourceCanvas.height * scale)),
+  );
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
-import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
+import {
+  drawCanvasSurface,
+  sourceToCanvas,
+} from "../../../shared/lib/canvasUtils.js";
 import type { PixelArt, PixelSettings } from "../lib/index.js";
 // NOTE (behavior freeze): the original imported PIXEL_PREVIEW_MAX_EDGE but never
 // used it; dropped as a dead import (no runtime effect, satisfies noUnusedLocals).
 import {
   createPixelArt,
   createPixelPreviewOriginalCanvas,
-  drawCanvasSurface,
   renderPixelArtCanvas,
 } from "../lib/index.js";
 

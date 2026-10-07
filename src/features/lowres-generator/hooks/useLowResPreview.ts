@@ -20,7 +20,12 @@ function clearCanvasSurface(surface: HTMLCanvasElement | null): void {
   surface.height = 0;
 }
 
-function drawCanvasSurface(
+/**
+ * Not the shared `drawCanvasSurface`: this one returns quietly when the browser
+ * gives no 2D context — and it resizes the surface before it discovers there is
+ * no context to paint with (IN-03 item 3 census).
+ */
+function drawCanvasSurfaceIfContext(
   surface: HTMLCanvasElement | null,
   source: HTMLCanvasElement | null,
 ): void {
@@ -68,8 +73,8 @@ export default function useLowResPreview({
       return;
     }
 
-    drawCanvasSurface(originalCanvasRef.current, sourceCanvas);
-    drawCanvasSurface(processedCanvasRef.current, processedCanvas);
+    drawCanvasSurfaceIfContext(originalCanvasRef.current, sourceCanvas);
+    drawCanvasSurfaceIfContext(processedCanvasRef.current, processedCanvas);
   }, [processedCanvas, sourceCanvas]);
 
   useEffect(() => {

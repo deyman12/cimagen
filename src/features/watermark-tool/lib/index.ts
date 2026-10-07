@@ -6,7 +6,6 @@
 export {
   createImageLayer,
   createTextLayer,
-  drawCanvas,
   formatFileSize,
   getTimestamp,
   nudgeRangeInput,

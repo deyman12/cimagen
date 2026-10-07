@@ -3,10 +3,11 @@
  * behavior unchanged). High level entry points over applyFaceBlurToCanvas.
  */
 import {
+  fitCanvasToMaxDimension,
   sourceToCanvas,
   type ImageSource,
 } from "../../../shared/lib/canvasUtils.js";
-import { fitCanvasToMaxDimension, type FaceDetection } from "./faceBlurHelpers.js";
+import type { FaceDetection } from "./faceBlurHelpers.js";
 import {
   applyFaceBlurToCanvas,
   type FaceBlurRenderSettings,

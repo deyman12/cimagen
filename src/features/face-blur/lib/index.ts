@@ -21,12 +21,7 @@ export {
 export { loadFaceBlurModel } from "./modelLoader.js";
 export { detectFaces, syncFaceActivity } from "./detectionPipeline.js";
 export { renderFaceBlur, renderFaceBlurPreview } from "./blurPipeline.js";
-export {
-  clamp,
-  drawCanvasSurface,
-  fitCanvasToMaxDimension,
-  getTimestamp,
-} from "./faceBlurHelpers.js";
+export { clamp, getTimestamp } from "./faceBlurHelpers.js";
 
 // Typed additions for hook/component consumers (not part of the old surface).
 export type {

@@ -20,11 +20,7 @@ export {
 } from "./modelRegistry.js";
 export { loadBackgroundRemovalModel } from "./modelLoader.js";
 export { removeBackground } from "./removalPipeline.js";
-export {
-  drawCanvasSurface,
-  getTimestamp,
-  loadImageElement,
-} from "./backgroundRemovalHelpers.js";
+export { getTimestamp, loadImageElement } from "./backgroundRemovalHelpers.js";
 
 // Typed additions for hook/component consumers (not part of the old surface).
 export type {

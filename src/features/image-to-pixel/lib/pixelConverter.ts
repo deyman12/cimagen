@@ -15,7 +15,6 @@ import { PALETTE_PRESETS, parsePaletteInput } from "./pixelPalettes.js";
 import type { PixelColor, Rgb } from "./pixelHelpers.js";
 import {
   clamp,
-  drawCanvasSurface,
   hexToRgb,
   resizeCanvas,
   rgbToHex,
@@ -495,5 +494,4 @@ export {
   PIXEL_OUTLINE_OPTIONS,
   PIXEL_PREVIEW_MAX_EDGE,
   PIXEL_SIZE_OPTIONS,
-  drawCanvasSurface,
 };

@@ -41,5 +41,4 @@ export {
   normalizeOffsetDelta,
   getTouchDistance,
 } from "./cropMath.js";
-export { drawCanvasSurface } from "./cropHelpers.js";
 export { renderCropPreview, exportCroppedImage } from "./cropRenderer.js";

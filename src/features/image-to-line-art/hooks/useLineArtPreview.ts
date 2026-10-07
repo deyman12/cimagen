@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
-import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
+import {
+  drawCanvasSurface,
+  sourceToCanvas,
+} from "../../../shared/lib/canvasUtils.js";
 import {
   createLineArt,
-  drawCanvasSurface,
   LINE_ART_PREVIEW_MAX_DIMENSION,
   renderLineArtCanvas,
   renderScaledSourceCanvas,

@@ -37,21 +37,6 @@ export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
 }
 
-export function drawCanvas(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) return;
-
-  // NOTE (behavior freeze): a 2D context is always available for a real canvas;
-  // the original assumed non-null.
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}
-
 export function createCustomTemplate(
   file: File,
   src: string,

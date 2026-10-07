@@ -6,7 +6,8 @@ import {
   PREVIEW_MAX_DIMENSION,
   PREVIEW_SEGMENTATION_DIMENSION,
 } from "../lib/backgroundRemovalConstants.js";
-import { drawCanvasSurface, loadImageElement } from "../lib/backgroundRemovalHelpers.js";
+import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
+import { loadImageElement } from "../lib/backgroundRemovalHelpers.js";
 import {
   removeBackground,
   type BackgroundRemovalPreview,

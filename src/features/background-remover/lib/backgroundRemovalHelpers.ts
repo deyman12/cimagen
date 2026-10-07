@@ -13,22 +13,18 @@ export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
 }
 
-export function drawCanvasSurface(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) return;
-
-  // NOTE: `!` — a null 2D context would already have thrown a TypeError in the
-  // original JS; keeping the non-null assertion preserves that behavior.
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}
-
-export function fitCanvasToMaxDimension(
+/**
+ * Downscale to fit the longest edge inside `maxDimension`, keeping whatever
+ * smoothing the context defaults to.
+ *
+ * Deliberately *not* the shared `fitCanvasToMaxDimension`, which it otherwise
+ * mirrors: that one asks for `imageSmoothingQuality = "high"` and this one never
+ * sets it, so the two resample the same picture at different quality. The
+ * segmentation input a model sees is chosen by this feature, not by a cleanup
+ * row (IN-03 item 3 census), so the difference ships on purpose — and the name
+ * says so instead of colliding with the owner.
+ */
+export function fitCanvasToMaxDimensionDefaultSmoothing(
   sourceCanvas: HTMLCanvasElement,
   maxDimension: number | undefined,
 ): HTMLCanvasElement {
@@ -49,7 +45,8 @@ export function fitCanvasToMaxDimension(
     Math.max(1, Math.round(sourceCanvas.width * scale)),
     Math.max(1, Math.round(sourceCanvas.height * scale)),
   );
-  // NOTE: `!` — same rationale as drawCanvasSurface above.
+  // NOTE: `!` — the same frozen null-context behavior as the shared
+  // `drawCanvasSurface` this file used to also define.
   const context = canvas.getContext("2d")!;
   context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
   return canvas;

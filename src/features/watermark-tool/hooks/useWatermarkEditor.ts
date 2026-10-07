@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
 import { downloadBlob, downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
@@ -17,7 +18,6 @@ import type {
 import {
   createImageLayer,
   createTextLayer,
-  drawCanvas,
   getTimestamp,
   nudgeRangeInput,
   scaleCanvas,
@@ -179,8 +179,8 @@ export default function useWatermarkEditor() {
     })
       .then((result) => {
         if (!active) return;
-        drawCanvas(baseCanvasRef.current, result.baseLayer);
-        drawCanvas(watermarkCanvasRef.current, result.watermarkLayer);
+        drawCanvasSurface(baseCanvasRef.current, result.baseLayer);
+        drawCanvasSurface(watermarkCanvasRef.current, result.watermarkLayer);
         setRendered(result);
       })
       .catch((renderError) => {

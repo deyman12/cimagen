@@ -17,21 +17,6 @@ export function getTimestamp(): number {
   return Math.floor(Date.now() / 1000);
 }
 
-export function drawCanvasSurface(
-  target: HTMLCanvasElement | null,
-  source: HTMLCanvasElement | null,
-): void {
-  if (!target || !source) return;
-
-  // NOTE (latent bug, behavior freeze): the original threw a TypeError when
-  // the 2d context was unavailable (null `context!` preserves that outcome).
-  const context = target.getContext("2d")!;
-  target.width = source.width;
-  target.height = source.height;
-  context.clearRect(0, 0, target.width, target.height);
-  context.drawImage(source, 0, 0);
-}
-
 export function getPublicAssetPath(path: string): string {
   const base = import.meta.env.BASE_URL || "/";
   return `${base}${path}`.replace(/([^:]\/)\/+/, "$1");
