@@ -730,7 +730,7 @@ describe("whole-image canvas families are measured and the identical half has on
           n + (read(file).match(/drawCanvasSurfaceIfContext\(/g) ?? []).length,
         0,
       ),
-      "tolerant blit calls",
+      "tolerant blit definitions + call sites",
     ).toBe(6);
     // The fit has the same hazard in one file: `background-remover`'s copy is a
     // near-miss (it never sets `imageSmoothingQuality`, so it resamples at the
@@ -747,7 +747,7 @@ describe("whole-image canvas families are measured and the identical half has on
           (read(file).match(/fitCanvasToMaxDimensionDefaultSmoothing\(/g) ?? []).length,
         0,
       ),
-      "default-smoothing fit calls",
+      "default-smoothing fit definitions + call sites",
     ).toBe(5);
   });
 

@@ -604,8 +604,9 @@ release boundary, because no release has been cut.
   `reduceColorDepth`; and of the **3** aspect-fit authors only the owner asks for `imageSmoothingQuality = "high"` —
   `background-remover`'s and `watermark-tool`'s copies never set either smoothing line, so they resample at the context
   default and unifying them would move pixels, which is a product decision this row does not make. Two residuals shipped
-  under the owner's own name and were renamed to what they do — `drawCanvasSurfaceIfContext` (**2** files, **6** calls)
-  and `fitCanvasToMaxDimensionDefaultSmoothing` (**1** file, **5** calls) — identifier-only edits, because "one owner"
+  under the owner's own name and were renamed to what they do — `drawCanvasSurfaceIfContext` (**2** definitions, **4**
+  call sites) and `fitCanvasToMaxDimensionDefaultSmoothing` (**1** definition, **4** call sites) — identifier-only
+  edits, because "one owner"
   has to survive a grep. `html-to-image` is the one feature that gains a module dependency (**8** of the 9 already
   imported it), and no chunk appeared or disappeared: measured over both builds, **116** JS chunks either way,
   3,793,700 B → **3,792,374 B**. The row's other half — a shared processing-queue hook — is declined on its own numbers:
