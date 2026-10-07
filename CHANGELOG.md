@@ -668,6 +668,39 @@ release boundary, because no release has been cut.
   Gates: tsc×2 clean, lint 0e/**89w** (held), unit **704/63**, browser **507/507** in one clean run (4.5 m),
   **−25 B** over an unchanged **116** chunks. `reports/123`.
 
+- **Four ways of saying "how big is this file", and the two that were the same sentence.** PG-41, the row
+  `reports/104` §4 opened as a promise and never filed. `resizeBatch.ts`'s `bytesLabel` and
+  `CompressorPreviewCard.tsx`'s `formatBytes` were **byte-identical bodies** reading the same `file.size`, and they
+  survived four phases of cleanup because the docblock argued that *"a shared formatter would silently rewrite three
+  existing screens"* — which is true of two of those three and was never re-checked against the pair standing in front
+  of it. Measured on the built app, 3 fixtures × 4 routes, before cutting anything: `/image-compressor` and
+  `/image-resizer` print `1.41 MB` / `38.6 KB` / `18.7 KB` for the same file, `/metadata-viewer` prints
+  `1.4 MB` / `39 KB` / `19 KB`, and `/watermark-tool` prints `1.4 MB` / `38.6 KB` — already identical in the KB band and
+  **one character** from the owner in the MB band (`.toFixed(1)` against `.toFixed(2)`). So the fold is cut exactly to
+  the agreement: the pair went onto `shared/lib/fileValidation.ts`'s `bytesLabel` with **0** visible text change, and the
+  two divergences stay where they are, named and pinned, because choosing `1.41 MB` over `1.4 MB` is copy (HD-07) and
+  not a cleanup (§32 — no behaviour change riding along with a fold). Guarded by an **8-arm** ledger that censuses `src`
+  by *shape* — a `: string` function that compares against 1024 *and* emits two or more byte units, so it sees
+  `formatBytes`, `bytesLabel` and both `formatFileSize`s without consulting a name list, and refuses the whole-KB
+  `kilobytes`, which is **executed** as an exclusion instead of argued — pinning the population at **3** files,
+  re-proving the owner's body statement-for-statement against each body it deleted, counting **7** call sites in **3**
+  importers so a partial fold cannot read as done, and refusing both pre-fold spellings it exists to catch; plus a
+  **4-arm** browser leg that reads the two tools' rendered text and requires the *same string*, and requires
+  `/metadata-viewer` to still disagree. Mutation battery **4/4 red** with sha-verified restores (a 14th copy re-planted
+  → 2 arms; the owner's KB decimal drifting → 2 arms; an exemption equalised without a copy decision → 1 arm; one folded
+  tool printing its own MB → both browser agreement arms), control green on both suites, touched-file digests unchanged.
+  **The battery found two things about itself:** its first draft `continue`d past a failed build and skipped its own
+  restore, leaving the plant in `CompressorPreviewCard.tsx` — where the guard's consumer-count and null-convention arms
+  caught it on a tree that reported "restored"; and `vite build` alone does not rewrite `robots.txt`/`sitemap.xml`, so
+  that run's dist lost two `smoke/seo-artifacts` arms that have nothing to do with bytes. Both are now structural:
+  restore in `finally`, digest-check the whole touched set, and build with `npm run build` before any browser gate.
+  `docs/testing.md`'s spec census moved 55 → 56 with the new tool spec, which `tests/unit/docs-claims.test.ts` refused
+  until the doc said so. Gates: tsc×2 = 0; lint **0e/89w** (held); unit **704 → 709** (+8 arms, −3 for the queue's
+  deleted `bytesLabel` table, **64** files); browser **511/511** in one clean run (4.5 m, exit 0 — the run before it lost
+  `image-adjust.spec.ts:367`, which is green alone **9/9** in 8 s and is the contention PG-25 already carries rather than
+  a byte story); **−86 B** over an unchanged **116** chunks (CSS untouched at
+  58,838 B). `reports/124`.
+
 - **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
   rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
   disabled fade again; **5** did, byte-identical (`face-blur`'s and `image-upscaler`'s result-details cards,

@@ -7,7 +7,6 @@ import {
 } from "../../src/features/image-resizer/lib/resizeMath.js";
 import {
   ResizeCancelledError,
-  bytesLabel,
   outputName,
   resizeItemsToZip,
   type ResizeQueueItem,
@@ -174,31 +173,11 @@ describe("outputName", () => {
 });
 
 /**
- * One queue prints a size in two places — each row and the export card's summary —
- * so the arithmetic lives once. It is *not* promoted to `src/shared`: this
- * measures a browser-reported byte count, and `reports/104` records that
- * `image-compressor`, `watermark-tool` and `metadata-viewer` each already spell
- * their own bytes (different rounding, different units), so a shared formatter
- * would silently rewrite three existing screens.
+ * The byte spelling this queue prints is the shared `bytesLabel`, and its
+ * arithmetic is tested where it now lives — `byte-spelling-single-source.test.ts`.
+ * What is proved here is that the *same* number renders both a queue row and
+ * the export summary, so a batch cannot disagree with its own archive.
  */
-describe("bytesLabel", () => {
-  it("prints raw bytes below the first threshold", () => {
-    expect(bytesLabel(0)).toBe("0 B");
-    expect(bytesLabel(1023)).toBe("1023 B");
-  });
-
-  it("switches to KB at exactly 1024 and keeps one decimal", () => {
-    expect(bytesLabel(1024)).toBe("1.0 KB");
-    expect(bytesLabel(1536)).toBe("1.5 KB");
-    expect(bytesLabel(1024 * 1024 - 1)).toBe("1024.0 KB");
-  });
-
-  it("switches to MB at exactly 1 MiB and keeps two decimals", () => {
-    expect(bytesLabel(1024 * 1024)).toBe("1.00 MB");
-    expect(bytesLabel(5_011_973)).toBe("4.78 MB");
-  });
-});
-
 describe("the batch queue", () => {
   it("writes every ready file into one ZIP, at the size the panel showed", async () => {
     const h = harness();

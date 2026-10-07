@@ -2,7 +2,7 @@ import { Upload, X } from "lucide-react";
 import { useState } from "react";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import { formatSize } from "../lib/resizeMath.js";
-import { bytesLabel } from "../lib/resizeBatch.js";
+import { bytesLabel } from "../../../shared/lib/fileValidation.js";
 import type {
   ResizerQueueCardProps,
   ResizePlannedRow,

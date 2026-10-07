@@ -1,15 +1,9 @@
 import { ImageIcon, Upload, X } from "lucide-react";
 import { useState } from "react";
+import { bytesLabel } from "../../../shared/lib/fileValidation.js";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { CompressorPreviewCardProps } from "../hooks/useImageCompressor.js";
 import CompressorEmptyState from "./CompressorEmptyState.tsx";
-
-function formatBytes(bytes: number | null): string {
-  if (bytes === null) return "-";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
 
 export default function CompressorPreviewCard({
   fileInputRef,
@@ -138,7 +132,7 @@ export default function CompressorPreviewCard({
                   border: "1px solid var(--border-color)",
                 }}
               >
-                Original {formatBytes(originalBytes)}
+                Original {originalBytes === null ? "-" : bytesLabel(originalBytes)}
               </span>
               {sourceCanvas ? (
                 <span

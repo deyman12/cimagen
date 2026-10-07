@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadImageElement } from "../../../shared/lib/canvasUtils.js";
 import { downloadBlob } from "../../../shared/lib/exportImage.js";
-import { getImageAcceptAttribute, validateImageFiles } from "../../../shared/lib/fileValidation.js";
+import {
+  bytesLabel,
+  getImageAcceptAttribute,
+  validateImageFiles,
+} from "../../../shared/lib/fileValidation.js";
 import { openFilePicker } from "../../../shared/lib/filePicker.js";
 import { IMAGE_EXPORT_FORMATS, type ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
@@ -24,7 +28,6 @@ import {
 } from "../lib/resizeMath.js";
 import {
   ResizeCancelledError,
-  bytesLabel,
   resizeItemsToZip,
   type ItemOutcome,
   type ResizeBatchProgress,

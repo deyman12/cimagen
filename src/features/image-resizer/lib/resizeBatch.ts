@@ -76,19 +76,6 @@ export type ResizeBatchResult = {
 /** Encoder quality for the lossy formats; PNG ignores it (`exportImage.ts:28`). */
 const BATCH_QUALITY = 0.92;
 
-/**
- * The one byte spelling this feature prints. It is deliberately not a shared
- * utility: three other surfaces already spell a size their own way
- * (`image-compressor`, `watermark-tool`, `metadata-viewer`) and folding them
- * changes visible text, which `reports/104` opens as its own row rather than
- * settling inside a new tool.
- */
-export function bytesLabel(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
 /** The name inside the ZIP: what it was, and what it became. */
 export function outputName(
   name: string,

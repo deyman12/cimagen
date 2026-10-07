@@ -139,3 +139,22 @@ export function uploadFormatsHint(
   // sites wrote it this way ("PNG, JPG, WEBP supported (max 20MB)").
   return `${formats.join(", ")} supported (max ${maxSizeMB} MB)`;
 }
+
+/**
+ * The size of a file, spelled for a user: `1023 B`, `38.6 KB`, `1.41 MB`.
+ *
+ * Two features already printed this string identically (`image-compressor`'s
+ * `formatBytes`, `image-resizer`'s `bytesLabel`) and this is that spelling,
+ * unchanged. Two more print a *different* one and are deliberately left alone:
+ * `metadata-viewer` drops the decimal above 10 KB and adds a GB band, and
+ * `watermark-tool` prints `1.4 MB` where these two print `1.41 MB` — measured
+ * on the built app over the same file. Folding those would rewrite text a user
+ * reads, which is HD-07's copy decision rather than a cleanup, so
+ * `tests/unit/byte-spelling-single-source.test.ts` pins their current output
+ * instead of pretending they agree.
+ */
+export function bytesLabel(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
