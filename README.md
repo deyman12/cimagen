@@ -19,6 +19,7 @@ TypeScript feature slices; behavior was preserved, not reinvented.
 [development](docs/development.md) ·
 [deployment](docs/deployment.md) ·
 [offline expectations](docs/offline.md) ·
+[dependency load](docs/dependency-load.md) ·
 [contributing](docs/contributing.md) ·
 [release process](docs/release-process.md)
 

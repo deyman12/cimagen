@@ -11,6 +11,7 @@ deployed to GitHub Pages.
 | [deployment.md](deployment.md) | Build pipeline, GitHub Pages workflow, SEO prerendering |
 | [testing.md](testing.md) | Playwright browser suite: running it, fixtures, selector policy, coverage limits |
 | [offline.md](offline.md) | What "offline" actually means today, per-tool network needs |
+| [dependency-load.md](dependency-load.md) | What a visit and a job actually download: dependency split, page shell, font bill, model ledger |
 | [terminology.md](terminology.md) | The app's word rules: verbs for the same operation, label vocabulary, claims a format name may carry |
 | [contributing.md](contributing.md) | Commit conventions, review expectations, change discipline |
 | [release-process.md](release-process.md) | Semantic versioning, tags, changelog and release rules |

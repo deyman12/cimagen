@@ -1,0 +1,299 @@
+# Dependency load — what the product actually ships and what a visit pays
+
+IN-09. The roadmap row asked for a dependency-load inventory *"before any new
+runtime dependency is even discussed"*. This document is that inventory, and
+`tests/unit/dependency-load.test.ts` is the part of it that can be enforced
+without a browser.
+
+Two kinds of number appear here and they are not interchangeable:
+
+- **Derived from the tree** — counts and byte totals read off `package.json`,
+  `src/`, `public/` and `vite.config.js`. The guard re-derives every one of them
+  on each `npm run test:unit`, so a stale figure fails a gate instead of seeding
+  the next phase's wrong premise.
+- **Measured at runtime** — bytes a real page load and a real job pulled, taken
+  on the built app served by `vite preview` at `:4611`, all 33 routes plus eight
+  job routes, with `context.on("response")` accounting so **dedicated-worker
+  traffic is counted** (a page-session CDP `Network.enable` does not see it, and
+  the first pass of this measurement under-reported `/ocr-reader` by 4.2 MB
+  because of that). Those figures are dated `reports/117` and the guard pins
+  their *shape* — the set of routes covered, the set of owners — not their
+  magnitudes, which are a property of the browser, the host and the day.
+
+Runtime numbers are **artifact bytes**: on `vite preview` every `content-length`
+equalled the file size, so nothing here is a wire measurement. A host that
+compresses lowers the absolute bill (the font set compresses from 2,246,612 to
+602,664 bytes) without changing what dominates.
+
+---
+
+## 1. The rule this inventory exists to serve
+
+Before adding a runtime dependency, answer three questions in the commit
+message, in this order:
+
+1. **Does it enter the shell?** The shell is the static-import closure of
+   `src/app/main.tsx`. It is 7 files and 5 packages today, and every one of the
+   33 routes pays for it. A dependency that lands there is bought 33 times.
+2. **Does it add bytes to every visit rather than to one job?** The cost
+   measured on every route is the font set and the shell chunks; the cost of a
+   job is measured only when a job runs. Anything that can live in a route
+   slice belongs to a job, not to the shell.
+3. **Does it add a third-party host, or a fallback the app must carry?** Two
+   source files pin CDN URLs today and one pins a tile host. A third adds an
+   offline exception that `docs/offline.md` must then name.
+
+The guard enforces the *current* answers, so the questions get asked at the
+moment the answer changes. It does not enforce a budget, because a budget
+without a measurement owner is a number somebody guessed.
+
+## 2. Direct dependencies: 38 counted, 23 that can reach a browser
+
+The row's "38 direct" is `dependencies` + `devDependencies`: 15 of those 38 are
+build, lint and test tooling (`vite`, `typescript`, `playwright`, `vitest`,
+`eslint`, `tailwindcss` and friends) that never reaches a visitor. The
+inventory below is the 23 that can.
+
+| Package | Version | Imported by | Load class |
+|---------|---------|-------------|------------|
+| react | ^19.2.0 | `src/app/App.tsx` (and 150 files) | shell |
+| react-dom | ^19.2.0 | `src/app/main.tsx` | shell |
+| react-router-dom | ^7.6.1 | `src/app/App.tsx` (and 19 files) | shell |
+| react-helmet-async | ^3.0.0 | `src/app/main.tsx` | shell |
+| lucide-react | ^0.511.0 | `src/app/App.tsx` (and 135 files) | shell (2 KiB) + route chunks |
+| @mediapipe/tasks-vision | ^0.10.34 | `src/shared/lib/mediapipeVision.ts` | route-local (also dynamic) |
+| @tensorflow/tfjs | ^4.11.0 | `src/features/image-upscaler/lib/models/createRealUpscalerModel.ts` | route-local (dynamic) |
+| @upscalerjs/esrgan-slim | ^1.0.0-beta.12 | `src/features/image-upscaler/lib/modelRegistry.ts` | route-local (dynamic) |
+| @upscalerjs/esrgan-medium | ^1.0.0-beta.13 | `src/features/image-upscaler/lib/modelRegistry.ts` | route-local (dynamic) |
+| @upscalerjs/esrgan-legacy | ^1.0.0-beta.14 | `src/features/image-upscaler/lib/modelRegistry.ts` | route-local (dynamic) |
+| @upscalerjs/esrgan-thick | ^1.0.0-beta.16 | `src/features/image-upscaler/lib/modelRegistry.ts` | route-local (dynamic) |
+| upscaler | ^1.0.0-beta.19 | `src/features/image-upscaler/lib/models/createRealUpscalerModel.ts` | route-local (dynamic) |
+| tesseract.js | ^7.0.0 | `src/features/ocr-reader/lib/ocrProcessor.ts` | route-local (dynamic) |
+| exif-reader | ^2.0.3 | `src/features/metadata-viewer/lib/metadataExtractor.ts` | route-local |
+| exifr | ^7.1.3 | `src/features/metadata-viewer/lib/metadataExtractor.ts` | route-local |
+| exifreader | ^4.37.0 | `src/features/metadata-viewer/lib/metadataExtractor.ts` | route-local |
+| leaflet | ^1.9.4 | `src/features/metadata-viewer/components/MetadataLocationCard.tsx` | route-local |
+| react-leaflet | ^5.0.0 | `src/features/metadata-viewer/components/MetadataLocationCard.tsx` | route-local |
+| html2canvas | ^1.4.1 | `src/features/html-to-image/lib/htmlToCanvas.ts` | route-local |
+| jspdf | ^4.2.1 | `src/features/pdf-converter/lib/pdfConverter.ts` | route-local |
+| jszip | ^3.10.1 | `src/features/app-icon-generator/lib/appIconGenerator.ts` (3 sites) | route-local |
+| konva | ^10.2.3 | `src/shared/ui/WatermarkSelectionOverlay.tsx` | route-local |
+| react-konva | ^19.2.3 | `src/shared/ui/WatermarkSelectionOverlay.tsx` | route-local |
+
+Three of these — `exif-reader`, `exifr`, `exifreader` — are three independent
+EXIF parsers. All three are imported by the same one file. That is PG-18's
+input, and the guard pins the single-owner fact so the consolidation decision
+starts from what is true rather than from a grep that finds two owners where
+there is one.
+
+`lucide-react` is the only package in both classes: the shell uses two icons
+(2 KiB eager) and the remaining icon imports land in route chunks (~20 KiB).
+
+## 3. What the shell is, measured
+
+Static-import closure of `src/app/main.tsx` — **7 files**:
+
+`src/app/main.tsx`, `src/app/App.tsx`,
+`src/app/providers/ThemeContext.tsx`, `src/shared/ui/Header.tsx`,
+`src/shared/ui/Footer.tsx`, `src/shared/ui/StatusAnnouncer.tsx`,
+`src/index.css`
+
+Bare packages reached: `react`, `react-dom`, `react-router-dom`,
+`react-helmet-async`, `lucide-react` (plus `tailwindcss`, imported as CSS by
+`src/index.css`, which is a build-time dependency at that site, not a browser
+one).
+
+Entry artifacts as built: `index-*.js` **268,296** bytes (86,932 gzipped) and
+`index-*.css` **43,231** bytes (8,626 gzipped).
+
+`build.rollupOptions.output.manualChunks` is **unset** in `vite.config.js`, and
+the row listed that as a defect. It is not one. Rollup's default splitting
+already produced 118 asset files totalling 3,858,796 bytes, with every heavy
+library in exactly one route chunk:
+
+| Chunk | Bytes | Contents |
+|-------|-------|----------|
+| `index-*.js` (upscaler route) | 1,102,870 | tfjs-core, tfjs-backend-webgl, tfjs-layers |
+| `index-*.js` (pdf route) | 404,929 | jspdf, pako, fflate |
+| `index-*.js` (metadata route) | 389,563 | leaflet, exifreader, exifr |
+| `WatermarkSelectionOverlay-*.js` | 313,697 | konva, react-reconciler, react-konva |
+| `html2canvas.esm-*.js` | 196,000 | html2canvas |
+
+Hand-written `manualChunks` would move bytes between these files. It cannot
+move a byte off a route that does not need it, which is what the measured split
+already does. **Residual:** the row's remedy is closed as "measured, not a
+defect" rather than implemented.
+
+## 4. What one page load costs (33 routes measured)
+
+| Component | Bytes | On how many routes |
+|-----------|-------|-------------------|
+| Font set (`src/index.css` `@font-face`) | 2,246,612 | **all 33** |
+| Shell JS (entry chunk) | 268,296 | all 33 |
+| Shell CSS (entry chunk) | 43,231 | all 32 |
+| Document (`index.html`) | 4,102 | all 33 |
+
+A tool route with no route-specific weight measured **2,540–2,575 KiB** on
+load, of which **2,194 KiB is fonts** — 85–86 %. The route's own JavaScript is
+300–334 KiB of that total. The outliers, in measured load KiB:
+
+| Route | Load KiB | JS KiB | Why it is bigger |
+|-------|----------|--------|----------------|
+| `/meme-generator` | 4,984 | 642 | 28 meme template JPEGs, 2,152,408 bytes, fetched at page load |
+| `/watermark-tool` | 3,776 | 753 | 10 stamp/social sample images, 801,982 bytes, at page load |
+| `/pdf-converter` | 2,928 | 688 | jspdf + pako + fflate chunk |
+| `/metadata-viewer` | 2,940 | 684 | leaflet + 2 EXIF parsers + its CSS |
+| `/` | 2,923 | 310 | 3 catalogue showcase images, 382,134 bytes |
+| `/html-to-image` | 2,760 | 512 | html2canvas (+ canvg, core-js for it) |
+| `/app-icon-generator` | 2,656 | 416 | jszip |
+| `/image-resizer` | 2,645 | 405 | its own queue/worker surface |
+| `/bluearchive-logo` | 2,700 | 307 | route CSS 119,478 bytes + 5,760 bytes of subsetted CJK woff2 |
+
+`/bluearchive-logo` is the one route that shows the cheaper pattern already
+exists in this product: its CJK faces ship as a route-local `font.css` plus
+per-range woff2 subsets, so it pulls 5,760 bytes of font where every other
+route pulls 2,246,612.
+
+## 5. What a job costs (8 job routes measured)
+
+Delta over the settled page load, same accounting:
+
+| Route | Delta KiB | Where it comes from |
+|-------|-----------|---------------------|
+| `/face-blur` | 11,914 | first-party `/models/mediapipe/` — 11,241 KiB wasm + 316 KiB loader + 224 KiB tflite |
+| `/image-upscaler` | 3,598 | `cdn.jsdelivr.net` — 2,504 KiB `esrgan-medium` x2 weights + 2 KiB `model.json`, plus the 1,077 KiB tfjs chunk |
+| `/ocr-reader` | 4,272 | `cdn.jsdelivr.net` — 2,884 KiB `eng.traineddata.gz` + 1,342 KiB tesseract core + 31 KiB worker |
+| `/color-palette-extractor` | 2 | its own worker chunk (first-party) |
+| `/background-remover` | 0 | default model is `quickmatte-worker`, `localAssetPath: null` — a heuristic worker with no ML asset |
+| `/metadata-viewer` | 0 | parsing is in the route chunk it already downloaded |
+| `/pdf-converter` | 0 | ditto |
+| `/watermark-tool` | 0 | ditto |
+
+Two facts worth stating because they are easy to assume backwards:
+
+- **Model bytes cost nothing until a job runs.** The artifact's model share is
+  real (§7) and the page-load share is zero.
+- **A `/background-remover` run with a DeepLab tier is not 0.** Selecting
+  `mediapipe-deeplab-balanced`, `deeplab-edge-refine` or `deeplab-hq-multipass`
+  pulls `models/mediapipe/segmenter/deeplab_v3.tflite` (2,715 KiB) plus the same
+  11.5 MB mediapipe wasm the face-blur route pulls. The measured 0 is the
+  default tier's cost, which is what a first-time visitor pays.
+
+`/metadata-viewer`'s map tiles were **not** driven. Fetching them would push the
+fixture image's GPS coordinates and this visitor's address to OpenStreetMap, and
+the consent gate exists precisely to make that an explicit user choice
+(SEC-006). The surface is inventoried in §6 from its source, not measured.
+
+## 6. The third-party fetch surface
+
+Literal CDN hosts in `src/` — **two owners**:
+
+| Site | What it pins |
+|------|--------------|
+| `src/features/image-upscaler/lib/modelRegistry.ts` | 8 `@upscalerjs/esrgan-*` `model.json` URLs on `cdn.jsdelivr.net` |
+| `src/features/ocr-reader/lib/ocrProcessor.ts` | `PINNED_OCR_LANG_PATHS` (`eng`, `ind`) on `cdn.jsdelivr.net` |
+
+One further host, consent-gated:
+
+| Site | What it fetches | Gate |
+|------|-----------------|------|
+| `src/features/metadata-viewer/components/MetadataLocationCard.tsx` | `{s}.tile.openstreetmap.org` | explicit "Show map" consent |
+
+And one that is not a literal: `/html-to-image` renders a URL the user typed, so
+its third-party traffic is the user's, not the app's. These four are the rows of
+the per-tool exception table in `docs/offline.md`.
+
+`@mediapipe/tasks-vision`'s WASM and the face model are **first-party**
+(`public/models/`), which is why the largest measured job cost in §5 belongs to
+no CDN at all.
+
+## 7. The local model ledger
+
+`public/models/` — **8 files, 37,708,817 bytes**, all under `mediapipe/`:
+
+| File | KiB | Fetched by |
+|------|-----|-----------|
+| `mediapipe/wasm/vision_wasm_internal.wasm` | 11,241 | `/face-blur` (measured), DeepLab tiers of `/background-remover` |
+| `mediapipe/wasm/vision_wasm_module_internal.wasm` | 11,241 | module-loading fallback — not requested by the measured client |
+| `mediapipe/wasm/vision_wasm_nosimd_internal.wasm` | 10,456 | no-SIMD fallback — not requested by the measured client |
+| `mediapipe/segmenter/deeplab_v3.tflite` | 2,715 | the three DeepLab background-removal tiers |
+| `mediapipe/wasm/vision_wasm_internal.js` | 316 | loader for the SIMD wasm |
+| `mediapipe/wasm/vision_wasm_module_internal.js` | 316 | loader for the module fallback |
+| `mediapipe/wasm/vision_wasm_nosimd_internal.js` | 316 | loader for the no-SIMD fallback |
+| `mediapipe/face/blaze_face_short_range.tflite` | 224 | `/face-blur` (measured) |
+
+Two of the three wasm variants are conditional and the measured browser asked
+for exactly one. Call it what it is: **21,697 KiB of the 36,825 KiB model
+directory is a device-conditional fallback that this client never requested**,
+and it ships to everyone. Whether that is worth an issue-resolution step is an
+HD-03 question — it is a capability question, not a load question — so it is
+recorded here as the residual and not acted on in this phase.
+
+Artifact-level share, whole `dist/` ledger (derived): models 36,825 KiB,
+images 9,195 KiB, fonts 5,707 KiB, JS/CSS assets 3,763 KiB, SEO stubs and
+manifest 147 KiB, samples 7 KiB — total 55,645 KiB. The row's "two thirds of
+shipped bytes are models" is **66.2 % and true of the artifact**. It is false of
+a page load, where the same category costs 0 until someone blurs a face, and the
+dominant cost is the 2,194 KiB font set.
+
+## 8. The font bill
+
+`src/index.css` declares **6** `@font-face` rules, all pointing into
+`public/fonts/`:
+
+| Face | File | Bytes |
+|------|------|-------|
+| Inter | `Inter_18pt-Regular.ttf` | 342,680 |
+| SpaceGrotesk | `SpaceGrotesk-Regular.ttf` | 86,588 |
+| HelveticaLTStd | `HelveticaLTStd-Comp.otf` | 27,584 |
+| DMSansBrand | `DMSans_18pt-SemiBold.ttf` | 56,360 |
+| DatatypeHero | `Datatype_SemiExpanded-Bold.ttf` | 1,534,428 |
+| InkfreeBrand | `Inkfree.ttf` | 198,972 |
+
+Total **2,246,612** bytes raw, 602,664 gzipped.
+
+All six are pulled by **all 33 routes**, before any image is chosen, because
+they are declared in the entry CSS and the layout uses them. This is the single
+largest cost of a visit and the only item here that a user pays unconditionally.
+
+One file is 68 % of it: `Datatype_SemiExpanded-Bold.ttf` at 1,534,428 bytes, a
+full Latin face for one display weight. `bluearchive-logo`'s CJK faces (§4)
+demonstrate the subsetting pattern that would shrink the rest.
+
+## 9. Premises this phase corrected
+
+| Row premise (audits/roadmap/03, IN-09) | Measured |
+|---------------------------------------|----------|
+| "38 direct" dependencies | True as `dependencies` + `devDependencies` = 23 + 15. The browser-reachable set is 23. |
+| "`manualChunks` unset" (as a defect) | True, and not a remedy: the default split already isolates every heavy library in one route chunk (§3). |
+| "2/3 of shipped bytes are models" | 66.2 % of `dist/`, true. At page load, 0 %. The page-load dominant is fonts at 85–86 % of a route's bytes (§4, §7). |
+| Model bytes are the load problem | Model bytes are a *job* problem: `/face-blur` 11,914 KiB, `/image-upscaler` 3,598 KiB, `/ocr-reader` 4,272 KiB, and `/background-remover`'s default tier 0 (§5). |
+| (implied) third-party reach is scattered | Two literal CDN owners and one consent-gated tile host (§6) — which is exactly what `docs/offline.md` already claims. |
+
+## 10. What this phase did not change
+
+No product code. The inventory's cheapest known wins are all behaviour changes
+and none of them is IN-09's mandate, so they are named rather than taken
+(mandate §32: a cleanup does not carry a behaviour change):
+
+1. Subset or lazily load the display faces (§8) — the only item every visitor
+   pays. `/bluearchive-logo` already does it this way.
+2. Stop prefetching the 28 meme templates and 10 watermark samples at page load
+   (§4, 2.9 MB across two routes) — the second-largest unconditional cost.
+3. Resolve the mediapipe wasm variant at runtime instead of shipping three
+   (§7, 21,697 KiB of conditional fallback).
+4. Serve OCR/upscaler weights as first-party lazily-cached files, which is the
+   roadmap's own offline item in `docs/offline.md` §Roadmap and removes the CDN
+   from §6.
+
+## 11. How to update this document
+
+`npm run test:unit` re-derives: the 23/15/38 counts, the shell's 7 files and 5
+packages, the single-owner EXIF fact, the two CDN-literal owners plus the tile
+host, the 6 faces and their 2,246,612 bytes, the 8-file / 37,708,817-byte model
+ledger, the 33-route coverage table, and the absence of `manualChunks`. A new
+dependency, a new `@font-face`, a new CDN literal, a new model file or a doc
+table that stops matching its own numbers fails that gate with the offending
+site named. What the gate cannot see is *magnitude* — that a route got slower —
+and any figure in §4/§5 you replace with a fresh one should keep its `reports/NN`
+date so the next reader knows which day it describes.

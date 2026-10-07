@@ -1240,6 +1240,32 @@ release boundary, because no release has been cut.
   cannot prove a *sentence* about behaviour is true, and says so
   (`reports/113`).
 
+- **The dependency-load row's own premises were measured, and two did not survive (`IN-09`).** It
+  asked for an inventory "before any new runtime dependency is even discussed" and arrived carrying
+  three numbers. **"38 direct"** is `dependencies` + `devDependencies` (23 + 15); 23 can reach a
+  browser, and the page shell is the static closure of `src/app/main.tsx` — **7 files, 5 packages**
+  (react, react-dom, react-router-dom, react-helmet-async, lucide-react at 2 KiB eager).
+  **"`manualChunks` unset"** is true and is *not* an unmet remedy: Rollup's default split already
+  keeps each heavy library in exactly one route chunk (tfjs 1,102,870 B, jspdf 404,929 B,
+  leaflet + 2 EXIF parsers 389,563 B, konva 313,697 B, html2canvas 196,000 B), so hand-written
+  chunks would move bytes *between* files rather than *off* a route that does not need them — closed
+  as measured, not implemented. **"2/3 of shipped bytes are models"** is 66.2 % of `dist/` and **0 %
+  of a page load**: driving all **33** routes on the built app put the dominant unconditional cost at
+  the **6 `@font-face` rules in `src/index.css` — 2,246,612 B on every route**, 85–86 % of a
+  2,540–2,575 KiB tool-route load, one 1,534,428 B display face being 68 % of it — while model bytes
+  move only when a job runs. Measured job deltas: `/face-blur` 11,914 KiB first-party, `/ocr-reader`
+  4,272 KiB CDN, `/image-upscaler` 3,598 KiB, and `/background-remover` **0** (its default tier is a
+  heuristic worker with `localAssetPath: null`). Worker traffic needed `context.on("response")` —
+  a page-session CDP `Network.enable` does not see dedicated-worker requests, and the first pass
+  under-reported OCR by 4.2 MB. `docs/dependency-load.md` is the inventory, the three questions a new
+  dependency must answer, and the four cheapest known wins **named rather than taken** (a cleanup
+  does not carry a behaviour change): **no product code changed**. Enforcement is
+  `tests/unit/dependency-load.test.ts` — 9 derived arms plus an 8-mutant battery — covering the
+  dependency split, the shell closure, the single owner of all **three** EXIF parsers (PG-18's input
+  fact), the two files that pin a package CDN plus the consent-gated tile host, the font and model
+  ledgers against their byte totals, and `manualChunks` still being unset. Gates: tsc×2 clean, lint
+  0e/89w (baseline unchanged), unit 654/59, full browser suite 532/532 (`reports/117`).
+
 ### Removed
 
 **Baseline — the Gen 2 migration.**
