@@ -309,6 +309,33 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Four duplication claims, three of them about different products (`PG-18`, P2).** The row said
+  *3 EXIF parsers, device framing twice, text-on-image six ways, icon generation split by platform*.
+  Measured at the call sites, the first is the metadata tool's own **three-option selector**
+  (`metadataMethods.ts:22/:35/:48`) dispatched by one `switch (method)`
+  (`metadataExtractor.ts:78`) with no merge anywhere — folding it would delete two of three user
+  modes; the "device framings" are a canvas `drawRoundedRect` (`htmlToCanvas.ts:70-73`) versus two
+  stock device **photographs** used as a bezel (`AppIconPreviewCard.tsx:59/:67`); and the "split icon
+  generation" is a JSZip platform manifest versus a single ICO container
+  (`icoConverter.ts:59` `16 * images.length`). Executing the row as written would have removed three
+  working features. The fourth claim was the right symptom at the wrong size: **16** files drew
+  canvas text, most of them different jobs (two wrap by character count, three map cells, one lays
+  text on an arc), and exactly **two** shipped the same three limbs — word wrap against
+  `measureText`, the `letterSpacing` compensation Canvas2D does not apply, and a per-character
+  stroke-then-fill draw with a manual alignment shift. That pair folded onto the existing
+  `shared/lib/canvasUtils.ts` (four exports; +120/−0 there, −89 and −67 in the two features), keeping
+  both shipped counting bases rather than unifying them, because unifying UTF-16 units and code points
+  would move pixels on an emoji-bearing line for no reported defect. Identity proved twice — a 14-case
+  matrix run against verbatim copies of both pre-fold functions through a content-varying fake
+  context, and byte-identical artifacts from the built app (meme 16,845 B, watermark 10,103 B, same
+  SHA-256 before and after). `tests/unit/duplicated-capabilities.test.ts` (18 tests, 7 arms, 3 planted
+  mutants) pins the one-owner arms, the three-mode selector, the two framings and the two containers,
+  and the honest residual: **14** feature files still draw their own text. The fold also moved
+  `docs/dependency-load.md`'s figures, so they were re-measured — 118 assets unchanged, every library
+  chunk identical to the byte, total **−6,367 B** — and the one rounded number in that exact-number
+  table (`html2canvas.esm` 196,000) corrected to its real **201,041**. No route, option, copy or
+  dependency changed; see `reports/118` for the three rejected folds and for a delegated census that
+  had to be thrown out because its line numbers pointed at nothing.
 - **The export-format list has one author again, and the guard that missed it now cannot
   (`PG-38` / `EV-166`, P2).** `tests/unit/export-formats.test.ts` hunted a private copy of the
   `[format, label]` list by matching the literal run `["png","PNG"], ["jpg","JPG"],

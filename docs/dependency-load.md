@@ -108,7 +108,7 @@ Entry artifacts as built: `index-*.js` **268,296** bytes (86,932 gzipped) and
 
 `build.rollupOptions.output.manualChunks` is **unset** in `vite.config.js`, and
 the row listed that as a defect. It is not one. Rollup's default splitting
-already produced 118 asset files totalling 3,858,796 bytes, with every heavy
+already produced 118 asset files totalling 3,852,429 bytes, with every heavy
 library in exactly one route chunk:
 
 | Chunk | Bytes | Contents |
@@ -117,7 +117,14 @@ library in exactly one route chunk:
 | `index-*.js` (pdf route) | 404,929 | jspdf, pako, fflate |
 | `index-*.js` (metadata route) | 389,563 | leaflet, exifreader, exifr |
 | `WatermarkSelectionOverlay-*.js` | 313,697 | konva, react-reconciler, react-konva |
-| `html2canvas.esm-*.js` | 196,000 | html2canvas |
+| `html2canvas.esm-*.js` | 201,041 | html2canvas |
+
+Re-measured after `PG-18` folded the shared text engine: the count is still 118,
+the entry JS/CSS and all five library chunks above are unchanged to the byte, and
+the total is 6,367 bytes smaller — that is what removing a duplicated text
+renderer costs, none of it in a library. (The `html2canvas` row is also corrected
+from a rounded 196,000 to its exact figure; every other number here was always
+exact.)
 
 Hand-written `manualChunks` would move bytes between these files. It cannot
 move a byte off a route that does not need it, which is what the measured split

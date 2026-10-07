@@ -1,76 +1,10 @@
+import {
+  drawSpacedText,
+  widestSpacedWidth,
+  wrapTextToWidth,
+} from "../../../shared/lib/canvasUtils.js";
 import { getRotatedBound, type MemeBound } from "./previewScaling.js";
 import type { MemeLayer } from "./layerFactories.js";
-
-function drawTextWithSpacing(
-  context: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  letterSpacing: number,
-  align: string,
-): void {
-  const characters = [...text];
-  if (!characters.length) {
-    return;
-  }
-
-  const widths = characters.map(
-    (character) => context.measureText(character).width,
-  );
-  const totalWidth =
-    widths.reduce((sum, width) => sum + width, 0) +
-    letterSpacing * Math.max(0, characters.length - 1);
-  let cursorX = x;
-
-  if (align === "center") {
-    cursorX -= totalWidth / 2;
-  }
-
-  if (align === "right") {
-    cursorX -= totalWidth;
-  }
-
-  characters.forEach((character, index) => {
-    context.strokeText(character, cursorX, y);
-    context.fillText(character, cursorX, y);
-    // NOTE (noUncheckedIndexedAccess): `widths` is 1:1 with `characters`, so
-    // `widths[index]` is always defined; `?? 0` only satisfies the compiler.
-    cursorX += (widths[index] ?? 0) + letterSpacing;
-  });
-}
-
-function wrapText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  letterSpacing: number,
-): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  if (!words.length) return [""];
-
-  const lines: string[] = [];
-  // NOTE (noUncheckedIndexedAccess): `words` is non-empty here (guarded above),
-  // so `words[0]` is always defined.
-  let current = words[0] ?? "";
-
-  for (let index = 1; index < words.length; index += 1) {
-    const word = words[index] ?? "";
-    const nextLine = `${current} ${word}`;
-    const measured =
-      context.measureText(nextLine).width +
-      Math.max(0, nextLine.length - 1) * letterSpacing;
-
-    if (measured <= maxWidth) {
-      current = nextLine;
-    } else {
-      lines.push(current);
-      current = word;
-    }
-  }
-
-  lines.push(current);
-  return lines;
-}
 
 function fitFontSize(
   context: CanvasRenderingContext2D,
@@ -88,19 +22,16 @@ function fitFontSize(
 
   while (size > 14) {
     context.font = `${layer.fontWeight || 700} ${size}px ${layer.fontFamily || "Impact"}`;
-    const lines = wrapText(
+    const lines = wrapTextToWidth(
       context,
       layer.text || "",
       canvasWidth * (layer.maxWidth || 0.88),
       layer.letterSpacing || 0,
     );
-    const widest = Math.max(
-      ...lines.map(
-        (line) =>
-          context.measureText(line).width +
-          Math.max(0, line.length - 1) * (layer.letterSpacing || 0),
-      ),
-      0,
+    const widest = widestSpacedWidth(
+      context,
+      lines,
+      layer.letterSpacing || 0,
     );
 
     if (widest <= canvasWidth * (layer.maxWidth || 0.88)) {
@@ -154,21 +85,14 @@ export function drawTextLayer(
   context.shadowOffsetY = layer.shadowOffsetY || 0;
   context.globalAlpha = layer.opacity ?? 1;
 
-  const lines = wrapText(
+  const lines = wrapTextToWidth(
     context,
     layer.text || "",
     canvasWidth * (layer.maxWidth || 0.88),
     letterSpacing,
   );
   const lineHeight = fontSize * (layer.lineHeight || 1.05);
-  const widest = Math.max(
-    ...lines.map(
-      (line) =>
-        context.measureText(line).width +
-        Math.max(0, line.length - 1) * letterSpacing,
-    ),
-    0,
-  );
+  const widest = widestSpacedWidth(context, lines, letterSpacing);
   const boxPadding = layer.backgroundPadding || 0;
   const totalHeight = lines.length * lineHeight;
   const originY = -totalHeight / 2;
@@ -207,7 +131,7 @@ export function drawTextLayer(
   }
 
   lines.forEach((line, index) => {
-    drawTextWithSpacing(
+    drawSpacedText(
       context,
       line,
       getTextAnchorX(layer.align || "center", widest),

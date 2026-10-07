@@ -1,62 +1,9 @@
+import {
+  drawSpacedText,
+  widestSpacedWidth,
+  wrapTextToWidth,
+} from "../../../shared/lib/canvasUtils.js";
 import type { WatermarkLayer, WatermarkRect } from "./watermarkTypes.js";
-
-function drawLetterSpacedText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  letterSpacing: number,
-  align: string,
-): void {
-  const characters = [...text];
-  const widths = characters.map(
-    (character) => context.measureText(character).width,
-  );
-  const totalWidth =
-    widths.reduce((sum, width) => sum + width, 0) +
-    letterSpacing * Math.max(0, characters.length - 1);
-  let cursorX = x;
-
-  if (align === "center") cursorX -= totalWidth / 2;
-  if (align === "right") cursorX -= totalWidth;
-
-  characters.forEach((character, index) => {
-    context.strokeText(character, cursorX, y);
-    context.fillText(character, cursorX, y);
-    // NOTE (noUncheckedIndexedAccess): `widths` has one entry per character, so
-    // the index always resolves; `?? 0` only satisfies the indexed-read type.
-    cursorX += (widths[index] ?? 0) + letterSpacing;
-  });
-}
-
-function wrapText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  letterSpacing: number,
-): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  if (!words.length) return [""];
-  const lines: string[] = [];
-  // NOTE: guarded by `words.length`, so these indices always resolve.
-  let current = words[0] ?? "";
-
-  for (let index = 1; index < words.length; index += 1) {
-    const next = `${current} ${words[index] ?? ""}`;
-    const width =
-      context.measureText(next).width +
-      letterSpacing * Math.max(0, next.length - 1);
-    if (width <= maxWidth) {
-      current = next;
-    } else {
-      lines.push(current);
-      current = words[index] ?? "";
-    }
-  }
-
-  lines.push(current);
-  return lines;
-}
 
 export function drawTextWatermark(
   context: CanvasRenderingContext2D,
@@ -87,15 +34,13 @@ export function drawTextWatermark(
   context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
 
   const maxWidth = canvasWidth * (layer.maxWidth || 0.9);
-  const lines = wrapText(context, layer.text || "", maxWidth, letterSpacing);
-  const widest = Math.max(
-    ...lines.map(
-      (line) =>
-        context.measureText(line).width +
-        letterSpacing * Math.max(0, line.length - 1),
-    ),
-    0,
+  const lines = wrapTextToWidth(
+    context,
+    layer.text || "",
+    maxWidth,
+    letterSpacing,
   );
+  const widest = widestSpacedWidth(context, lines, letterSpacing);
   const totalHeight = lineHeight * lines.length;
   const padding = layer.backgroundPadding || 0;
   const originX = -widest / 2;
@@ -120,7 +65,7 @@ export function drawTextWatermark(
   }
 
   lines.forEach((line, index) => {
-    drawLetterSpacedText(
+    drawSpacedText(
       context,
       line,
       0,

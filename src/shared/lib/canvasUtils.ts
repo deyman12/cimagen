@@ -189,3 +189,123 @@ export function resampleToSize(
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
+
+/**
+ * Letter-spaced text on a canvas: the one place the tracking compensation is
+ * written. `canvas` adds no spacing of its own, so a caller that draws
+ * per-character has to add `letterSpacing` to every measured width itself —
+ * and a wrap that forgets to wraps too generously, then draws too wide.
+ *
+ * `PG-18` found the meme editor and the watermark tool shipping the same three
+ * limbs side by side (`meme-generator/lib/textRenderer.ts` and
+ * `watermark-tool/lib/textWatermark.ts`, byte-for-byte the same arithmetic), so
+ * they now share these. Two counting bases are preserved exactly as they
+ * arrived, *not* unified: the width limbs count UTF-16 units (`line.length`)
+ * while the draw limb counts code points (`[...text]`). They disagree for any
+ * astral character — an emoji is one drawn glyph but two units — and a
+ * measurement is only ever compared against the canvas that produced it, so
+ * either basis is self-consistent. "Fixing" one would move shipped pixels for
+ * no reported defect.
+ */
+
+/** `text` advanced by `letterSpacing` between every pair of characters. */
+export function measureSpacedWidth(
+  context: CanvasRenderingContext2D,
+  text: string,
+  letterSpacing: number,
+): number {
+  return (
+    context.measureText(text).width +
+    Math.max(0, text.length - 1) * letterSpacing
+  );
+}
+
+/** The widest of already-wrapped `lines`; `0` for none, as both callers had it. */
+export function widestSpacedWidth(
+  context: CanvasRenderingContext2D,
+  lines: readonly string[],
+  letterSpacing: number,
+): number {
+  return Math.max(
+    ...lines.map((line) => measureSpacedWidth(context, line, letterSpacing)),
+    0,
+  );
+}
+
+/**
+ * Break `text` on whitespace so no line exceeds `maxWidth`, counting a single
+ * space between words. Whitespace-only input yields `[""]`, not `[]` — both
+ * callers size a box from `lines.length`, and an empty list would collapse it.
+ * A word wider than `maxWidth` is never split: it owns its own line.
+ */
+export function wrapTextToWidth(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  letterSpacing: number,
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return [""];
+
+  const lines: string[] = [];
+  // NOTE (noUncheckedIndexedAccess): `words` is non-empty here (guarded above),
+  // so `words[0]` is always defined.
+  let current = words[0] ?? "";
+
+  for (let index = 1; index < words.length; index += 1) {
+    const word = words[index] ?? "";
+    const candidate = `${current} ${word}`;
+    if (measureSpacedWidth(context, candidate, letterSpacing) <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+
+  lines.push(current);
+  return lines;
+}
+
+/**
+ * Stroke then fill `text` one character at a time from `x`, so `align` is
+ * honoured without a `letterSpacing` canvas attribute (there is none). The
+ * context's `textAlign` must be the default: this positions each glyph itself.
+ */
+export function drawSpacedText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  letterSpacing: number,
+  align: string,
+): void {
+  const characters = [...text];
+  if (!characters.length) {
+    return;
+  }
+
+  const widths = characters.map(
+    (character) => context.measureText(character).width,
+  );
+  const totalWidth =
+    widths.reduce((sum, width) => sum + width, 0) +
+    letterSpacing * Math.max(0, characters.length - 1);
+  let cursorX = x;
+
+  if (align === "center") {
+    cursorX -= totalWidth / 2;
+  }
+
+  if (align === "right") {
+    cursorX -= totalWidth;
+  }
+
+  characters.forEach((character, index) => {
+    context.strokeText(character, cursorX, y);
+    context.fillText(character, cursorX, y);
+    // NOTE (noUncheckedIndexedAccess): `widths` is 1:1 with `characters`, so
+    // `widths[index]` is always defined; `?? 0` only satisfies the compiler.
+    cursorX += (widths[index] ?? 0) + letterSpacing;
+  });
+}
