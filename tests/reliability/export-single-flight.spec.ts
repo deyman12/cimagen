@@ -339,6 +339,34 @@ test.describe("export single-flight (B13 sets 1-2)", () => {
       });
       await expect(button, "export unlocks").toBeEnabled({ timeout: readyMs });
 
+      /**
+       * PG-39 turned `enabled once` into a claim that needs re-checking: the flag
+       * now covers the debounce window, so a route that repaints twice in a row
+       * re-arms the gate between the passes. `/image-to-pixel` is measured — open at
+       * 256 ms, closed again 15 ms later, open at 455 ms (the second pass is
+       * `previewScale` settling the preview zoom, roadmap PG-40) — and a triple click
+       * that lands in that 184 ms window is three no-ops on a disabled control, so
+       * the row reports `0 download(s)` for the harness's reason rather than the
+       * app's. This is a readiness signal, not the gate's own claim: six PG-39 specs
+       * assert the gate directly, and a click in the closed window is exactly what
+       * they refuse. So the wait is "open, and still open 300 ms later".
+       */
+      await expect
+        .poll(
+          async () => {
+            for (let sample = 0; sample < 5; sample += 1) {
+              if (!(await button.isEnabled())) return false;
+              await page.waitForTimeout(60);
+            }
+            return true;
+          },
+          {
+            message: `${row.id}: the export gate is open and stays open`,
+            timeout: readyMs,
+          },
+        )
+        .toBe(true);
+
       const names: string[] = [];
       const onDownload = (download: import("@playwright/test").Download): void => {
         names.push(download.suggestedFilename());

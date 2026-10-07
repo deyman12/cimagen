@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import { expectRepaintGate } from "../helpers/artifact";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 
@@ -68,6 +69,53 @@ test.describe("image-to-ansi-art text export", () => {
     const count = await rows.count();
     expect(count, "one <pre> per grid row").toBe(lines.length);
     expect(txtBody.replace(SGR, "")).toBe((await rows.allTextContents()).join("\n"));
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  /**
+   * PG-39 measured this route at **92–100 ms of open-but-stale**. `AnsiExportCard`
+   * gates on `!ansiResult`, the produced frame, so every one of its five buttons was
+   * clickable through the 180 ms debounce while `ansiResult` still held the previous
+   * grid. Nudging Columns is the cheapest change that must move the artifact: the
+   * grid width is the parameter, so the reopened download has to match the new
+   * viewport and not the one it replaced.
+   */
+  test("the gate closes for the debounce, and the next TXT is the new grid", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-ansi-art"));
+
+    await uploadImage(page, FIXTURES.smallImage);
+
+    const button = page.getByRole("button", {
+      name: "Download TXT",
+      exact: true,
+    });
+    await expect(button, "export unlocks").toBeEnabled({ timeout: 90_000 });
+
+    const rows = page.locator("pre.m-0");
+    await expect(rows.first(), "the grid paints").toBeVisible({ timeout: 30_000 });
+    const before = (await rows.allTextContents()).join("\n");
+
+    await expectRepaintGate(
+      button,
+      () => page.getByLabel("Columns", { exact: true }).press("ArrowRight"),
+      "/image-to-ansi-art columns",
+    );
+
+    const onScreen = (await rows.allTextContents()).join("\n");
+    expect(onScreen, "the grid really got a new width").not.toBe(before);
+
+    const download = await expectDownload(page, () => button.click(), {
+      extension: "txt",
+    });
+    const body = fs.readFileSync((await download.path())!, "utf8");
+    expect(body.replace(SGR, ""), "the reopened button exports the current frame").toBe(
+      onScreen,
+    );
 
     expect(realErrors(errors)).toEqual([]);
   });

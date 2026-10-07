@@ -94,12 +94,17 @@ export default function useLowResPreview({
 
     // Alias for reliable narrowing across the setTimeout closure.
     const src: string = imageSrc;
+
+    // PG-39: the flag was already in the gate (`useLowResGenerator.ts:175`), but
+    // raising it *inside* the timeout left a 180 ms window where the gate was
+    // open over the previous canvas — measured 76-87 ms, and the route shipped
+    // `lowres-face-photo.png` carrying `lowres-text-image.png`'s sha.
+    setIsProcessing(true);
+    setError(null);
+
     let active = true;
 
     debounceRef.current = setTimeout(async () => {
-      setIsProcessing(true);
-      setError(null);
-
       try {
         const source = await sourceToCanvas(src);
         const degradedCanvas = await degradeImage(source, settings);

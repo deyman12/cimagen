@@ -9,6 +9,7 @@ export default function AsciiExportCard({
   exportFormats,
   exportingFormats,
   hasResult,
+  isProcessing,
   onCopyText,
   onDownloadImage,
   onDownloadText,
@@ -28,7 +29,7 @@ export default function AsciiExportCard({
     >
       <div className="grid grid-cols-2 gap-3">
         <ExportActionButton
-          disabled={!hasResult}
+          disabled={!hasResult || isProcessing}
           onClick={onCopyText}
           tone="secondary"
         >
@@ -36,7 +37,7 @@ export default function AsciiExportCard({
           {copyState ? "Copied" : "Copy Text"}
         </ExportActionButton>
         <ExportActionButton
-          disabled={!hasResult}
+          disabled={!hasResult || isProcessing}
           onClick={onDownloadText}
         >
           <Download size={16} />
@@ -47,7 +48,7 @@ export default function AsciiExportCard({
           .map(([format, label]) => (
             <ExportActionButton
               key={format}
-              disabled={!hasResult || exportingFormats?.[format]}
+              disabled={!hasResult || isProcessing || exportingFormats?.[format]}
               onClick={() => onDownloadImage(format)}
             >
               {exportingFormats?.[format] ? (

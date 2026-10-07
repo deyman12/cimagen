@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
+import {
+  downloadBytes,
+  expectPixelsChanged,
+  expectRepaintGate,
+  fingerprintImage,
+} from "../helpers/artifact";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 import { FIXTURES } from "../helpers/app";
@@ -129,6 +135,53 @@ test.describe("low-res generator", () => {
       labels.map((label) => label.trim()),
       "the row a user reads left to right",
     ).toEqual(["JPG", "PNG", "WEBP"]);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  /**
+   * PG-39 measured this route at **76–87 ms of open-but-stale** and it is the case
+   * that proves this guard's two arms are two and not one: the gate *already* named
+   * `preview.isProcessing` (`useLowResGenerator.ts:175`), so the expression was
+   * honest while the placement was not — the flag rose inside the timer, which left
+   * the 180 ms window uncovered and shipped `lowres-face-photo.png` carrying another
+   * file's sha `6a6bf49d`.
+   */
+  test("the gate closes for the debounce, and the next JPG is the new degrade", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/lowres-generator"));
+
+    await uploadImage(page, FIXTURES.smallImage);
+
+    // All three buttons rename to `Processing...` while the flag is up, so the
+    // locator has to survive both states; `.first()` is the JPG because the row
+    // order above is pinned by the test this describe already carries.
+    const jpg = page
+      .getByRole("button", { name: /^(JPG|Processing\.\.\.)$/ })
+      .first();
+    await expect(jpg, "export unlocks").toBeEnabled({ timeout: 60_000 });
+
+    const before = await fingerprintImage(
+      page,
+      (await downloadBytes(page, () => jpg.click(), { extension: "jpg" })).bytes,
+      "image/jpeg",
+    );
+
+    await expectRepaintGate(
+      jpg,
+      () => page.getByLabel("Degradation level", { exact: true }).press("End"),
+      "/lowres-generator level",
+    );
+
+    const after = await fingerprintImage(
+      page,
+      (await downloadBytes(page, () => jpg.click(), { extension: "jpg" })).bytes,
+      "image/jpeg",
+    );
+    expectPixelsChanged(before, after, "the export after the gate reopened");
+
     expect(realErrors(errors)).toEqual([]);
   });
 });

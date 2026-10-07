@@ -105,6 +105,7 @@ export default function useImageToAnsiArt() {
     error,
     exportCard: {
       ansiResult: renderer.ansiResult,
+      isProcessing: renderer.isProcessing,
       copyState: exportActions.copyState,
       exportMetadata,
       onCopyText: exportActions.copyText,

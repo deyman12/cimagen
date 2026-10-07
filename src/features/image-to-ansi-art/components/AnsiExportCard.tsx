@@ -7,6 +7,7 @@ export default function AnsiExportCard({
   ansiResult,
   copyState,
   exportMetadata,
+  isProcessing,
   onCopyText,
   onDownloadPreviewImage,
   onDownloadText,
@@ -18,7 +19,7 @@ export default function AnsiExportCard({
     >
       <div className="flex flex-wrap gap-3">
         <ExportActionButton
-          disabled={!ansiResult}
+          disabled={!ansiResult || isProcessing}
           onClick={() => onCopyText("raw")}
           tone="secondary"
         >
@@ -26,7 +27,7 @@ export default function AnsiExportCard({
           Copy ANSI
         </ExportActionButton>
         <ExportActionButton
-          disabled={!ansiResult}
+          disabled={!ansiResult || isProcessing}
           onClick={() => onCopyText("formatted")}
           tone="secondary"
         >
@@ -38,21 +39,21 @@ export default function AnsiExportCard({
           Copy formatted
         </ExportActionButton>
         <ExportActionButton
-          disabled={!ansiResult}
+          disabled={!ansiResult || isProcessing}
           onClick={() => onDownloadText("txt")}
         >
           <Download size={16} />
           Download TXT
         </ExportActionButton>
         <ExportActionButton
-          disabled={!ansiResult}
+          disabled={!ansiResult || isProcessing}
           onClick={() => onDownloadText("ansi")}
         >
           <Download size={16} />
           Download ANSI
         </ExportActionButton>
         <ExportActionButton
-          disabled={!ansiResult}
+          disabled={!ansiResult || isProcessing}
           onClick={onDownloadPreviewImage}
         >
           <Download size={16} />

@@ -29,11 +29,13 @@ export default function useAnsiRenderer({
       clearTimeout(debounceRef.current);
     }
 
+    // PG-39: raised before the debounce — `ansiResult` still held the previous
+    // frame through all 180 ms (measured 92-100 ms of open-but-stale).
+    setIsProcessing(true);
+    setError(null);
+
     let active = true;
     debounceRef.current = setTimeout(async () => {
-      setIsProcessing(true);
-      setError(null);
-
       try {
         const nextResult = await createAnsiArt(source, renderSettings);
         if (!active) return;

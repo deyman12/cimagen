@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import { expectRepaintGate } from "../helpers/artifact";
 import { uploadImage } from "../helpers/upload";
 
 // C1 functional gate for /svg-converter.
@@ -527,6 +528,53 @@ test.describe("C1 svg-converter functional", () => {
     expect([onDisk.width, onDisk.height], "no degenerate size reaches the user").toEqual(
       ["300.7", "128"],
     );
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  /**
+   * PG-39 measured this route at **102–111 ms of open-but-stale** — the widest window
+   * of the six, because the debounce is 250 ms. `disabled: !svgOutput` reads the
+   * *emitted string*, and during that window the string is the previous document; the
+   * card already OR-ed `isProcessing` into its own expression, which proves the gate
+   * was never the missing half — the flag was raised *inside* the timer, so it said
+   * nothing about the window. Dropping Colors to its floor is the change with the
+   * loudest artifact, two layers instead of the default eight, so the file the
+   * reopened gate hands over can be checked against the document it replaced.
+   */
+  test("the gate closes for the debounce, and the next file has the new layer count", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await openTool(page, FIXTURES.smallImage);
+
+    // The card renames this button to `Converting...` while the flag is up, which is
+    // the state under test, so one locator has to name it in both states.
+    const exportButton = page.getByRole("button", {
+      name: /Download SVG|Converting/,
+    });
+    const atDefault = await factsOf(page);
+    expect(
+      atDefault.pathCount,
+      "the default page emits more than the floor's two layers",
+    ).toBeGreaterThan(2);
+
+    await expectRepaintGate(
+      exportButton,
+      () => rangeFor(page, "Colors").press("Home"),
+      "/svg-converter colors",
+    );
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 60_000 }),
+      exportButton.click(),
+    ]);
+    const onDisk = svgFacts(fs.readFileSync((await download.path())!, "utf8"));
+    expect(
+      onDisk.pathCount,
+      "the reopened gate hands over the two-layer document the slider now promises",
+    ).toBe(2);
 
     expect(realErrors(errors)).toEqual([]);
   });

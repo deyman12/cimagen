@@ -7,6 +7,7 @@ export default function PixelExportCard({
   exportFormats,
   exportingFormats,
   hasPixelArt,
+  isProcessing,
   metadata,
   onExport,
 }: PixelExportCardProps) {
@@ -20,7 +21,7 @@ export default function PixelExportCard({
           <ExportActionButton
             key={format.id}
             onClick={() => onExport(format.id)}
-            disabled={!hasPixelArt || exportingFormats?.[format.id]}
+            disabled={!hasPixelArt || isProcessing || exportingFormats?.[format.id]}
           >
             {exportingFormats?.[format.id] ? (
               <Loader2 size={16} className="animate-spin" />

@@ -9,6 +9,7 @@ export default function EmojiExportCard({
   exportMetadata,
   exportingFormats,
   hasMosaic,
+  isProcessing,
   onCopyText,
   onDownloadImage,
   onDownloadJson,
@@ -21,7 +22,7 @@ export default function EmojiExportCard({
     >
       <div className="flex flex-wrap gap-3">
         <ExportActionButton
-          disabled={!hasMosaic}
+          disabled={!hasMosaic || isProcessing}
           onClick={onCopyText}
           tone="secondary"
         >
@@ -29,7 +30,7 @@ export default function EmojiExportCard({
           {copyState ? "Copied" : "Copy emoji text"}
         </ExportActionButton>
         <ExportActionButton
-          disabled={!hasMosaic}
+          disabled={!hasMosaic || isProcessing}
           onClick={onDownloadTxt}
         >
           <Download size={16} />
@@ -38,7 +39,7 @@ export default function EmojiExportCard({
         {exportFormats.map(([format, label]) => (
           <ExportActionButton
             key={format}
-            disabled={!hasMosaic || exportingFormats?.[format]}
+            disabled={!hasMosaic || isProcessing || exportingFormats?.[format]}
             onClick={() => onDownloadImage(format)}
           >
             {exportingFormats?.[format] ? (
@@ -50,7 +51,7 @@ export default function EmojiExportCard({
           </ExportActionButton>
         ))}
         <ExportActionButton
-          disabled={!hasMosaic}
+          disabled={!hasMosaic || isProcessing}
           onClick={onDownloadJson}
           tone="secondary"
         >

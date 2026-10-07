@@ -41,11 +41,18 @@ export default function useSvgConverter() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!sourceCanvas) {
       setSvgOutput(null);
+      // PG-39: the flag is now raised by the effect, so this path has to put it
+      // back down. An effect-set `true` that no timeout ever clears is a
+      // permanently disabled button plus a permanently spinning overlay.
+      setIsProcessing(false);
       return;
     }
     const runId = ++runIdRef.current;
+    // PG-39: raised before the debounce. `disabled: !svgOutput` read the
+    // *produced* string, so through all 250 ms it still held the previous
+    // document and the button was open the whole time — measured 102-111 ms.
+    setIsProcessing(true);
     debounceRef.current = setTimeout(async () => {
-      setIsProcessing(true);
       // Without yielding, the flag flips back inside the same task and the
       // browser never paints the "Converting to SVG..." state (B8-3). The
       // second frame is what proves the first one was composited.
@@ -137,6 +144,9 @@ export default function useSvgConverter() {
   const declaredHeight = usableSvgSize(height, sourceCanvas?.height ?? height);
   return {
     exportCard: {
+      // The gate is flag-aware in the card (`SvgExportCard.tsx`:
+      // `disabled || isProcessing`, which is also what swaps the label to
+      // "Converting..."). PG-39's defect here was placement, not the expression.
       disabled: !svgOutput,
       exportMetadata: [
         ["Mode", mode],

@@ -36,11 +36,13 @@ export default function useEmojiRenderer({
       clearTimeout(debounceRef.current);
     }
 
+    // PG-39: raised before the debounce — `mosaic` still held the previous frame
+    // through all 180 ms (measured 77-82 ms of open-but-stale).
+    setIsProcessing(true);
+    setError(null);
+
     let active = true;
     debounceRef.current = setTimeout(async () => {
-      setIsProcessing(true);
-      setError(null);
-
       try {
         const nextMosaic = await createEmojiMosaic(imageSrc, renderSettings);
         if (!active) return;

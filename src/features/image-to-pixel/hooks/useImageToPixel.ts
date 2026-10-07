@@ -85,6 +85,7 @@ export default function useImageToPixel() {
       ],
       exportingFormats: exportActions.exportingFormats,
       hasPixelArt: Boolean(preview.pixelArt),
+      isProcessing: preview.isProcessing,
       metadata: [
         [
           "Pixels",

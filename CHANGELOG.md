@@ -555,6 +555,36 @@ release boundary, because no release has been cut.
   almost-empty `main` and was green either side of it; locally `retries: 0`, so that transient turns the gate red.
   Recorded as a residual — a retry policy is an owner decision about what a red gate means, not something to slip in.
 
+- **The six routes that handed back the previous picture on a fast click now wait for the render that made the
+  artifact (`PG-39`, P1).** PG-25 opened this row by measuring PG-35's *named exemptions* instead of trusting them:
+  upload A, upload B, click the export the instant it answers → **A's artifact 18/18**, fresh **0/18**, control enabled
+  on arrival **18/18**, first answer **76–111 ms** — `/svg-converter`, `/image-to-ascii`, `/image-to-ansi-art`,
+  `/image-to-emoji-mosaic`, `/image-to-pixel`, `/lowres-generator`, with `lowres-face-photo.png` carrying
+  `lowres-text-image.png`'s sha. **The gate expression was never the defect.** `lowres-generator` and
+  `/svg-converter` already had the busy flag in their gate (the latter through `SvgExportCard`), and four others read
+  a produced value that was honest about *existing* and silent about *when* — which is why the guard has two arms and
+  why placement was the thing that shipped broken. Per route: raise the flag when production is **scheduled**, before
+  the `setTimeout`, keep the guard-path clear, keep the per-invocation token that drops a superseded run's pixels
+  (`let active` ×5, the bump-to-supersede `runId` ×1), and put the flag in the control — `isProcessing` through
+  `exportCard` into **13** `disabled` sites across four cards. Cancel rather than requeue on all six: the newest
+  settings always schedule their own run, so the last writer is by construction the current input, and a queue would
+  cost a per-feature owner with nothing to own (§32). Measured after: the same six arms refuse a mid-flight click and
+  the next artifact is the new one — one artifact assertion per route, because the guard still cannot see the
+  production time of a value (svg's is the parsed document's layer count, pixel/lowres the raster fingerprint, the
+  three text tools the on-screen grid against the downloaded bytes). `setError(null)` moved with the flag on the five
+  `useEffect` renderers — the error clears when a render is scheduled, not when it starts, the same two-write hoist
+  `/html-to-image` shipped in PG-25 (`useHtmlRenderer.ts:51-52`); svg's stays where it was. The guard gates **17**
+  features and exempts **4**, from the same **21**: the population did not move, six crossed out of the exemption
+  column, and `gate-needle` was deleted as a *proof* rather than kept as a preference. **PG-40 fell out of the first
+  suite:** `/image-to-pixel` lost its
+  single-flight row **1/1** because `previewScale` is both derived from the artifact and a dependency of the effect
+  that produces it, so an upload runs the whole pipeline twice — measured open 256 ms, closed 271–455 ms — and the
+  triple click lands in a window where the gate is shut over an artifact that is already correct. The harness now
+  waits for a gate that is open *and stays open* 300 ms, which is its own readiness signal and not a weaker gate
+  claim; the double pass is PG-40's to fix. Gates: tsc×2 clean, lint 0e/**89w** (unchanged), unit **672**, browser
+  **506** (+6 — one artifact arm per route).
+
+
 - **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
   rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
   disabled fade again; **5** did, byte-identical (`face-blur`'s and `image-upscaler`'s result-details cards,

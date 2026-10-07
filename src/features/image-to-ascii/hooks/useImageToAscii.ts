@@ -80,6 +80,7 @@ export default function useImageToAscii() {
       exportFormats: ASCII_EXPORT_FORMATS,
       exportingFormats: exportActions.exportingFormats,
       hasResult: Boolean(renderer.asciiResult),
+      isProcessing: renderer.isProcessing,
       onCopyText: exportActions.copyText,
       onDownloadImage: exportActions.downloadImage,
       onDownloadText: exportActions.downloadText,

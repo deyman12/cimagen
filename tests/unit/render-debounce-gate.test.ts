@@ -29,25 +29,31 @@ import { describe, expect, it } from "vitest";
  *    nothing about the window — the shape that shipped.
  *  - **gate** — an export `disabled:` expression mentions that same flag.
  *
- * Eleven sites pass (the nine creator routes PG-35 measured, `image-adjust` — the
+ * Eleven sites passed when PG-35 landed and `html-to-image` joined after PG-25
+ * re-measured it: the nine creator routes, `image-adjust` — the
  * `disabled: !hasCanvas || isAdjusting` precedent that pass copied — and
- * `html-to-image`). `html-to-image` only joined after PG-25 re-measured it. PG-35 had
- * exempted it on the proof "gates on the captured canvas value", and that proof is the
- * defect: `capturedCanvas` is `renderer.result?.canvas`, which during the 260 ms
- * debounce *is* the previous document. A PNG clicked at fill+0..300 ms exported that
- * previous document 4/4 times (zero red pixels in a 1568×1028 raster whose centre
- * should have been `#ff0000`), button enabled for every click. Reading a produced value
- * keeps a button dark until output exists; it says nothing about whether that output is
- * current, so a route whose produced value survives the next render needs the paint in
- * its gate as well.
+ * `html-to-image`. `html-to-image` had been exempted by PG-35 on the proof "gates on
+ * the captured canvas value", and that proof *is* the defect: `capturedCanvas` is
+ * `renderer.result?.canvas`, which during the 260 ms debounce *is* the previous
+ * document. A PNG clicked at fill+0..300 ms exported that previous document 4/4 times
+ * (zero red pixels in a 1568×1028 raster whose centre should have been `#ff0000`),
+ * button enabled for every click.
  *
- * Ten are exempt, each holding to one of two structural proofs, and neither proof is a
- * freshness claim. Six gate on a *produced value* (`svgOutput`, `hasPixelArt`, …)
- * rather than on a canvas ref — the honest mechanism, but their freshness rests on a
- * value this guard cannot see the production time of, which is exactly the assumption
- * `html-to-image` just falsified. Those six are this row's residual, not its alibi. The
- * other four re-derive the artifact at click time, like `advanced-cropper` scales at
- * export time, so their download can never be one frame behind.
+ * **PG-39 applied the same needle to the six routes this guard was exempting for the
+ * same reason, and all six were broken the same way: 18/18 clicks inside the debounce
+ * window downloaded the previous artifact** (`/svg-converter` 102–111 ms,
+ * `/image-to-ansi-art` 92–100, `/image-to-ascii` 91–92, `/image-to-emoji-mosaic`
+ * 77–82, `/image-to-pixel` 77–88, `/lowres-generator` 76–87; control **enabled on
+ * arrival 18/18**, and `lowres-face-photo.png` came back carrying
+ * `lowres-text-image.png`'s sha `6a6bf49d`). They are gated now, so seventeen sites
+ * pass both arms. `lowres-generator` is the case that proves the arms are two and not
+ * one: its gate *already* mentioned `preview.isProcessing` — the gate arm was green
+ * while the placement arm was red, which is exactly why the guard holds both.
+ *
+ * Four remain exempt, and the proof is a different kind. Each re-derives the artifact
+ * inside the export handler, like `advanced-cropper` scales at export time, so their
+ * download cannot be one frame behind. A gate that reads a *produced value* is not a
+ * freshness claim — six routes just paid for that sentence.
  */
 
 const ROOT = join(__dirname, "..", "..");
@@ -168,27 +174,18 @@ function candidatesIn(rel: string, source: string): Candidate[] {
   return out;
 }
 
-/** The measured exemptions, each with the structural fact that earns it. */
-const EXEMPT: Array<{
-  feature: string;
-  proof: { kind: "gate-needle"; needle: string } | { kind: "produces-at-export"; producer: string };
-  why: string;
-}> = [
-  // Gate reads a produced value, so it is one honest shape removed from this arm: it
-  // cannot be stale-by-input, but nothing here proves when the value was produced —
-  // `html-to-image` is the route where that gap turned out to be a defect.
-  { feature: "image-to-ansi-art", proof: { kind: "gate-needle", needle: "ansiResult" }, why: "gates on the produced frame" },
-  { feature: "image-to-ascii", proof: { kind: "gate-needle", needle: "hasResult" }, why: "gates on the produced text" },
-  { feature: "image-to-emoji-mosaic", proof: { kind: "gate-needle", needle: "hasMosaic" }, why: "gates on the produced mosaic" },
-  { feature: "image-to-pixel", proof: { kind: "gate-needle", needle: "hasPixelArt" }, why: "gates on the produced pixel art" },
-  { feature: "lowres-generator", proof: { kind: "gate-needle", needle: "hasProcessedPreview" }, why: "gates on the processed preview" },
-  { feature: "svg-converter", proof: { kind: "gate-needle", needle: "svgOutput" }, why: "gates on the emitted SVG source" },
-  // Artifact re-derived inside the export handler, so the download is never the
-  // preview canvas. Same class as advanced-cropper scaling at export time.
-  { feature: "background-remover", proof: { kind: "produces-at-export", producer: "removeBackground" }, why: "runs the model again at export" },
-  { feature: "face-blur", proof: { kind: "produces-at-export", producer: "renderFaceBlur" }, why: "blurs at full size on export" },
-  { feature: "image-to-line-art", proof: { kind: "produces-at-export", producer: "createLineArtExportCanvas" }, why: "traces again at export" },
-  { feature: "meme-generator", proof: { kind: "produces-at-export", producer: "renderMeme" }, why: "renders the export canvas on click" },
+/**
+ * The measured exemptions. Each re-derives the artifact **inside the export handler**,
+ * so the download is never the preview canvas and no debounce can make it stale — the
+ * same class as `advanced-cropper` scaling at export time. That is a structural fact
+ * about the code, asserted below by finding the producer call in a file that also
+ * downloads; it is not a freshness claim about a produced value.
+ */
+const EXEMPT: Array<{ feature: string; producer: string; why: string }> = [
+  { feature: "background-remover", producer: "removeBackground", why: "runs the model again at export" },
+  { feature: "face-blur", producer: "renderFaceBlur", why: "blurs at full size on export" },
+  { feature: "image-to-line-art", producer: "createLineArtExportCanvas", why: "traces again at export" },
+  { feature: "meme-generator", producer: "renderMeme", why: "renders the export canvas on click" },
 ];
 
 const EXEMPT_FEATURES = EXEMPT.map((e) => e.feature).sort();
@@ -202,17 +199,26 @@ const EXEMPT_FEATURES = EXEMPT.map((e) => e.feature).sort();
  */
 const SCALES_AT_EXPORT = "advanced-cropper";
 
-/** The nine creator routes PG-35 measured, the `image-adjust` precedent and `html-to-image`. */
+/**
+ * The nine creator routes PG-35 measured, the `image-adjust` precedent,
+ * `html-to-image` (PG-25) and the six produced-value routes PG-39 measured 18/18 stale.
+ */
 const GATED_FEATURES = [
   "blackpink-creator",
   "bluearchive-logo",
   "duotone-creator",
   "html-to-image",
   "image-adjust",
+  "image-to-ansi-art",
+  "image-to-ascii",
+  "image-to-emoji-mosaic",
+  "image-to-pixel",
+  "lowres-generator",
   "paperwriter-creator",
   "phlogo-creator",
   "pokemon-card-creator",
   "statistic-frame-creator",
+  "svg-converter",
   "thumbnail-creator",
   "wasted-creator",
 ];
@@ -264,7 +270,7 @@ function offenses(c: Candidate, gates: string[]): string[] {
 const describeSite = (c: Candidate): string =>
   `${c.feature}: ${c.rel} (${c.flag})`;
 
-describe("PG-35: a debounced render gates the export it feeds", () => {
+describe("PG-35/PG-39: a debounced render gates the export it feeds", () => {
   it("finds the debounced-render population by shape, not by name", () => {
     expect(
       [...new Set(CANDIDATES.map((c) => c.feature))].sort(),
@@ -272,7 +278,7 @@ describe("PG-35: a debounced render gates the export it feeds", () => {
     ).toEqual([...GATED_FEATURES, ...EXEMPT_FEATURES].sort());
   });
 
-  it("holds the ten gated routes PG-35 measured, no more and no fewer", () => {
+  it("holds the seventeen gated routes the three phases measured, no more and no fewer", () => {
     expect(
       [...new Set(gated.map((c) => c.feature))].sort(),
       `gated sites:\n${gated.map((c) => `  ${describeSite(c)}`).join("\n")}`,
@@ -286,23 +292,13 @@ describe("PG-35: a debounced render gates the export it feeds", () => {
     ).toEqual(EXEMPT_FEATURES);
 
     for (const entry of EXEMPT) {
-      const gates = gatesByFeature.get(entry.feature) ?? [];
       const sources = sourcesByFeature.get(entry.feature) ?? [];
-      const proof = entry.proof;
-      if (proof.kind === "gate-needle") {
-        expect(
-          gates.some((g) => g.includes(proof.needle)),
-          `${entry.feature} is exempt because its gate reads ${proof.needle} (${entry.why}); its gates are now ${gates.join(" | ")}`,
-        ).toBe(true);
-      } else {
-        expect(
-          sources.some(
-            (s) =>
-              s.includes(`await ${proof.producer}(`) && EXPORT_CALL.test(s),
-          ),
-          `${entry.feature} is exempt because ${proof.producer} runs inside the export handler; that call is gone, so the download may again be reading a canvas the debounce paints`,
-        ).toBe(true);
-      }
+      expect(
+        sources.some(
+          (s) => s.includes(`await ${entry.producer}(`) && EXPORT_CALL.test(s),
+        ),
+        `${entry.feature} is exempt because ${entry.producer} runs inside the export handler (${entry.why}); that call is gone, so the download may again be reading a canvas the debounce paints`,
+      ).toBe(true);
     }
   });
 

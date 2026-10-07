@@ -4,6 +4,7 @@ import { uploadFile } from "../helpers/upload";
 import {
   downloadBytes,
   expectPixelsChanged,
+  expectRepaintGate,
   fingerprintImage,
 } from "../helpers/artifact";
 
@@ -130,6 +131,46 @@ test.describe("image-to-pixel: the tool surface", () => {
     ]) {
       expect(grid, `the grid export describes ${key}`).toHaveProperty(key);
     }
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  /**
+   * PG-39 measured this route at **77–88 ms of open-but-stale**. All four buttons
+   * gated on `hasPixelArt`, and `preview.pixelArt` during the 180 ms debounce is the
+   * previous grid — so a PNG clicked in that window was last frame's pixels, named
+   * for this frame's request. Contrast is the cheapest parameter that has to move
+   * the raster: it is a `RangeField` (so it is nameable and driveable), it is in
+   * `createPixelArt`'s argument list, and `applyContrast` (pixelConverter.ts:123)
+   * only short-circuits at the default `1`. Dithering is a `PixelSelect`, which this
+   * file already refuses to click for the same reason as the palette (#166/PG-25),
+   * and "Show Grid" changes only the Pixel-PNG variant. The artifact pair below is
+   * what turns the reopened gate into a claim rather than a wait.
+   */
+  test("the gate closes for the repaint, and the next PNG is the new grid", async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    const errors = trackErrors(page);
+    await openPixel(page);
+
+    const button = exportButton(page, "PNG");
+    const before = await fingerprintImage(
+      page,
+      (await downloadBytes(page, () => button.click(), { extension: "png" })).bytes,
+    );
+
+    await expectRepaintGate(
+      button,
+      () => page.getByLabel("Contrast", { exact: true }).press("End"),
+      "/image-to-pixel contrast",
+    );
+
+    const after = await fingerprintImage(
+      page,
+      (await downloadBytes(page, () => button.click(), { extension: "png" })).bytes,
+    );
+    expectPixelsChanged(before, after, "the export after the gate reopened");
 
     expect(realErrors(errors)).toEqual([]);
   });

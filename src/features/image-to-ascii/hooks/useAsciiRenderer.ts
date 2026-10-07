@@ -49,11 +49,14 @@ export default function useAsciiRenderer({
       clearTimeout(debounceRef.current);
     }
 
+    // PG-39: raised before the debounce, not inside it. `hasResult` still held
+    // the previous frame through all 180 ms, so the button was open over a stale
+    // artifact — measured 91-92 ms of enabled-but-stale on every parameter change.
+    setIsProcessing(true);
+    setError(null);
+
     let active = true;
     debounceRef.current = setTimeout(async () => {
-      setIsProcessing(true);
-      setError(null);
-
       try {
         const result = await imageToAscii(imageSrc, renderOptions);
         if (!active) return;

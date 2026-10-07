@@ -90,6 +90,7 @@ export default function useImageToEmojiMosaic() {
       exportMetadata,
       exportingFormats: exportActions.exportingFormats,
       hasMosaic: Boolean(renderer.mosaic),
+      isProcessing: renderer.isProcessing,
       onCopyText: exportActions.copyText,
       onDownloadImage: exportActions.downloadImage,
       onDownloadJson: exportActions.downloadJson,
