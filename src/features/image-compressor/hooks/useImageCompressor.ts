@@ -1,7 +1,10 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { sourceToCanvas } from "../../../shared/lib/canvasUtils.js";
 import { downloadBlob, exportCanvasToBlob } from "../../../shared/lib/exportImage.js";
-import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
+import {
+  imageExportFormatsInOrder,
+  type ImageFormat,
+} from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
@@ -26,11 +29,12 @@ const DEFAULT_COMPRESSOR_SETTINGS: CompressorSettings = {
   targetKB: 200,
 };
 
-const COMPRESSOR_EXPORT_FORMATS: Array<[string, string]> = [
-  ["jpg", "JPG"],
-  ["webp", "WEBP"],
-  ["png", "PNG"],
-];
+/** JPG first: this is the order the three buttons have always shown. */
+const COMPRESSOR_EXPORT_FORMATS = imageExportFormatsInOrder([
+  "jpg",
+  "webp",
+  "png",
+]);
 
 function getBaseFilename(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "") || "compressed-image";

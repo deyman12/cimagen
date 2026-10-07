@@ -309,6 +309,27 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **The export-format list has one author again, and the guard that missed it now cannot
+  (`PG-38` / `EV-166`, P2).** `tests/unit/export-formats.test.ts` hunted a private copy of the
+  `[format, label]` list by matching the literal run `["png","PNG"], ["jpg","JPG"],
+  ["webp","WEBP"]`. Two features had written those same three pairs in their own order —
+  `image-compressor` as `jpg, webp, png` and `lowres-generator` as `jpg, png, webp` — so the
+  single-source arm reported green while the duplication it exists to prevent sat in the tree
+  (`reports/104` §8). The census now extracts every pair list and compares it to the owner **as a
+  set**, which is what a list of formats is; the two reorderings stay in the file as fixtures that
+  must be caught, beside the ones that must not be (a four-format list that merely contains the
+  three, a two-format list, and the option-object shape a select takes). Both features fold onto
+  the shared pairs through `imageExportFormatsInOrder()`, which is given only the **order** and
+  hands back the owner's own tuples by reference — so no button moved, and that is asserted at the
+  surface as well as in source: `/image-compressor` reads `JPG / WEBP / PNG` and
+  `/lowres-generator` reads `JPG / PNG / WEBP`. Driving the reorder (the compressor's row emitted
+  as `WEBP / PNG / JPG`) turned the new arm red while all eight older arms in that spec stayed
+  green — every one of them asks for a button *by name*, so none of them could see the row
+  reorder. The residual is named rather than folded past: two sites offer the same three formats
+  as `{ value, label }` options (`bluearchive-logo`'s select, whose options carry a per-option
+  description the tuple list has no room for, and the watermark batch panel's inline options), both
+  already in the owner's order, and folding either would need an options-shaped owner with a single
+  author — pinned at two, so a third is a decision rather than drift.
 - **A failed export stops promising a file it will never send (`PG-37`, P2).** The export verb said
   `Exporting...` when it started and `Download started: <file>` when it delivered — and said nothing at all
   when it did not. Driving the built app with the browser's own null verdict on `canvas.toBlob` (the same

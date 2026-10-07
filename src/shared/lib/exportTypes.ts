@@ -34,6 +34,29 @@ export const IMAGE_EXPORT_FORMATS: Array<[ImageFormat, string]> = [
   ["webp", "WEBP"],
 ];
 
+/**
+ * The shared pairs in the order one tool's buttons actually show them.
+ *
+ * Order is the tool's own decision — `image-compressor` and `lowres-generator`
+ * both lead with JPG while this owner leads with PNG — and copying the list to
+ * express that order is how a second source of truth arrives: the copy keeps
+ * rendering after the owner's labels change, and nothing at the surface
+ * notices. So the caller authors only the *order*; every entry it hands back is
+ * one of these tuples, by reference.
+ *
+ * Totality is a pinned fact rather than a runtime check: `IMAGE_EXPORT_FORMATS`
+ * covering every `ImageFormat` key is asserted by
+ * `tests/unit/export-formats.test.ts`, which is what makes the lookup below
+ * unconditionally defined.
+ */
+export function imageExportFormatsInOrder(
+  order: readonly ImageFormat[],
+): Array<[ImageFormat, string]> {
+  return order.map(
+    (format) => IMAGE_EXPORT_FORMATS.find(([key]) => key === format)!,
+  );
+}
+
 export type ExportFormatOption = {
   value: ImageFormat;
   label: string;

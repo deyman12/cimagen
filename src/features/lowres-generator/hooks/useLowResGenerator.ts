@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { downloadBlob } from "../../../shared/lib/exportImage.js";
+import { imageExportFormatsInOrder } from "../../../shared/lib/exportTypes.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
@@ -24,11 +25,12 @@ const DEFAULT_LOW_RES_SETTINGS: LowResSettings = {
   reduceColors: false,
 };
 
-const LOW_RES_EXPORT_FORMATS: Array<[string, string]> = [
-  ["jpg", "JPG"],
-  ["png", "PNG"],
-  ["webp", "WEBP"],
-];
+/** JPG first: this is the order the three buttons have always shown. */
+const LOW_RES_EXPORT_FORMATS = imageExportFormatsInOrder([
+  "jpg",
+  "png",
+  "webp",
+]);
 
 function getBaseFilename(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "") || "lowres-image";

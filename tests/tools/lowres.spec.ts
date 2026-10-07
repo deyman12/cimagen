@@ -107,4 +107,29 @@ test.describe("low-res generator", () => {
 
     expect(realErrors(errors)).toEqual([]);
   });
+
+  /**
+   * PG-38 read this list off the shared owner and kept only the order local. The
+   * rerun arm above asks for `JPG` by name, so it could not see a reorder — the
+   * one thing the fold promised would not happen. The unit guard pins the same
+   * order in source; this is the visible half of the claim.
+   */
+  test("the three export buttons are offered in this tool's order", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/lowres-generator"));
+
+    const jpg = page.getByRole("button", { name: "JPG", exact: true });
+    await expect(jpg, "the export row renders").toBeVisible({ timeout: 20_000 });
+    const labels = await page
+      .getByRole("button", { name: /^(JPG|PNG|WEBP)$/ })
+      .allTextContents();
+    expect(
+      labels.map((label) => label.trim()),
+      "the row a user reads left to right",
+    ).toEqual(["JPG", "PNG", "WEBP"]);
+    expect(realErrors(errors)).toEqual([]);
+  });
 });
+

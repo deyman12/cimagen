@@ -56,6 +56,30 @@ test.describe("image-compressor: the tool surface", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
+  /**
+   * PG-38 read this tool's `[format, label]` list off the shared owner and kept
+   * only the order local. Every other arm in this file asks a button by name, so
+   * none of them could see a reorder — which is the one thing the fold promised
+   * would not happen. This is the visible half of that promise; the source pin in
+   * `tests/unit/export-formats.test.ts` is the half that says *why* the order is
+   * the tool's own and not the owner's.
+   */
+  test("the three export buttons are offered in this tool's order", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await openCompressor(page);
+
+    const labels = await page
+      .getByRole("button", { name: /^(JPG|WEBP|PNG)$/ })
+      .allTextContents();
+    expect(
+      labels.map((label) => label.trim()),
+      "the row a user reads left to right",
+    ).toEqual(["JPG", "WEBP", "PNG"]);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test("a loaded image unlocks export and the metadata cells report real state", async ({
     page,
   }) => {
