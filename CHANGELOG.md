@@ -519,6 +519,42 @@ release boundary, because no release has been cut.
   filling the wrong field now cannot. Gates: tsc×2 clean, lint 0e/**89w** (unchanged), unit **607/57**, new guard
   **36/36**, full browser suite **527/527** (4.9 m, zero flaky — the +36 are this guard's arms).
 
+- **A control the page hid from the eye was still a tab stop, and an enabled export was serving the previous picture
+  (`PG-25`, declared P3 — it held two P1s).** The row opened as *"the suite's page boot is load-sensitive"*. Costing
+  the boot says it is not: **1,884** contended boots p50 **379 ms** / max **627 ms**, per-route first paint max **436
+  ms**, and **695** browser contexts in 120 s with **0** connection refusals — what the suite actually pays is ~**5.9**
+  TIME_WAIT sockets per boot, which is `localhost` plus a fresh context, not the app. Three things come out of that
+  bucket. **(1)** A closed `CreatorSelect` panel is `opacity-0 pointer-events-none`, and the keyboard honours neither:
+  **136** invisible tab stops measured on the built app — **135** select options across the 16 routes that render a
+  select (21 on `/image-to-pixel` alone) plus the home page's hidden "Back to top". `role="listbox"` exists in exactly
+  **one** file, so one `inert` on that owner and one on the back-to-top button buy them all back; the count is now
+  **0**, pinned as the mobile floor's new sixth claim on 33 routes × 2 widths with a **two-limb mutant** (an injected
+  `opacity:0` button must be reported, the same button inside `inert` must not — a one-limb guard would defend the
+  opposite of the fix). The trigger also gained `aria-expanded`/`aria-controls`, so the disclosure state is announced.
+  **(2)** `/html-to-image` disabled its export on `!capturedCanvas` — and during the tool's own 260 ms debounce that
+  value **is the previous document**. Measured on the pre-fix build: **16/16** clicks at fill+0/100/200/300 ms
+  exported the replaced document, every one with the button already enabled, each raster 1568×1028 with zero red
+  pixels where its centre should have been `#ff0000`. It now raises `isRendering` synchronously in the scheduling
+  effect (before the `setTimeout`, so the flag covers the window and not just the paint) and puts it in the gate:
+  **28/28** fresh across fill+0…2000 ms, button enabled **0/4** in exactly the windows that were stale. The durable
+  half is a new spec arm — after a markup change the PNG button must go *disabled*, then enabled, then the artifact
+  must carry ≥90,000 pixels of the new block and **zero** of the old. It is the first assertion in that file that can
+  see the window: its existing settle signal polls the preview canvas's *dimensions*, and both documents paint
+  1568×1028. **(3)** PG-35's six "gates on a produced value" exemptions were measured rather than assumed, and a
+  produced value is not a fresh one: upload A, upload B, click the instant the control answers → **A's artifact
+  18/18**, zero fresh, control enabled on arrival 18/18 (`lowres-face-photo.png` carrying `lowres-text-image.png`'s
+  bytes, `face-photo.svg` carrying text-image's SVG). Six P1s on six live routes, opened as **PG-39** with the table
+  attached instead of six product fixes riding along inside a test row. `#166`'s panel-transform race closes as
+  measured-and-not-reproducible: the panel scales `95 → 100` from `origin-top`, so its top edge travels **0.00 px**,
+  and a `force: true` click at open+0/20/40/80/120/200/400 ms committed the tapped value **6/6** at every window on
+  three routes, zero wrong-target — and the `inert` fix did not take the animation away (closed reads `opacity 0,
+  inert true`, rest reads `opacity 1, inert false`, transitions registered between). Gates: tsc×2 clean, lint
+  0e/**89w** (unchanged), unit **672** (membership moved exempt → gated; the count did not), browser **500** (532 →
+  500: the width matrix now boots each route once — legitimate because the resized floor is *byte-equal* to a fresh
+  boot on **33/33** routes — and the new gate arm is +1). One run in three lost `/ico-converter`'s boot poll with an
+  almost-empty `main` and was green either side of it; locally `retries: 0`, so that transient turns the gate red.
+  Recorded as a residual — a retry policy is an owner decision about what a red gate means, not something to slip in.
+
 - **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
   rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
   disabled fade again; **5** did, byte-identical (`face-blur`'s and `image-upscaler`'s result-details cards,

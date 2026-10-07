@@ -194,6 +194,7 @@ export default function useHtmlToImage() {
       assetIssueNotice,
       capturedCanvas: renderer.result?.canvas || null,
       exportFormats: EXPORT_FORMATS,
+      isRendering: renderer.isRendering,
       metadata: exportMetadata,
       onExport: (format: HtmlExportFormat) =>
         exportCapture(renderer.result?.canvas || null, format),

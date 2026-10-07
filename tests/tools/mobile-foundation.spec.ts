@@ -7,13 +7,15 @@ import { uploadImage } from "../helpers/upload";
 // the roadmap names: ~390x844 (phone) and ~768x1024 (tablet). The >=1280 shape
 // is a different layout (the 420 px rail) and is deliberately not claimed here.
 //
-// Five claims, each measured by reports/83 before it was written:
+// Six claims, five measured by reports/83 before they were written and the
+// sixth by PG-25 on the way to ruling the flake out:
 //   1. the document never scrolls sideways
 //   2. no control sits mostly off-screen
 //   3. every visible target is >= 24x24 CSS px (WCAG 2.5.8 Target Size
 //      Minimum), with the exceptions that recommendation lists
 //   4. a `.truncate` block is not cut off below readable width
 //   5. after a real upload, the filename the app shows is not cut off
+//   6. a control hidden by opacity is not left in the tab order (PG-25)
 //
 // Claim 4 leaves the prose option descriptions alone on purpose: `CreatorSelect`
 // clips its description at every width — 145 px in the desktop rail, 263 px on a
@@ -118,6 +120,36 @@ const FLOOR_PROBE = (floorPx: number): Floor => {
     }
   }
 
+  // Claim 6 — a control the page hides from the eye and the mouse must be hidden
+  // from the keyboard too. `opacity: 0` is presentation only: it leaves the
+  // element a real tab stop and a node in the accessibility tree, so Tab lands on
+  // a button nobody can see. Measured on the built app before the fix: 135 closed
+  // `CreatorSelect` options across the 16 routes that render a select (21 on
+  // `/image-to-pixel` alone), plus the home page's "Back to top". `inert` — like
+  // `display:none` and `visibility:hidden` — is
+  // what removes a subtree from all three, and an opacity read cannot tell the
+  // two apart, so this claim tests the `inert` ancestry as well as the chain.
+  const opacityChain = (el: Element): number | null => {
+    let node: Element | null = el;
+    let value = 1;
+    while (node) {
+      const cs = getComputedStyle(node);
+      if (cs.display === "none" || cs.visibility === "hidden") return null;
+      value *= parseFloat(cs.opacity);
+      node = node.parentElement;
+    }
+    return value;
+  };
+  for (const el of Array.from(document.querySelectorAll(SELECTOR))) {
+    if ((el as HTMLElement).tabIndex < 0) continue;
+    if ("disabled" in el && (el as { disabled?: unknown }).disabled === true) continue;
+    if (el.closest("[inert]")) continue;
+    const alpha = opacityChain(el);
+    if (alpha !== null && alpha < 0.01) {
+      violations.push({ claim: "hiddenstop", detail: say(el) });
+    }
+  }
+
   return { violations, interactive };
 };
 
@@ -125,7 +157,35 @@ async function readFloor(page: Page): Promise<Floor> {
   return page.evaluate(FLOOR_PROBE, FLOOR_PX);
 }
 
-async function openRoute(page: Page, path: string, width: number): Promise<void> {
+/**
+ * The floor, sampled until two consecutive reads agree. The shell's mount fade
+ * is `fadeIn 0.3s` (`src/index.css:169`) and the probe's `shown()` reads opacity,
+ * so one read taken on arrival measures the animation, not the layout. Measured
+ * on the built app across all 33 routes: the reading stops moving at 324 ms
+ * (p50) after the paint poll, max 649 ms — which is what the fixed 800 ms sleep
+ * this replaces was tuned against. Polling the state instead of sleeping means a
+ * loaded machine boots faster and a contended one waits longer, instead of the
+ * contended one red.
+ */
+async function settledFloor(page: Page): Promise<Floor> {
+  let previous = "";
+  for (let round = 0; round < 8; round += 1) {
+    await page.waitForTimeout(120);
+    const floor = await readFloor(page);
+    const json = JSON.stringify(floor);
+    if (json === previous) return floor;
+    previous = json;
+  }
+  return JSON.parse(previous) as Floor;
+}
+
+/** The second width of the matrix: no `goto`, only a viewport change. */
+async function resizeTo(page: Page, width: number): Promise<Floor> {
+  await page.setViewportSize({ width, height: 1024 });
+  return settledFloor(page);
+}
+
+async function openRoute(page: Page, path: string, width: number): Promise<Floor> {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
   await page.goto(appUrl(path), { waitUntil: "domcontentloaded" });
   await expect
@@ -134,7 +194,10 @@ async function openRoute(page: Page, path: string, width: number): Promise<void>
       { message: `main rendered for ${path}`, timeout: 20_000 },
     )
     .toBeGreaterThan(40);
-  await page.waitForTimeout(800);
+  // Fonts are layout input, and the shell's font bill is 2,246,612 bytes: a
+  // `.truncate` box is only comparable once they are real. Wait for the state.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  return settledFloor(page);
 }
 
 test.describe("mobile floor", () => {
@@ -142,8 +205,7 @@ test.describe("mobile floor", () => {
     page,
   }) => {
     const errors = trackErrors(page);
-    await openRoute(page, "/", 390);
-    const baseline = await readFloor(page);
+    const baseline = await openRoute(page, "/", 390);
     expect(baseline.interactive, "the probe must see controls").toBeGreaterThan(4);
     expect(baseline.violations, "home @390 must be clean before an injection proves anything").toEqual([]);
 
@@ -181,6 +243,23 @@ test.describe("mobile floor", () => {
       };
       mkCheck(40, 12);
       mkCheck(200, 30);
+
+      // Claim 6's mutant, and its control. A button in an `opacity:0` box is a
+      // real tab stop, so the probe must name it; the same box with `inert` is
+      // exactly what the owner now ships, so it must stay clean. Without the
+      // second limb the claim could only ever say "anything hidden is a breach",
+      // which is the opposite of the fix it is supposed to guard.
+      const mkHidden = (inert: boolean): void => {
+        const box = document.createElement("div");
+        box.style.cssText = "opacity:0";
+        if (inert) box.setAttribute("inert", "");
+        const b = document.createElement("button");
+        b.textContent = inert ? "inert-hidden-stop" : "visible-to-tab";
+        box.appendChild(b);
+        document.body.appendChild(box);
+      };
+      mkHidden(false);
+      mkHidden(true);
     });
 
     const after = await readFloor(page);
@@ -195,17 +274,28 @@ test.describe("mobile floor", () => {
       expect.stringContaining("12x12"),
       expect.stringContaining("target 40x12"),
     ]);
+    expect(
+      after.violations.filter((v) => v.claim === "hiddenstop").map((v) => v.detail),
+      "claim 6 names the opacity-hidden stop and lets the inert one go",
+    ).toEqual([expect.stringContaining("visible-to-tab")]);
 
     expect(realErrors(errors)).toEqual([]);
   });
 
+  // One boot per route, both widths. Measured on the built app: for all 33
+  // routes the floor sampled after `setViewportSize` from the other width is
+  // byte-equal to the floor of a fresh boot at that width, and nothing in `src/`
+  // reads `innerWidth` or `matchMedia` — the two widths are CSS media queries,
+  // so a resize really is the same layout. That halves the spec's page loads
+  // (66 → 33) and its font bills, which is the load this row is about.
   for (const route of appRoutes) {
-    for (const width of WIDTHS) {
-      test(`${route.path} @ ${width}`, async ({ page }) => {
-        const errors = trackErrors(page);
-        await openRoute(page, route.path, width);
-
-        const floor = await readFloor(page);
+    test(`${route.path} @ ${WIDTHS.join(" + ")}`, async ({ page }) => {
+      const errors = trackErrors(page);
+      for (const [index, width] of WIDTHS.entries()) {
+        const floor =
+          index === 0
+            ? await openRoute(page, route.path, width)
+            : await resizeTo(page, width);
         expect(floor.interactive, `${route.path} @${width} must expose controls to the probe`).toBeGreaterThan(
           4,
         );
@@ -213,10 +303,10 @@ test.describe("mobile floor", () => {
           floor.violations.map((v) => `${v.claim}: ${v.detail}`),
           `${route.path} @${width} breaches the mobile floor`,
         ).toEqual([]);
+      }
 
-        expect(realErrors(errors)).toEqual([]);
-      });
-    }
+      expect(realErrors(errors)).toEqual([]);
+    });
   }
 
   // Claim 5 — the phone break the census found on the upload leg: a preview

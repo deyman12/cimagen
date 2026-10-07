@@ -14,16 +14,26 @@ import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 // One column of that census was wrong and is corrected here: `/html-to-image`'s
 // buttons. It renders its built-in document by itself, so `disabled={!capturedCanvas}`
 // clears with no user action, and both census reads caught the page mid-render and
-// recorded "disabled". Full-suite contention re-ordered that race and said so. The
-// pin below is the settled state, and the route is flagged `settles` so the wait is
-// explicit instead of incidental. Same lesson as `shared-color-field.spec.ts`'s
-// "counting before the chunk lands measures an empty column", from the other side:
-// counting before a self-render lands measures the pre-render product.
+// recorded "disabled". The pin below is the settled state. Same lesson as
+// `shared-color-field.spec.ts`'s "counting before the chunk lands measures an
+// empty column", from the other side: counting before a self-render lands
+// measures the pre-render product.
 //
 // Button names are `textContent`, not the accessible name, because two cards put a
 // description paragraph inside the button (bluearchive-logo's format grid) and the
 // census measured them the same way on both sides of the fold. A trailing "?"
 // means disabled at rest.
+//
+// Every route's names are now **polled** to the settled list. They used to be read
+// once for every route except a hand-authored `settles` membership of one
+// (`/html-to-image`). `PG-35` put a busy flag into nine more export gates, so a
+// route that renders itself on arrival was disabled for the length of that render,
+// and a full-suite run under load read `/bluearchive-logo` mid-render and got
+// `["Download PNG?", "Copy PNG?"]` where the settled answer is undecorated — the
+// same test green when driven alone. The table's opt-in had gone stale the moment
+// that phase landed: 1 loss in 3 full runs of 532 tests, in a file nothing else
+// touched. An opt-in list cannot be maintained against a code shape that changes
+// in other phases, so the branch is gone rather than re-pinned.
 //
 // One row of this table has since moved on purpose, and says so: `/ico-converter`'s
 // caption and button label were rewritten by PG-33 (`reports/114`) when its export
@@ -39,14 +49,6 @@ type CardFacts = {
   was4Up?: boolean;
   /** Was a 16px box with no card shadow before the fold; now the shell's box. */
   wasPlainBox?: boolean;
-  /**
-   * The route renders itself — `html-to-image` paints its built-in document and
-   * `disabled={!capturedCanvas}` clears with no user action — so the button list
-   * is only stable *after* it settles. Read early, the same route answers the
-   * opposite question; the throwaway census did exactly that and this table first
-   * copied its answer.
-   */
-  settles?: boolean;
 };
 
 const CARDS: Record<string, CardFacts> = {
@@ -112,7 +114,6 @@ const CARDS: Record<string, CardFacts> = {
     buttons: ["PNG", "JPG", "WEBP"],
     was4Up: true,
     wasPlainBox: true,
-    settles: true,
   },
   "/ico-converter": {
     heading: "Export",
@@ -322,10 +323,6 @@ test.describe("PG-09 export-card chrome has one owner", () => {
       ROUTES.filter((r) => CARDS[r]!.heading !== "Export"),
       "the one card with its own heading wording",
     ).toEqual(["/html-to-image"]);
-    expect(
-      ROUTES.filter((r) => CARDS[r]!.settles),
-      "the one route that renders itself, so its controls are live with no user action",
-    ).toEqual(["/html-to-image"]);
   });
 
   for (const route of ROUTES) {
@@ -382,15 +379,11 @@ test.describe("PG-09 export-card chrome has one owner", () => {
         await page.setViewportSize({ width: 1280, height: 900 });
       }
 
-      if (facts.settles) {
-        await expect
-          .poll(() => buttonNames(card), {
-            message: `${route}: controls after its own render lands`,
-          })
-          .toEqual(facts.buttons);
-      } else {
-        expect(await buttonNames(card), `${route}: payload`).toEqual(facts.buttons);
-      }
+      await expect
+        .poll(() => buttonNames(card), {
+          message: `${route}: controls at rest, after whatever it renders itself`,
+        })
+        .toEqual(facts.buttons);
       expect(realErrors(errors), `${route}: no page errors`).toEqual([]);
     });
   }

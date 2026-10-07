@@ -29,6 +29,7 @@ export default function CreatorSelect<T extends string>({
   // measured in Chromium as "Format PNG", and it keeps `getByLabel` working.
   const captionId = useId();
   const valueId = useId();
+  const panelId = useId();
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value) || options[0],
     [options, value],
@@ -64,6 +65,8 @@ export default function CreatorSelect<T extends string>({
       <button
         type="button"
         aria-labelledby={label ? `${captionId} ${valueId}` : undefined}
+        aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => {
           if (!disabled) {
             setOpen((current) => !current);
@@ -102,7 +105,17 @@ export default function CreatorSelect<T extends string>({
         />
       </button>
 
+      {/* `opacity-0 pointer-events-none` hides the panel from the eye and the
+          mouse but not from the keyboard: measured on the built app, its option
+          buttons were reachable tab stops while closed — 135 of them across the
+          16 routes that render a select, 21 on `/image-to-pixel` alone. `inert`
+          is what takes a subtree out of the tab order and the accessibility
+          tree. The open animation is left alone on purpose: it is what the panel
+          has always done, and the option-click race (#166) is measured
+          separately. */}
       <div
+        id={panelId}
+        inert={!open}
         className={`absolute z-20 mt-2 w-full rounded-lg border overflow-hidden transition-all origin-top ${open ? "opacity-100 scale-y-100" : "opacity-0 scale-y-95 pointer-events-none"}`}
         style={{
           borderColor: "var(--border-color)",

@@ -349,6 +349,39 @@ test.describe("html-to-image exported raster", () => {
     expect(second.name).not.toBe(first.name);
   });
 
+  test("the gate closes for the debounce, so the instant the button enables the artifact is current", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    trackErrors(page);
+    await openFragmentMode(page, RED_BLOCK);
+
+    const png = page.getByRole("button", { name: "PNG", exact: true }).first();
+    await expect(png).toBeEnabled();
+
+    await page.getByLabel("HTML Markup").fill(GREEN_BLOCK);
+    // The user-facing half of the fix. `settledCanvas` above can only see the
+    // *size* of the preview, and both documents paint 1568x1028, which is how a
+    // 260 ms stale window survived every dimension claim in this file. Measured
+    // before the gate: the control was enabled for the whole window and a click
+    // at fill+0..300 ms returned the previous document 4/4 times.
+    await expect(png, "disabled while the debounced render is owed").toBeDisabled();
+
+    await expect(png, "enabled by the render that produced the artifact").toBeEnabled();
+    const download = await expectDownload(page, () => png.click(), {
+      extension: "png",
+    });
+    const filePath = (await download.path())!;
+    expect(
+      await countPngColor(page, filePath, [0, 255, 0]),
+      "the frame the button advertised",
+    ).toBeGreaterThanOrEqual(90_000);
+    expect(
+      await countPngColor(page, filePath, [255, 0, 0]),
+      "not the frame before it",
+    ).toBe(0);
+  });
+
   test("zero chrome leaves exactly the viewport raster", async ({ page }) => {
     test.setTimeout(240_000);
     trackErrors(page);

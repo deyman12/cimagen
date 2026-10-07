@@ -42,11 +42,17 @@ export default function useHtmlRenderer({
       clearTimeout(debounceRef.current);
     }
 
+    // Set before the debounce, not inside it: the 260 ms window is exactly when
+    // a user who typed and clicked lands, and `capturedCanvas` still holds the
+    // previous document through all of it. Measured on the built app: a PNG
+    // clicked at fill+0..300 ms exported the previous document 4/4 times (zero
+    // red pixels in a 1568x1028 raster whose centre should have been #ff0000),
+    // and the export button was enabled for every one of those clicks.
+    setIsRendering(true);
+    setError(null);
+
     let active = true;
     debounceRef.current = setTimeout(async () => {
-      setIsRendering(true);
-      setError(null);
-
       try {
         const capture =
           sourceMode === "html"

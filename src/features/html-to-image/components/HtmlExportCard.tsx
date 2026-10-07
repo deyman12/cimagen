@@ -7,6 +7,7 @@ export default function HtmlExportCard({
   assetIssueNotice,
   capturedCanvas,
   exportFormats,
+  isRendering,
   metadata,
   onExport,
 }: HtmlExportCardProps) {
@@ -35,7 +36,7 @@ export default function HtmlExportCard({
           <ExportActionButton
             key={format}
             onClick={() => onExport(format)}
-            disabled={!capturedCanvas}
+            disabled={!capturedCanvas || isRendering}
           >
             <Download size={16} />
             {label}

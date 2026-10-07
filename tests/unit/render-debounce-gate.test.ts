@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
  * names a file well. A site joins by shape: a `useState(false)` busy flag whose setter
  * is written **inside a `useEffect` that contains a `setTimeout`**, in a feature that
  * also downloads something. That single rule finds **21** features. `isDirty` and
- * `isDragging` are excluded because their setters live in other effects; the seven
+ * `isDragging` are excluded because their setters live in other effects; the remaining
  * output-state features and the four export-time producers are excluded by *named
  * exemption*, each with a structural proof.
  *
@@ -29,14 +29,24 @@ import { describe, expect, it } from "vitest";
  *    nothing about the window — the shape that shipped.
  *  - **gate** — an export `disabled:` expression mentions that same flag.
  *
- * Ten sites pass (the nine creator routes plus `image-adjust`, whose
- * `disabled: !hasCanvas || isAdjusting` was the in-repo precedent this phase copied).
- * Eleven are exempt and stay exempt only while their proof holds: seven gate on a
- * *produced value* (`svgOutput`, `hasPixelArt`, …) rather than on a canvas ref, which
- * is the honest shape and was measured honest from the first click in `reports/109` §3
- * — but their freshness rests on that value, and this guard cannot see when the value
- * was produced, which is exactly the residual this row closes with rather than fixes;
- * and four re-derive the artifact at click time, like `advanced-cropper` scales at
+ * Eleven sites pass (the nine creator routes PG-35 measured, `image-adjust` — the
+ * `disabled: !hasCanvas || isAdjusting` precedent that pass copied — and
+ * `html-to-image`). `html-to-image` only joined after PG-25 re-measured it. PG-35 had
+ * exempted it on the proof "gates on the captured canvas value", and that proof is the
+ * defect: `capturedCanvas` is `renderer.result?.canvas`, which during the 260 ms
+ * debounce *is* the previous document. A PNG clicked at fill+0..300 ms exported that
+ * previous document 4/4 times (zero red pixels in a 1568×1028 raster whose centre
+ * should have been `#ff0000`), button enabled for every click. Reading a produced value
+ * keeps a button dark until output exists; it says nothing about whether that output is
+ * current, so a route whose produced value survives the next render needs the paint in
+ * its gate as well.
+ *
+ * Ten are exempt, each holding to one of two structural proofs, and neither proof is a
+ * freshness claim. Six gate on a *produced value* (`svgOutput`, `hasPixelArt`, …)
+ * rather than on a canvas ref — the honest mechanism, but their freshness rests on a
+ * value this guard cannot see the production time of, which is exactly the assumption
+ * `html-to-image` just falsified. Those six are this row's residual, not its alibi. The
+ * other four re-derive the artifact at click time, like `advanced-cropper` scales at
  * export time, so their download can never be one frame behind.
  */
 
@@ -165,8 +175,8 @@ const EXEMPT: Array<{
   why: string;
 }> = [
   // Gate reads a produced value, so it is one honest shape removed from this arm: it
-  // cannot be stale-by-input, but nothing here proves when the value was produced.
-  { feature: "html-to-image", proof: { kind: "gate-needle", needle: "capturedCanvas" }, why: "gates on the captured canvas value" },
+  // cannot be stale-by-input, but nothing here proves when the value was produced —
+  // `html-to-image` is the route where that gap turned out to be a defect.
   { feature: "image-to-ansi-art", proof: { kind: "gate-needle", needle: "ansiResult" }, why: "gates on the produced frame" },
   { feature: "image-to-ascii", proof: { kind: "gate-needle", needle: "hasResult" }, why: "gates on the produced text" },
   { feature: "image-to-emoji-mosaic", proof: { kind: "gate-needle", needle: "hasMosaic" }, why: "gates on the produced mosaic" },
@@ -192,11 +202,12 @@ const EXEMPT_FEATURES = EXEMPT.map((e) => e.feature).sort();
  */
 const SCALES_AT_EXPORT = "advanced-cropper";
 
-/** The nine creator routes PG-35 measured, plus the `image-adjust` precedent. */
+/** The nine creator routes PG-35 measured, the `image-adjust` precedent and `html-to-image`. */
 const GATED_FEATURES = [
   "blackpink-creator",
   "bluearchive-logo",
   "duotone-creator",
+  "html-to-image",
   "image-adjust",
   "paperwriter-creator",
   "phlogo-creator",
