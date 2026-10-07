@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useBeforeAfterSlider from "../../../shared/hooks/useBeforeAfterSlider.js";
 import {
   drawCanvasSurface,
@@ -42,17 +42,6 @@ export default function usePixelPreview({
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const comparisonSlider = useBeforeAfterSlider(50);
 
-  const previewScale = useMemo(() => {
-    if (!pixelArt) {
-      return 8;
-    }
-
-    return Math.max(
-      2,
-      Math.min(18, Math.floor(520 / Math.max(pixelArt.width, pixelArt.height))),
-    );
-  }, [pixelArt]);
-
   useEffect(() => {
     if (!imageSrc) {
       setPixelArt(null);
@@ -89,6 +78,19 @@ export default function usePixelPreview({
           outline: settings.outline,
           background: backgroundValue,
         });
+
+        // PG-40: the zoom is read off the artifact that just arrived, not off
+        // `pixelArt` state. As a `useMemo` it was also a dependency of this
+        // effect, so every new artifact re-scheduled the whole pipeline once at
+        // the fallback 8 and once at the settled zoom — measured 6 ms of open
+        // gate followed by 185 ms of *false* disable, the second pass costing a
+        // full `createPixelArt` + decode. The exported PNG never read this
+        // number (it is built from `pixelArt` and `settings.outputScale`), which
+        // is why the duplicated pass could only ever be wasted work.
+        const previewScale = Math.max(
+          2,
+          Math.min(18, Math.floor(520 / Math.max(result.width, result.height))),
+        );
 
         const processedCanvas = renderPixelArtCanvas(result, {
           scale: previewScale,
@@ -139,7 +141,7 @@ export default function usePixelPreview({
         clearTimeout(debounceRef.current);
       }
     };
-  }, [backgroundValue, imageSrc, previewScale, settings]);
+  }, [backgroundValue, imageSrc, settings]);
 
   return {
     comparisonSlider,

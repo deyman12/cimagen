@@ -57,6 +57,42 @@ async function exportArtifact(page: Page, name: string, extension: string) {
   return file;
 }
 
+/**
+ * PG-40's instrument. The row is about how many times one artifact is painted,
+ * which no `toBeEnabled` can see: the pipeline ran twice and only the *second*
+ * frame survives to be asserted on, so the evidence is the sequence of canvas
+ * sizes and it has to be collected while it happens. 4 ms sampling is nowhere near
+ * the resolution the defect needs — the two paints are ~190 ms apart.
+ */
+async function watchPaints(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    type PaintWindow = Window & {
+      __paints?: { seen: string[]; handle: ReturnType<typeof setInterval> };
+    };
+    const w = window as PaintWindow;
+    const sizes = () =>
+      [...document.querySelectorAll("canvas")]
+        .map((c) => `${c.width}x${c.height}`)
+        .join(",");
+    const seen: string[] = [];
+    const tick = (): void => {
+      const now = sizes();
+      if (seen[seen.length - 1] !== now) seen.push(now);
+    };
+    if (w.__paints) clearInterval(w.__paints.handle);
+    tick();
+    w.__paints = { seen, handle: setInterval(tick, 4) };
+  });
+}
+
+/** Every distinct canvas-size frame observed since `watchPaints`, minus `from`. */
+async function paintsAfter(page: Page, from: string): Promise<string[]> {
+  const seen = await page.evaluate(
+    () => ((window as unknown as { __paints?: { seen: string[] } }).__paints?.seen) ?? [],
+  );
+  return seen.filter((size) => size !== from && size !== "");
+}
+
 test.describe("image-to-pixel: the tool surface", () => {
   test("the output scale is the size of the file, not a caption", async ({
     page,
@@ -173,5 +209,46 @@ test.describe("image-to-pixel: the tool surface", () => {
     expectPixelsChanged(before, after, "the export after the gate reopened");
 
     expect(realErrors(errors)).toEqual([]);
+  });
+
+  /**
+   * PG-40 — the number that sizes the preview was both derived from the artifact
+   * and a dependency of the effect that produces it, so every artifact was painted
+   * twice: once at a zoom belonging to the *previous* picture, once at its own.
+   * Measured on the built app before the fix (`.scratch/pg40-probe.mjs`,
+   * `.scratch/pg40-probe2.mjs`, `reports/123`): an upload painted `64×64` then
+   * `144×144` **191 ms** later, having opened the export gate for 4–6 ms in
+   * between; replacing it with the OCR sample painted `1350×882` — the new 75×49
+   * grid at the old 8×8 grid's zoom — before settling at `450×294`. One arm per
+   * shape, and the sizes are this formula's output (`2`/`18`/`520`, pinned by
+   * `pixel-preview-single-pass.test.ts`), not a transcription of a lucky run.
+   */
+  test("one artifact is painted once, at its own zoom", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/image-to-pixel"), { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1_000);
+
+    await watchPaints(page);
+    await uploadFile(page, FIXTURES.smallImage);
+    await expect(
+      pngButton(page),
+      "the gate opens when the pass is over",
+    ).toBeEnabled({ timeout: 30_000 });
+    await page.waitForTimeout(700);
+    expect(
+      await paintsAfter(page, "300x150,300x150"),
+      "an 8×8 grid lands at its settled zoom in one paint — a fallback frame would read as two",
+    ).toEqual(["144x144,144x144"]);
+
+    await watchPaints(page);
+    await uploadFile(page, FIXTURES.sampleOcr);
+    await page.waitForTimeout(1_500);
+    expect(
+      await paintsAfter(page, "144x144,144x144"),
+      "a replacement borrows no zoom from the picture it replaces",
+    ).toEqual(["450x294,450x294"]);
+
+    expect(realErrors(errors), "no console or network failures").toEqual([]);
   });
 });

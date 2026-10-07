@@ -647,6 +647,26 @@ release boundary, because no release has been cut.
   claim; the double pass is PG-40's to fix. Gates: tsc×2 clean, lint 0e/**89w** (unchanged), unit **672**, browser
   **506** (+6 — one artifact arm per route).
 
+- **One artifact is painted once, at its own zoom.** PG-40, the row the bullet above opened. `previewScale` was a
+  `useMemo` over `pixelArt` *and* a dependency of the effect that calls `setPixelArt`, so every new artifact ran the
+  whole pipeline twice — once at the fallback **8**, once at the settled zoom. Measured on the built app with a 4 ms
+  sampler: an upload painted `64×64` and then `144×144` **191 ms** later; replacing the image painted `1350×882`
+  (the new 75×49 grid drawn at the *old* zoom 18 — a 9× oversized canvas) before `450×294`, **313 of 614 ms** spent on
+  a frame nothing ever showed. The gate opened between the two for **4–6 ms** in two runs and never opened in a third,
+  which is why a `requestAnimationFrame` sampler missed it entirely and reported "0 transitions". The zoom is now read
+  off the artifact that just arrived (`Math.max(result.width, result.height)`) and is out of the dep array. Nothing
+  about the picture changed: the settled rasters are byte-identical pre/post (`5862f35a`, `dbdb119c`, `661f19c2`) and
+  so is the exported PNG (`ed7e5bc4`, 338 B) — the export never read `previewScale`, only `pixelArt` and
+  `settings.outputScale`, which is what made the second pass pure waste. Settle is **256→201 ms** for an upload and
+  **614→301 ms** for a replacement. Guarded by a **6-arm** ledger on the shipped hook (dep array is exactly
+  `[backgroundValue, imageSrc, settings]`; `createPixelArt` before the zoom before `renderPixelArtCanvas`; one
+  artifact = one `createPixelArt` + one `sourceToCanvas`; the clamp parsed out of the source and *executed*, so
+  `8×8→144` and `75×49→450×294` are the shipped formula's own answers, not the spec's; the frozen pre-fix `useMemo`
+  refused) plus a browser leg that asserts the **paint sequence**, proven red on a rebuild of the pre-fix hook
+  (**1 failed, 3 passed**, received `+ "64x64,64x64"`). Two residuals stated rather than smoothed: the 4 ms
+  open-window itself is asserted nowhere, and `previewMeta.previewScale` is still carried to the card and unread.
+  Gates: tsc×2 clean, lint 0e/**89w** (held), unit **704/63**, browser **507/507** in one clean run (4.5 m),
+  **−25 B** over an unchanged **116** chunks. `reports/123`.
 
 - **Five surfaces that were still fading their disabled export buttons now grey them, and the last card that
   rendered its metadata four-across renders it two-across.** PG-29's docblock claims no card hand-writes the
