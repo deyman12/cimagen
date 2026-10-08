@@ -362,6 +362,24 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **A model download now lands on a legible "stored" beat instead of vanishing (Roadmap 05,
+  Q5-3 — `reports/137`).** Dogfooding read an ~11.5 MB download as "the modal disappeared
+  immediately," and the temptation was to call the lifecycle broken. Instrumented across the
+  four storage layers with the browser's own Resource Timing — not wall-clock — it is not:
+  CimaGen's Cache Storage copy writes, deletes to zero, and rewrites correctly; a `304` proves
+  the browser keeps a *separate* HTTP cache this page can neither see nor empty, and a measured
+  re-download re-transferred the full runtime, so "instant" was a cache/already-stored effect,
+  never a lost byte. What the code was missing was honesty about the outcome: the gate now holds
+  one short `ready` frame ("Model files ready — stored on this device") before closing, so an
+  instant store reads as *stored* rather than a modal swallowed by the tool. The beat claims a
+  fact about the vault and never a transfer size, and it is **cosmetic** — the tool is released the
+  moment the bytes land, not when the frame closes, so the dwell adds no latency to any later step
+  (an A/B proved a version that gated the tool on the dwell regressed `upscaler.spec.ts`, whose
+  two-consent flow the dwell would otherwise shift into an open dropdown). A stored download cannot
+  be cancelled out from under the tool, the dialog's accessible name stays matchable by the consent
+  helpers across all three phases, and the existing cache-honest copy (a re-download "may transfer
+  less than the size listed") is untouched. Locked by a unit state-machine test and a browser
+  `MutationObserver` that asserts the ready note carries no byte figure at the real surface.
 - **`/storage-model` reads as a product surface, not a debug dump (Roadmap 05, Q5-2 —
   `reports/136`).** The report was functionally honest but visually raw: every model's
   file list expanded by default, status buried in an `X · Y of Z here` sentence, and the

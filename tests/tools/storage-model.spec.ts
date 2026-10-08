@@ -278,6 +278,67 @@ test.describe("/storage-model", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
+  test("the consent dialog shows an honest stored/ready beat before it closes", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackErrors(page);
+
+    await openReport(page);
+
+    // The `ready` beat is a short dwell, so it is observed rather than polled:
+    // a locator assertion could start after the frame already passed. This also
+    // proves the beat reaches the real surface (the /storage-model download uses
+    // the same gate and dialog a tool triggers), not only the unit state machine.
+    await page.evaluate(() => {
+      const w = window as unknown as { __readySeen: boolean; __readyNote: string };
+      w.__readySeen = false;
+      w.__readyNote = "";
+      const observer = new MutationObserver(() => {
+        const dialog = document.querySelector('[role="dialog"]');
+        const note = document.getElementById("model-consent-note");
+        const text = note?.textContent ?? "";
+        // Keyed on the ready-only sentence: the `downloading` note also says
+        // "...are stored on this device", so that phrase alone cannot name ready.
+        if (dialog && /^All of these files are stored on this device/.test(text)) {
+          w.__readySeen = true;
+          w.__readyNote = text;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    });
+
+    const face = rowOf(page, /Face detection model/);
+    await face.getByRole("button", { name: /^Download / }).click();
+    await expect(face, "the row flips once the vault holds the weights").toContainText(
+      "On this device",
+      { timeout: 180_000 },
+    );
+
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __readySeen: boolean }).__readySeen), {
+        message: "the dialog surfaced an honest stored/ready beat before closing",
+        timeout: 30_000,
+      })
+      .toBe(true);
+
+    // The beat names a fact about the vault, never a transfer: the byte-count
+    // honesty rule (Q5-3 finding 4) holds even when a cached re-download moved
+    // none of the listed bytes.
+    const readyNote = await page.evaluate(
+      () => (window as unknown as { __readyNote: string }).__readyNote,
+    );
+    expect(readyNote, readyNote).toMatch(/stored on this device/i);
+    expect(readyNote, readyNote).not.toMatch(/\d+(?:\.\d+)?\s*(?:B|KB|MB)\b/i);
+    expect(readyNote, readyNote).not.toMatch(/downloaded|transferr/i);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test("an older build's leftover bytes are listed, counted and deletable", async ({
     page,
   }) => {

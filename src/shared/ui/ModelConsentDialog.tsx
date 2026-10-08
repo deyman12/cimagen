@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Download, X } from "lucide-react";
+import { Check, Download, X } from "lucide-react";
 import { bytesLabel } from "../lib/fileValidation.ts";
 import {
   approveModels,
@@ -43,6 +43,7 @@ export default function ModelConsentDialog() {
 
   const { request, phase, doneFiles, totalFiles, currentLabel } = snapshot;
   const downloading = phase === "downloading";
+  const ready = phase === "ready";
 
   return (
     <div
@@ -79,20 +80,34 @@ export default function ModelConsentDialog() {
             className="text-lg font-semibold m-0"
             style={{ color: "var(--text-primary)" }}
           >
-            {downloading ? "Downloading model files" : "Download model files?"}
+            {ready
+              ? "Model files ready"
+              : downloading
+                ? "Downloading model files"
+                : "Download model files?"}
           </h2>
-          <button
-            type="button"
-            onClick={cancelModels}
-            aria-label={downloading ? "Cancel download" : "Close"}
-            className="flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer"
-            style={{
-              backgroundColor: "var(--bg-secondary)",
-              color: "var(--text-secondary)",
-            }}
-          >
-            <X size={16} />
-          </button>
+          {ready ? (
+            <span
+              aria-hidden="true"
+              className="flex items-center justify-center w-8 h-8 rounded-lg"
+              style={{ backgroundColor: "rgba(22, 163, 74, 0.12)", color: "#16a34a" }}
+            >
+              <Check size={16} />
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={cancelModels}
+              aria-label={downloading ? "Cancel download" : "Close"}
+              className="flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              <X size={16} />
+            </button>
+          )}
         </div>
 
         <p
@@ -100,9 +115,11 @@ export default function ModelConsentDialog() {
           className="text-sm leading-6 mt-2 mb-4"
           style={{ color: "var(--text-secondary)" }}
         >
-          {downloading
-            ? `CimaGen is fetching these files now. ${doneFiles} of ${totalFiles} are stored on this device.`
-            : `Nothing has been fetched yet. Downloading contacts ${sourceHosts(request.files)} and keeps the files on this device, where you can delete them later.`}
+          {ready
+            ? "All of these files are stored on this device. CimaGen will load them without asking again this session."
+            : downloading
+              ? `CimaGen is fetching these files now. ${doneFiles} of ${totalFiles} are stored on this device.`
+              : `Nothing has been fetched yet. Downloading contacts ${sourceHosts(request.files)} and keeps the files on this device, where you can delete them later.`}
         </p>
 
         <ul className="m-0 mb-4 p-0 list-none flex flex-col gap-2">
@@ -140,29 +157,39 @@ export default function ModelConsentDialog() {
         </ul>
 
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={cancelModels}
-            className="min-h-9 px-4 rounded-lg text-sm font-medium cursor-pointer border-none"
-            style={{
-              backgroundColor: "var(--bg-secondary)",
-              color: "var(--text-primary)",
-            }}
-          >
-            {downloading ? "Cancel" : "Not now"}
-          </button>
+          {!ready ? (
+            <button
+              type="button"
+              onClick={cancelModels}
+              className="min-h-9 px-4 rounded-lg text-sm font-medium cursor-pointer border-none"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {downloading ? "Cancel" : "Not now"}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={approveModels}
-            disabled={downloading}
+            disabled={downloading || ready}
             className="inline-flex min-h-9 items-center gap-2 px-4 rounded-lg text-sm font-medium cursor-pointer border-none disabled:cursor-default disabled:opacity-60"
             style={{
-              backgroundColor: "var(--color-primary-600, #4c6ef5)",
-              color: "#ffffff",
+              backgroundColor: ready
+                ? "rgba(22, 163, 74, 0.12)"
+                : "var(--color-primary-600, #4c6ef5)",
+              color: ready ? "#16a34a" : "#ffffff",
             }}
           >
-            <Download size={16} />
-            <span>{downloading ? "Downloading" : `Download ${bytesLabel(request.totalBytes)}`}</span>
+            {ready ? <Check size={16} /> : <Download size={16} />}
+            <span>
+              {ready
+                ? "Stored on this device"
+                : downloading
+                  ? "Downloading"
+                  : `Download ${bytesLabel(request.totalBytes)}`}
+            </span>
           </button>
         </div>
       </div>

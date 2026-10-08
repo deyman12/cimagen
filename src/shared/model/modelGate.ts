@@ -96,7 +96,7 @@ export interface ModelConsentRequest {
   totalBytes: number;
 }
 
-export type ModelGatePhase = "asking" | "downloading";
+export type ModelGatePhase = "asking" | "downloading" | "ready";
 
 export interface ModelGateSnapshot {
   request: ModelConsentRequest | null;
@@ -163,6 +163,21 @@ let pendingSettle:
 let abortController: AbortController | null = null;
 let pendingConsent: { promise: Promise<void>; ids: string[] } | null = null;
 const listeners = new Set<Listener>();
+
+/**
+ * The honest beat between "the bytes are on the device" and the dialog going
+ * away (Roadmap 05, Q5-3 finding 4). A download served from the browser's own
+ * HTTP cache lands in milliseconds, so without a terminal `ready` frame the
+ * whole asking→downloading→closed sequence flashes past and the user is left
+ * with "Download → the modal vanished → the tool works" and no read of what
+ * happened. `ready` is a confirmation of a fact that is already true — the
+ * vault holds the files — so the dwell never over-claims a transfer. It is a
+ * *cosmetic* beat: the calling tool is released the moment the bytes land, not
+ * when the frame closes, so the dwell adds no latency to any downstream step and
+ * cannot shift a later consent into the middle of an unrelated interaction.
+ */
+const READY_DWELL_MS = 900;
+let readyTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit(): void {
   for (const listener of listeners) {
@@ -476,8 +491,31 @@ export function approveModels(): void {
     controller.signal,
   ).then(
     () => {
-      closeRequest();
+      // The bytes are on the device. Release the calling tool *now* — the ready
+      // frame is a confirmation the user reads, not a lock the tool waits
+      // behind. Resolving at the same instant the download closed before the
+      // dwell existed keeps every downstream step (a second capability's own
+      // dialog, a preview render) on the timing it had without the beat, so the
+      // dwell cannot shift a later consent into an unrelated interaction. The
+      // pending consent is cleared here rather than at close so a second
+      // capability that reaches the gate during the dwell opens its own dialog
+      // instead of joining a promise that has already resolved.
+      const landed = snapshot.request;
+      abortController = null;
+      pendingSettle = null;
+      pendingConsent = null;
+      snapshot = { ...snapshot, phase: "ready", currentLabel: null };
+      emit();
       settle.resolve();
+      readyTimer = setTimeout(() => {
+        readyTimer = null;
+        // Close only this dialog's own ready frame. If a newer capability took
+        // the surface during the dwell, that dialog owns the snapshot now.
+        if (snapshot.phase === "ready" && snapshot.request === landed) {
+          snapshot = emptySnapshot();
+          emit();
+        }
+      }, READY_DWELL_MS);
     },
     (error: unknown) => {
       closeRequest();
@@ -495,6 +533,10 @@ export function cancelModels(): void {
   // value `useSyncExternalStore` compares, so a stray click must not hand out a
   // fresh object and re-render the whole app.
   if (!pendingSettle) return;
+  // A download that has already landed is not cancellable — rejecting here
+  // would tell the calling tool the bytes are absent when they are on the
+  // device. `ready` is the confirmation, not another chance to decline.
+  if (snapshot.phase === "ready") return;
   abortController?.abort();
   const settle = pendingSettle;
   const capabilityIds = capabilityIdsOf(snapshot.request);
@@ -503,6 +545,10 @@ export function cancelModels(): void {
 }
 
 function closeRequest(): void {
+  if (readyTimer !== null) {
+    clearTimeout(readyTimer);
+    readyTimer = null;
+  }
   abortController = null;
   pendingSettle = null;
   pendingConsent = null;
@@ -594,4 +640,23 @@ export function installModelFetchGate(): void {
 /** Test/diagnostic seam: the gate is the only thing that patches fetch. */
 export function isModelFetchGateInstalled(): boolean {
   return installed;
+}
+
+/**
+ * Test/diagnostic seam: drop any in-flight gate state, including a pending
+ * `ready` frame, so one scenario cannot leak its auto-close timer into the next.
+ * It deliberately leaves `sessionGrants` and the vault alone — the suite isolates
+ * scenarios by capability id and by stored bytes, exactly as before; this only
+ * clears the transient dialog state that the ready dwell now spans.
+ */
+export function __resetModelGateForTests(): void {
+  if (readyTimer !== null) {
+    clearTimeout(readyTimer);
+    readyTimer = null;
+  }
+  abortController = null;
+  pendingSettle = null;
+  pendingConsent = null;
+  snapshot = emptySnapshot();
+  emit();
 }

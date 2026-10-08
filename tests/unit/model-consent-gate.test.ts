@@ -28,6 +28,7 @@ import {
   ModelDownloadDeclinedError,
   requireModels,
   subscribeGate,
+  __resetModelGateForTests,
 } from "../../src/shared/model/modelGate.js";
 import { listVaultEntries, matchModel, storeModel } from "../../src/shared/model/modelVault.js";
 import { UPSCALER_MODELS } from "../../src/features/image-upscaler/lib/modelRegistry.js";
@@ -130,6 +131,21 @@ const waitForDialog = async (): Promise<void> => {
   await waitForState(() => getGateSnapshot().request !== null);
 };
 
+/**
+ * Wait for the dialog to close on its own. The ready frame is held for a fixed
+ * wall-clock beat, so this is time-based rather than a tick budget: a
+ * `waitForState` poll could give up before the dwell elapses.
+ */
+const waitForClosed = async (): Promise<void> => {
+  const deadline = Date.now() + 3_000;
+  while (getGateSnapshot().request !== null) {
+    if (Date.now() > deadline) {
+      throw new Error("the ready frame did not close within its dwell");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+};
+
 beforeAll(() => {
   // The vault is a global the module reads lazily, and `installModelFetchGate`
   // binds the fetch that exists at install time — so both are in place once,
@@ -157,6 +173,9 @@ beforeEach(() => {
   wire = [];
   failNext = false;
   dropNext = false;
+  // The ready frame auto-closes on a timer. A scenario that ends while that
+  // beat is still pending must not hand its timer to the next one.
+  __resetModelGateForTests();
 });
 
 // ---------------------------------------------------------------------------
@@ -440,7 +459,10 @@ describe("requireModels", () => {
     expect(wire.sort()).toEqual(
       disclosed.map((file) => file.url).sort(),
     );
-    expect(getGateSnapshot().request, "the dialog closes when the bytes land").toBeNull();
+    // The tool is released the moment the bytes land; the ready frame then
+    // closes on its own a beat later.
+    await waitForClosed();
+    expect(getGateSnapshot().request, "the ready beat closes by itself").toBeNull();
     for (const file of disclosed) {
       expect(await matchModel(file.url), file.label).not.toBeNull();
     }
@@ -519,6 +541,8 @@ describe("requireModels", () => {
 
     approveModels();
     await Promise.all([first, second]);
+    // Both tools are released when the union lands; the ready frame closes after.
+    await waitForClosed();
     expect(getGateSnapshot().request).toBeNull();
   });
 
@@ -686,5 +710,47 @@ describe("evictRejectedLoad", () => {
     await first.catch(() => {});
     await Promise.resolve();
     expect(cache.get("runtime")).toBe(second);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Q5-3: the legible `ready` beat between "stored" and "gone"
+// ---------------------------------------------------------------------------
+
+describe("the ready frame", () => {
+  it("passes through a stored state before the dialog closes on its own", async () => {
+    // A download served from the browser's own cache can land in milliseconds.
+    // The dogfooding read of that was "Download → the modal vanished → the tool
+    // works", with no beat that says the bytes are on the device. The gate must
+    // therefore show a `ready` frame, not jump straight from `downloading` to gone.
+    const pending = requireModels(["upscale-thick-x4"]);
+    await waitForDialog();
+    approveModels();
+
+    await waitForState(() => getGateSnapshot().phase === "ready");
+    const ready = getGateSnapshot();
+    expect(ready.request, "the dialog is still open through the ready beat").not.toBeNull();
+    expect(ready.currentLabel, "no file is mid-download once it is ready").toBeNull();
+
+    // The tool is released the moment the bytes land: the ready frame is a
+    // cosmetic confirmation the user reads, not a lock the tool waits behind.
+    await pending;
+    // The confirmation then closes on its own, a beat after the tool moved on.
+    await waitForClosed();
+    expect(getGateSnapshot().request, "the ready beat closes by itself").toBeNull();
+  });
+
+  it("is not a second chance to decline — a stored download stands", async () => {
+    // The finding's honesty rule runs both ways: if the bytes are on the device,
+    // pressing Cancel / X / Escape on the confirmation must not make the calling
+    // tool believe they are absent. `ready` is a fact, not an opt-out.
+    const pending = requireModels(["upscale-medium-x2"]);
+    await waitForDialog();
+    approveModels();
+    await waitForState(() => getGateSnapshot().phase === "ready");
+
+    cancelModels();
+    expect(getGateSnapshot().phase, "Cancel is inert during the ready beat").toBe("ready");
+    await expect(pending).resolves.toBeUndefined();
   });
 });
