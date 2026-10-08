@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getBackgroundRemovalTiers,
   getDefaultTier,
@@ -6,11 +6,15 @@ import {
   type BackgroundRemovalModelEntry,
   type BackgroundRemovalTier,
 } from "../lib/modelRegistry.js";
-import { loadBackgroundRemovalModel } from "../lib/modelLoader.js";
 
 export type BackgroundRemovalRuntimeInfo = {
   backend: string;
-  note: string | undefined;
+  note: string | null | undefined;
+};
+
+/** A resolved runtime tagged with the model that produced it. */
+export type ResolvedBackgroundRemovalRuntime = BackgroundRemovalRuntimeInfo & {
+  modelId: string;
 };
 
 export type BackgroundRemovalModelsState = ReturnType<
@@ -23,9 +27,18 @@ export default function useBackgroundRemovalModels() {
   const [selectedModelId, setSelectedModelId] = useState<string | null>(
     () => getModelsForTier(getDefaultTier())[0]?.id || null,
   );
-  const [runtimeInfo, setRuntimeInfo] =
-    useState<BackgroundRemovalRuntimeInfo | null>(null);
-  const [isModelLoading, setIsModelLoading] = useState(false);
+  const [resolvedRuntime, setResolvedRuntime] =
+    useState<ResolvedBackgroundRemovalRuntime | null>(null);
+
+  // DEC-Q4-1 / QL-2: nothing loads on mount any more. The model is initialized
+  // by the run itself (`removalPipeline.resolveRuntime`), and that path primes
+  // the consent gate. This hook only reports what a run resolved to.
+  const reportRuntime = useCallback(
+    (runtime: ResolvedBackgroundRemovalRuntime) => {
+      setResolvedRuntime(runtime);
+    },
+    [],
+  );
 
   const filteredModels: BackgroundRemovalModelEntry[] = useMemo(
     () => getModelsForTier(selectedTier),
@@ -51,42 +64,24 @@ export default function useBackgroundRemovalModels() {
     }
   }, [filteredModels, selectedModelId]);
 
+  // Only the model that was actually initialized gets to report a runtime:
+  // switching models or tiers falls back to the static registry note.
+  const runtimeInfo = useMemo<BackgroundRemovalRuntimeInfo | null>(
+    () =>
+      resolvedRuntime && resolvedRuntime.modelId === selectedModel?.id
+        ? {
+            backend: resolvedRuntime.backend,
+            note: resolvedRuntime.note,
+          }
+        : null,
+    [resolvedRuntime, selectedModel],
+  );
+
   useEffect(() => {
-    if (!selectedModel) {
-      setRuntimeInfo(null);
-      return undefined;
+    if (!filteredModels.some((model) => model.id === selectedModelId)) {
+      setSelectedModelId(filteredModels[0]?.id || null);
     }
-
-    let active = true;
-    setIsModelLoading(true);
-
-    loadBackgroundRemovalModel(selectedModel.id)
-      .then((runtime) => {
-        if (!active) return;
-        setRuntimeInfo({
-          backend: runtime.backend,
-          note: runtime.note,
-        });
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        setRuntimeInfo({
-          backend: "unavailable",
-          // NOTE: cast mirrors the original `error.message` property read;
-          // loaders reject with Error instances.
-          note: (error as Error).message || selectedModel.note,
-        });
-      })
-      .finally(() => {
-        if (active) {
-          setIsModelLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedModel]);
+  }, [filteredModels, selectedModelId]);
 
   return {
     tiers,
@@ -96,7 +91,7 @@ export default function useBackgroundRemovalModels() {
     selectedModel,
     filteredModels,
     runtimeInfo,
-    isModelLoading,
+    reportRuntime,
     setSelectedTier,
     setSelectedModelId,
   };

@@ -5,6 +5,8 @@ import {
   applyNoiseReduction,
 } from "../canvasUpscale.js";
 import { clamp, ensureTensorflowBackend } from "../imageUpscalerHelpers.js";
+import { capabilityForUrl } from "../../../../shared/model/modelAssets.js";
+import { requireModels } from "../../../../shared/model/modelGate.js";
 import type { Tensor3D } from "@tensorflow/tfjs";
 import type {
   UpscalerInstance,
@@ -158,6 +160,16 @@ async function createUpscalerInstance(
     modelModule) as UpscalerjsModelDefinition;
   const remotePath =
     definition.remoteModelPaths?.[scale] || importedModelDefinition.path;
+
+  // DEC-Q4-1 / QL-1: `new Upscaler(...)` below starts the weight fetch in its
+  // constructor, so consent is taken here and the fetch is served from the
+  // vault afterwards. Between 0.86 MB (Slim 2x) and 27.88 MB (Thick 4x), the
+  // dialog states which before a byte moves.
+  if (!remotePath) {
+    throw new Error(`${definition.label} ${scale}x has no model URL.`);
+  }
+  await requireModels([capabilityForUrl(remotePath)]);
+
   const modelDefinition = {
     ...importedModelDefinition,
     path: remotePath,

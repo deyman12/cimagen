@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, realErrors, trackErrors } from "../helpers/app";
+import { appUrl, autoDownloadModels, realErrors, trackErrors } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 import { FIXTURES } from "../helpers/app";
 
-// Enhanced upscaling fetches @upscalerjs model weights from jsDelivr at
-// runtime — that behavior is intentionally preserved (docs/offline.md);
-// the test asserts it happens rather than mocking it away. Export re-runs
-// the upscale at full resolution (~18 s observed), so timing is generous
-// and completion is detected semantically (enabled export + download).
+// Enhanced upscaling fetches @upscalerjs model weights at runtime, but not
+// silently: DEC-Q4-1 puts a consent dialog in front of the first byte, and
+// `autoDownloadModels` is what a user's "Download" click looks like. The test
+// still asserts the request happens rather than mocking it away. Export re-runs
+// the upscale at full resolution (~18 s observed), so timing is generous and
+// completion is detected semantically (enabled export + download).
 
 test.describe("image upscaler", () => {
   test("enhanced model -> processing -> PNG export", async ({ page }) => {
@@ -22,6 +23,7 @@ test.describe("image upscaler", () => {
     });
 
     await page.goto(appUrl("/image-upscaler"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.sampleBefore);
 
     // The enhanced tiers live behind custom UI: tier pills are plain
@@ -54,6 +56,10 @@ test.describe("image upscaler", () => {
 
     await expectDownload(page, () => exportPng.click(), { extension: "png" });
 
+    expect(
+      await consent.drain(),
+      "the enhanced tier asked for consent before it downloaded",
+    ).toBeGreaterThan(0);
     expect(
       modelRequests.length,
       "enhanced path acquired its model over the network (jsDelivr/CDN)",

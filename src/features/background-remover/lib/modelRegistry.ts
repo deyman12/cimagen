@@ -170,17 +170,21 @@ export function getDefaultTier(): string {
   // QB-4 measured the four tiers on two real photos (`reports/127`) and the
   // answer is not fast: on a close-up portrait fast keeps 64.6% of the frame at
   // 7.4% opaque (the subject dissolves) while `mediapipe-deeplab-balanced` keeps
-  // 68.7% at 60.8% opaque, at the same ~6.4 s cost. Balanced is the better
-  // default. It is NOT made the default yet, because `useBackgroundRemovalModels`
-  // loads the selected model on mount — flipping the default today would fetch
-  // the MediaPipe wasm set and `deeplab_v3.tflite` merely because the page was
-  // opened, which DEC-Q4-1 forbids. The change belongs to the batch that gates
-  // model downloads behind an explicit consent step (Q1/QL-1), where the tier
-  // selector needs that gate anyway.
+  // 68.7% at 60.8% opaque, at the same ~6.4 s cost. Balanced is the default.
+  //
+  // It could not be applied in Q0, because `useBackgroundRemovalModels` used to
+  // load the selected model on mount and DEC-Q4-1 forbids fetching model assets
+  // merely because the page was opened. That mount load is gone: the model is
+  // initialized by the run, behind the consent gate (QL-2), so this tier's
+  // 2.65 MB of weights and 11.51 MB of MediaPipe runtime only move when the
+  // user presses Download.
   //
   // `getDefaultBackgroundRemovalModel()` stays `quickmatte-worker` for a
   // different reason: `removalPipeline.resolveRuntime()` falls back to it when
   // no MediaPipe delegate can start, so the floor must be the worker-only entry
   // with no asset to fetch. The two defaults are not the same decision.
-  return getDefaultBackgroundRemovalModel()?.tier || BACKGROUND_REMOVAL_TIERS[0]!.id;
+  return (
+    getBackgroundRemovalModelById("mediapipe-deeplab-balanced")?.tier ||
+    BACKGROUND_REMOVAL_TIERS[0]!.id
+  );
 }

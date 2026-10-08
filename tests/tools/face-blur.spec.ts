@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, realErrors, trackErrors, FIXTURES } from "../helpers/app";
+import {
+  acceptModelConsent,
+  appUrl,
+  autoDownloadModels,
+  modelConsentDialog,
+  realErrors,
+  trackErrors,
+  FIXTURES,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 
@@ -7,6 +15,9 @@ import { expectDownload } from "../helpers/downloads";
 // least one face is found (audits/maintenance/03). This is why the fixture
 // is a real-face photograph — the shipped anime sample is deliberately
 // undetectable and would only exercise the zero-face path.
+//
+// The detector's ~11.5 MB of MediaPipe bytes are behind the DEC-Q4-1 consent
+// dialog, so a spec that wants a result answers the dialog first.
 
 test.describe("face blur", () => {
   test("the detection cut-off control names itself honestly (QB-1)", async ({
@@ -38,6 +49,7 @@ test.describe("face blur", () => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await page.goto(appUrl("/face-blur"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.facePhoto);
 
     const exportPng = page.getByRole("button", { name: "PNG", exact: true });
@@ -72,10 +84,14 @@ test.describe("face blur", () => {
       { extension: "webp" },
     );
 
+    expect(
+      await consent.drain(),
+      "the detector asked before it downloaded",
+    ).toBeGreaterThan(0);
     expect(realErrors(errors)).toEqual([]);
   });
 
-  test("loads MediaPipe runtime assets only after an image is provided", async ({
+  test("downloads model assets only after an image and an explicit Download", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -102,18 +118,36 @@ test.describe("face blur", () => {
 
     await uploadImage(page, FIXTURES.facePhoto);
 
+    // DEC-Q4-1: the image asks, and the ask is the dialog — naming the runtime
+    // and the weights, with their measured size, before any of it moves.
+    const dialog = modelConsentDialog(page);
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText("MediaPipe WASM runtime")).toBeVisible();
+    await expect(dialog.getByText("BlazeFace short-range weights")).toBeVisible();
+    await expect(dialog.getByText("10.98 MB", { exact: true })).toBeVisible();
+    expect(
+      modelAssetRequests,
+      "a disclosed request is not a sent one — asking must not fetch"
+    ).toEqual([]);
+
+    await expect(
+      dialog.getByRole("button", { name: "Download 11.51 MB" }),
+      "the button says what the download costs",
+    ).toBeVisible();
+    await acceptModelConsent(page);
+
     const exportPng = page.getByRole("button", { name: "PNG", exact: true });
     await expect(exportPng).toBeEnabled({ timeout: 120_000 });
 
     // Detection now performs the deferred initialization through the same
-    // loader the mount-time preload used before.
+    // loader the mount-time preload used before — one step behind consent.
     expect(
       modelAssetRequests.some((url) => /vision_wasm/.test(url)),
-      "upload must trigger the MediaPipe WASM runtime load",
+      "the download fetches the MediaPipe WASM runtime",
     ).toBe(true);
     expect(
       modelAssetRequests.some((url) => /\.tflite/.test(url)),
-      "upload must trigger the face model download",
+      "the download fetches the face model",
     ).toBe(true);
   });
 });

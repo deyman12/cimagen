@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  FIXTURES,
+  realErrors,
+  trackErrors,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 
 // A8-C5 — the upscaler's export path shows the progress the pipeline already
@@ -104,6 +110,7 @@ test.describe("A8-C5 upscaler export progress", () => {
     await page.addInitScript(ANNOUNCE_SCRIPT);
 
     await page.goto(appUrl("/image-upscaler"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.textImage);
 
     const png = page.getByRole("button", { name: "PNG", exact: true });
@@ -277,6 +284,14 @@ test.describe("A8-C5 upscaler export progress", () => {
       stageNews.some((text) => /Upscaling/.test(text)),
       "the inference pass is announced",
     ).toBe(true);
+
+    // Both passes in this session — the preview and the export — ran behind the
+    // consent dialog, and the export's own `Downloading … assets if needed` line
+    // stays true because the weights were already fetched with explicit consent.
+    expect(
+      await consent.drain(),
+      "the first byte of the model was asked for, not taken",
+    ).toBeGreaterThan(0);
 
     expect(realErrors(errors)).toEqual([]);
   });

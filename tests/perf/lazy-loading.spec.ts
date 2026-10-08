@@ -12,11 +12,19 @@ import { appUrl, realErrors, trackErrors } from "../helpers/app";
 //
 // Each marker below was verified against the production build to (a) appear
 // in the library's chunk and (b) NOT appear in any home-loaded chunk.
+//
+// A marker has to be a string from the library's own code, not its package
+// name: the download manifest (`src/shared/model/modelAssets.ts`) is eager
+// since QL-2 — the consent gate has to name every byte before any request
+// goes out — so it spells `tesseract.js@7.0.0/...` inside the entry chunk.
+// That is a disclosure string, not the OCR runtime, so the tesseract arm
+// reads `cacheMethod` instead: one occurrence, in tesseract's own chunk,
+// zero occurrences in `src/`.
 
 const HEAVY_MARKERS: ReadonlyArray<{ marker: string; library: string }> = [
   { marker: "TensorFlow", library: "@tensorflow/tfjs (upscaler runtime)" },
   { marker: "GraphRunner", library: "MediaPipe tasks-vision wasm glue" },
-  { marker: "tesseract.js", library: "tesseract (OCR runtime)" },
+  { marker: "cacheMethod", library: "tesseract (OCR runtime)" },
   { marker: "html2canvas-container", library: "html2canvas" },
   { marker: "jsPDF", library: "jspdf (PDF export)" },
   { marker: "JSZip", library: "jszip" },

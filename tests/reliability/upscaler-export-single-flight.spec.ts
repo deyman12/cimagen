@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, realErrors, trackErrors } from "../helpers/app";
+import { appUrl, autoDownloadModels, realErrors, trackErrors } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { FIXTURES } from "../helpers/app";
 
@@ -18,6 +18,7 @@ test.describe("image upscaler export concurrency", () => {
     const errors = trackErrors(page);
 
     await page.goto(appUrl("/image-upscaler"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.sampleBefore);
 
     const png = page.getByRole("button", { name: "PNG", exact: true });
@@ -40,6 +41,10 @@ test.describe("image upscaler export concurrency", () => {
     await expect(jpg, "exports unlock after completion").toBeEnabled({
       timeout: 10_000,
     });
+    expect(
+      await consent.drain(),
+      "the preview and the export ran on one consented model load",
+    ).toBeGreaterThan(0);
     expect(realErrors(errors)).toEqual([]);
   });
 });

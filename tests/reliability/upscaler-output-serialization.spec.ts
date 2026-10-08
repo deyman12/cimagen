@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, realErrors, trackErrors } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  realErrors,
+  trackErrors,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 import { FIXTURES } from "../helpers/app";
@@ -31,6 +36,7 @@ test.describe("image upscaler output serialization", () => {
     });
 
     await page.goto(appUrl("/image-upscaler"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.sampleBefore);
 
     const exportPng = page.getByRole("button", { name: "PNG", exact: true });
@@ -47,6 +53,10 @@ test.describe("image upscaler output serialization", () => {
       calls,
       "model output must be rasterized tensor -> canvas, not base64",
     ).toEqual([]);
+    expect(
+      await consent.drain(),
+      "the weights arrived through the dialog, not behind it",
+    ).toBeGreaterThan(0);
     expect(realErrors(errors)).toEqual([]);
   });
 });

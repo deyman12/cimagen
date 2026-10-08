@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  FIXTURES,
+  realErrors,
+  trackErrors,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { downloadBytes, fingerprintImage } from "../helpers/artifact";
 
@@ -52,6 +58,7 @@ test.describe("QB-5 upscaler export result cache", () => {
     await page.addInitScript(ANNOUNCE_SCRIPT);
 
     await page.goto(appUrl("/image-upscaler"));
+    const consent = autoDownloadModels(page);
 
     // Fast tier = ESRGAN Slim: the smallest weights, so the one inference pass
     // this test genuinely needs costs as little as the tier choice can make it.
@@ -142,6 +149,13 @@ test.describe("QB-5 upscaler export result cache", () => {
       inference,
       `the second format ran no inference pass (${JSON.stringify(secondRun)})`,
     ).toEqual([]);
+
+    // Both passes share one gated model load: the consent dialog is the only
+    // network-facing step in this session and it came before the preview.
+    expect(
+      await consent.drain(),
+      "the Slim weights were consented to once and reused by both exports",
+    ).toBe(1);
 
     expect(realErrors(errors)).toEqual([]);
   });

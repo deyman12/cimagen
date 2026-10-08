@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import { appUrl, autoDownloadModels, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import {
   installNullBlobGate,
@@ -295,6 +295,7 @@ test("/face-blur says the job ended when it ends and the tool waits on the user"
   const errors = trackErrors(page);
   await page.addInitScript(RECORDER_SCRIPT);
   await page.goto(appUrl("/face-blur"));
+  const consent = autoDownloadModels(page);
 
   await uploadImage(page, FIXTURES.facePhoto);
   const exportButton = page.getByRole("button", { name: "PNG", exact: true });
@@ -310,6 +311,13 @@ test("/face-blur says the job ended when it ends and the tool waits on the user"
     `waiting on the user is not "processing": ${JSON.stringify(all)}`,
   ).toContain("Processing complete.");
 
+  // The closer still has to be the last thing said even though the run now
+  // pauses on the consent dialog: agreeing to a download is not a job, so it
+  // earns no announcement of its own.
+  expect(
+    await consent.drain(),
+    "detection reached the gate before it reached MediaPipe",
+  ).toBeGreaterThan(0);
   expect(realErrors(errors)).toEqual([]);
 });
 

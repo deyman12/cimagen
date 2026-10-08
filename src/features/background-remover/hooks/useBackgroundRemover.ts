@@ -66,6 +66,7 @@ export default function useBackgroundRemover() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const modelState = useBackgroundRemovalModels();
+  const reportRuntime = modelState.reportRuntime;
   const comparisonSlider = useBeforeAfterSlider(50);
 
   const { isExporting, exportImage } = useBackgroundRemovalExport({
@@ -118,6 +119,11 @@ export default function useBackgroundRemover() {
         drawCanvasSurface(originalCanvasRef.current, preview.originalCanvas);
         drawCanvasSurface(resultCanvasRef.current, preview.canvas);
         setResult(preview);
+        reportRuntime({
+          backend: preview.backend,
+          note: preview.note,
+          modelId: preview.modelId,
+        });
       } catch (processingError) {
         console.error(processingError);
         if (active) {
@@ -140,7 +146,13 @@ export default function useBackgroundRemover() {
         clearTimeout(debounceRef.current);
       }
     };
-  }, [imageSrc, backgroundImageSrc, modelState.selectedModel, settings]);
+  }, [
+    imageSrc,
+    backgroundImageSrc,
+    modelState.selectedModel,
+    reportRuntime,
+    settings,
+  ]);
 
   const inputAccept = getImageAcceptAttribute();
 
@@ -178,9 +190,7 @@ export default function useBackgroundRemover() {
   // A failed or cancelled run cannot leave the surface hanging, so the pending
   // term ends with the result, the error, or the image.
   const isJobRunning =
-    isProcessing ||
-    modelState.isModelLoading ||
-    (imageSrc !== null && result === null && error === null);
+    isProcessing || (imageSrc !== null && result === null && error === null);
 
   return {
     error,
@@ -190,7 +200,11 @@ export default function useBackgroundRemover() {
       imageFilename,
       imageSrc,
       isJobRunning,
-      isModelLoading: modelState.isModelLoading,
+      // The stage label needs to know whether a runtime exists yet, and the
+      // only honest source for that is the last run's report: the model is no
+      // longer prepared on mount (DEC-Q4-1), so a first run is by definition
+      // still preparing it.
+      isModelLoading: modelState.runtimeInfo === null,
       originalCanvasRef,
       resultCanvasRef,
       onFileSelect: fileInput.selectFile,

@@ -4,7 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { ThemeProvider } from "./providers/ThemeContext.tsx";
 import App from "./App.tsx";
+import { installModelFetchGate } from "../shared/model/modelGate.ts";
 import "../index.css";
+
+// QL-2: patched before the first render so no module can fetch a model byte
+// without the consent gate seeing it first.
+installModelFetchGate();
 
 // NOTE: `!` — the legacy JS passed `document.getElementById("root")`
 // (possibly null) straight to createRoot; index.html always ships the node,

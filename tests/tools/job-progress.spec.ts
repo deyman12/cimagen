@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  FIXTURES,
+  realErrors,
+  trackErrors,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 
 // IN-05 — the app's one progress surface, driven on the two jobs the `reports/79`
@@ -182,6 +188,7 @@ test.describe("IN-05 job progress contract", () => {
     await page.addInitScript(ANNOUNCE_SCRIPT);
 
     await page.goto(appUrl("/ocr-reader"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.textImage);
 
     // PG-36 attached the pane's "OCR Result" caption to the textarea.
@@ -294,6 +301,15 @@ test.describe("IN-05 job progress contract", () => {
       `no percentage tick is announced (${JSON.stringify(announcements)})`,
     ).toBe(0);
 
+    // QL-2: recognition now waits on a consent dialog, and the dialog is
+    // deliberately not a progress surface — it has no `aria-busy` and no bar, so
+    // the run above is the worker's own progress and starts after the user says
+    // Download. The gate is therefore on this route's critical path, not beside it.
+    expect(
+      await consent.drain(),
+      "the measured run was preceded by an explicit download consent",
+    ).toBeGreaterThan(0);
+
     expect(realErrors(errors)).toEqual([]);
   });
 
@@ -306,6 +322,9 @@ test.describe("IN-05 job progress contract", () => {
     await page.addInitScript(ANNOUNCE_SCRIPT);
 
     await page.goto(appUrl("/background-remover"));
+    // QB-4's balanced default is a MediaPipe tier, so this job now waits on the
+    // consent dialog inside its own labelled "Preparing local runtime..." window.
+    const consent = autoDownloadModels(page);
 
     await expect(
       page.locator("[aria-busy='true']"),
@@ -422,6 +441,11 @@ test.describe("IN-05 job progress contract", () => {
       announcements.some((text) => text.includes("Processing...")),
       `the job announced itself (${JSON.stringify(announcements)})`,
     ).toBe(true);
+
+    expect(
+      await consent.drain(),
+      "the download inside that labelled window was asked for",
+    ).toBeGreaterThan(0);
 
     expect(realErrors(errors)).toEqual([]);
   });

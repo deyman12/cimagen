@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, FIXTURES } from "../helpers/app";
+import { appUrl, autoDownloadModels, FIXTURES } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 
 // A5 model-loading reliability: both CDN-backed tools used to cache failed
@@ -12,6 +12,14 @@ import { uploadImage } from "../helpers/upload";
 // success halves intentionally use the real CDN, matching tools/upscaler.spec
 // and tools/ocr.spec; OCR also asserts language data is now fetched from a
 // version-pinned (@1.0.0) immutable path.
+//
+// QL-2 changed the *shape* of the upscaler failure, not its honesty: the ESRGAN
+// weights are now fetched by the consent gate rather than by tfjs, so the banner
+// reads "Could not download <model> (HTTP 500)" instead of tfjs's
+// "failed with status code 500". The status code still reaches the user and the
+// message now names which file failed. The retry arm is the part that matters
+// here: a download that failed earns no session grant, so the second attempt has
+// to ask again rather than resume in silence.
 
 const upscalerAssets = (href: string) =>
   href.includes("cdn.jsdelivr.net/npm/@upscalerjs");
@@ -33,10 +41,11 @@ test.describe("model loading recovery (A5)", () => {
     );
 
     await page.goto(appUrl("/image-upscaler"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.sampleBefore);
 
-    // Failure is surfaced (raw CDN status message reaches the banner).
-    const banner = page.getByText(/failed with status code 500/);
+    // Failure is surfaced (the gate's own wording, status code included).
+    const banner = page.getByText(/Could not download .+ \(HTTP 500\)/);
     await expect(banner, "500 load error is visible").toBeVisible({
       timeout: 90_000,
     });
@@ -58,6 +67,15 @@ test.describe("model loading recovery (A5)", () => {
       })
       .not.toBe("-");
     await expect(banner, "error banner cleared by the successful run").toBeHidden();
+
+    // Two asks, one per attempt: the failed download granted nothing, so the
+    // retry could not have gone silent. `toBeGreaterThanOrEqual` rather than an
+    // exact count because a shard-by-shard retry sequence is the app's business,
+    // not this claim's.
+    expect(
+      await consent.drain(),
+      "the healed network re-asked before it re-fetched",
+    ).toBeGreaterThanOrEqual(2);
   });
 
   test("ocr: traineddata fetch hang surfaces a watchdog error; pinned retry succeeds", async ({
@@ -76,6 +94,9 @@ test.describe("model loading recovery (A5)", () => {
     );
 
     await page.goto(appUrl("/ocr-reader"));
+    // Every OCR byte moves inside tesseract's own worker scope, so the dialog is
+    // the only gate on this channel — it has to be answered for the run to start.
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.textImage);
 
     // Pre-fix: createWorker's swallowed rejection left the UI pending
@@ -105,5 +126,13 @@ test.describe("model loading recovery (A5)", () => {
         "language data is fetched from a version-pinned path",
       ).toMatch(/@tesseract\.js-data\/eng@1\.0\.0\/4\.0\.0_best_int\/eng\.traineddata\.gz$/);
     }
+
+    // One ask covered both attempts: the retry after Remove is the same
+    // capability the user already agreed to in this session. Consent is
+    // per-capability, not per-fetch.
+    expect(
+      await consent.drain(),
+      "the two OCR attempts were authorised by one dialog",
+    ).toBe(1);
   });
 });

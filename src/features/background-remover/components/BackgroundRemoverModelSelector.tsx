@@ -17,7 +17,6 @@ export default function BackgroundRemoverModelSelector({
     selectedModel,
     filteredModels,
     runtimeInfo,
-    isModelLoading,
     setSelectedTier,
     setSelectedModelId,
   } = modelState;
@@ -70,9 +69,7 @@ export default function BackgroundRemoverModelSelector({
             {selectedModel.recommendedFor}
           </p>
           <p className="text-xs m-0" style={{ color: "var(--text-tertiary)" }}>
-            {isModelLoading
-              ? "Preparing local runtime..."
-              : runtimeInfo?.note || selectedModel.note}
+            {runtimeInfo?.note || selectedModel.note}
           </p>
           {selectedModel.warning && (
             <p className="text-xs m-0" style={{ color: "#b45309" }}>

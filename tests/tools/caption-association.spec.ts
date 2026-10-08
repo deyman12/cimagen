@@ -199,17 +199,23 @@ test("the census sees the app's caption population", async ({ page }) => {
     `routes the census read as empty:\n${table}`,
   ).toEqual(EMPTY_ON_PURPOSE);
 
+  // 129 captions / 132 controls, one of each fewer than before: the default
+  // background-removal tier is now DeepLab (`deeplab-single`), and QB-2 hides
+  // Edge Tolerance where no colour-distance term reads it, so that slider's
+  // caption and input are gone from the first render. The drop is the
+  // deliberate hiding of a dead control, named here rather than absorbed by a
+  // rounder number.
   expect(
     rows.reduce((sum, row) => sum + row.labels, 0),
     `captions seen app-wide:\n${table}`,
-  ).toBeGreaterThanOrEqual(130);
+  ).toBeGreaterThanOrEqual(129);
   expect(
     rows.reduce((sum, row) => sum + row.controls, 0),
-    "controls seen app-wide",
-  ).toBeGreaterThanOrEqual(133);
+    `controls seen app-wide:\n${table}`,
+  ).toBeGreaterThanOrEqual(132);
   expect(
     rows.reduce((sum, row) => sum + row.groups, 0),
-    "groups seen app-wide",
+    `groups seen app-wide:\n${table}`,
   ).toBeGreaterThanOrEqual(17);
 });
 

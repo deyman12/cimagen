@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { appUrl, realErrors, trackErrors, FIXTURES } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  realErrors,
+  trackErrors,
+  FIXTURES,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 
 /**
@@ -189,6 +195,9 @@ test.describe("shared Toggle at the image-upscaler surface", () => {
     test.setTimeout(240_000);
     const errors = trackErrors(page);
     await page.goto(appUrl("/image-upscaler"));
+    // The preview job this upload starts now waits on the model-download dialog,
+    // and the dialog is modal — it would intercept the switch clicks below.
+    const consent = autoDownloadModels(page);
 
     const preserveEdges = switchOf(page, /Preserve Edges/);
     const adaptiveSharpen = switchOf(page, /Adaptive Sharpen/);
@@ -223,6 +232,7 @@ test.describe("shared Toggle at the image-upscaler surface", () => {
     await expect(preserveEdges).toHaveAttribute("aria-checked", "false");
     await expect(adaptiveSharpen).toHaveAttribute("aria-checked", "true");
 
+    console.log(`consent dialogs on this route: ${await consent.drain()}`);
     expect(realErrors(errors)).toEqual([]);
   });
 });

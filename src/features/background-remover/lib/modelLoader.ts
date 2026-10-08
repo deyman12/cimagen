@@ -18,6 +18,11 @@ import {
   type BackgroundRemovalModelEntry,
 } from "./modelRegistry.js";
 import { runBackgroundRemovalWorker } from "./workerClient.js";
+import { capabilityForUrl } from "../../../shared/model/modelAssets.js";
+import {
+  evictRejectedLoad,
+  requireModels,
+} from "../../../shared/model/modelGate.js";
 
 export type PredictMaskOptions = ExtractMaskOptions & {
   edgeTolerance?: number;
@@ -87,7 +92,10 @@ async function getOrCreateSegmenter(
 ): Promise<ImageSegmenterLike> {
   const cacheKey = `${assetPath}:${delegate}`;
   if (!segmenterCache.has(cacheKey)) {
-    segmenterCache.set(cacheKey, createSegmenter(assetPath, delegate));
+    segmenterCache.set(
+      cacheKey,
+      evictRejectedLoad(segmenterCache, cacheKey, createSegmenter(assetPath, delegate)),
+    );
   }
 
   // NOTE: `!` — set immediately above when absent; Map.get cannot miss here.
@@ -142,6 +150,14 @@ async function createWorkerRuntime(
 async function createMediaPipeRuntime(
   model: BackgroundRemovalModelEntry,
 ): Promise<BackgroundRemovalRuntime> {
+  if (!model.localAssetPath) {
+    throw new Error(`${model.label} has no model asset to load.`);
+  }
+  // DEC-Q4-1: priming here — rather than in a mount effect — means the ~14 MB
+  // MediaPipe set is only ever fetched after an explicit Download, and the
+  // patched fetch refuses a path that skips this call.
+  await requireModels([capabilityForUrl(model.localAssetPath)]);
+
   const delegateOrder = (model.preferredBackends || ["gpu", "cpu"]).map(
     (backend) => (backend === "gpu" ? ("GPU" as const) : ("CPU" as const)),
   );
@@ -190,7 +206,7 @@ export async function loadBackgroundRemovalModel(
       model.runtime === "worker-js"
         ? createWorkerRuntime(model)
         : createMediaPipeRuntime(model);
-    runtimeCache.set(modelId, runtimePromise);
+    runtimeCache.set(modelId, evictRejectedLoad(runtimeCache, modelId, runtimePromise));
   }
 
   // NOTE: `!` — populated immediately above when absent.

@@ -1,8 +1,10 @@
 import {
-  cloneCanvas,
   sourceToCanvas,
+  cloneCanvas,
   type ImageSource,
 } from "../../../shared/lib/canvasUtils.js";
+import { requireModels } from "../../../shared/model/modelGate.js";
+import { ocrCoreUrl, ocrLangPath } from "../../../shared/model/modelAssets.js";
 
 // Minimal local view of the tesseract.js surface this slice actually calls
 // (createWorker -> recognize/terminate + the logger progress shape). Keeping it
@@ -23,18 +25,9 @@ type CreateOcrWorker = (
   options: {
     logger: (message: OcrLoggerMessage) => void;
     langPath?: string;
+    corePath?: string;
   },
 ) => Promise<OcrWorkerLike>;
-
-// The library's default language-data URL floats the npm package version
-// (`@tesseract.js-data/<lang>/4.0.0_best_int`, mutable 7-day cache). These
-// @1.0.0-pinned paths were verified to serve byte-identical content with an
-// immutable cache header. Unknown languages fall through to the library
-// default (value stays `undefined`).
-const PINNED_OCR_LANG_PATHS: Record<string, string> = {
-  eng: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int",
-  ind: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind@1.0.0/4.0.0_best_int",
-};
 
 // tesseract.js v7 swallows `createWorker` chain rejections (`.catch(() => {})`
 // without terminating the worker): a core/traineddata fetch failure leaves the
@@ -111,6 +104,13 @@ export async function recognizeImageText({
   const { createWorker } = (await import("tesseract.js")) as unknown as {
     createWorker: CreateOcrWorker;
   };
+  // DEC-Q4-1 / QL-2: every OCR byte — worker script, WASM core, traineddata —
+  // is fetched inside the tesseract worker, a scope the page-side interceptor
+  // cannot see. That makes this call site the gate for the channel. A language
+  // the manifest does not measure refuses here rather than letting the library
+  // pull its own (version-floating, unmeasured) default.
+  await requireModels([`ocr-${language}`]);
+
   const workerPromise = createWorker(language, undefined, {
     logger: (message) => {
       onProgress?.({
@@ -118,7 +118,15 @@ export async function recognizeImageText({
         status: message.status,
       });
     },
-    langPath: PINNED_OCR_LANG_PATHS[language],
+    // The library's own default floats the npm version of the language pack
+    // (`@tesseract.js-data/<lang>/4.0.0_best_int`, mutable 7-day cache); the
+    // manifest's `@1.0.0` pin serves byte-identical content immutably.
+    langPath: ocrLangPath(language),
+    // A `.js` path is loaded verbatim, which is the only way the disclosed core
+    // and the fetched core are the same file on every device — left to choose,
+    // tesseract would name a variant this manifest does not measure (see
+    // `ocrCoreUrl`).
+    corePath: ocrCoreUrl(),
   });
 
   // If the guarded load loses the race, terminate the worker if the pending

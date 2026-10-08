@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Header from "../shared/ui/Header.tsx";
 import Footer from "../shared/ui/Footer.tsx";
 import StatusAnnouncer from "../shared/ui/StatusAnnouncer.tsx";
+import ModelConsentDialog from "../shared/ui/ModelConsentDialog.tsx";
 import { loadAllFonts } from "../shared/lib/fontLoader.js";
 import { appRoutes } from "./routes.js";
 
@@ -105,6 +106,7 @@ export default function App() {
   return (
     <>
       <StatusAnnouncer />
+      <ModelConsentDialog />
       <Header />
       <main className="flex-1">
         <Suspense fallback={<LoadingFallback />}>

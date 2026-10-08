@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  FIXTURES,
+  realErrors,
+  trackErrors,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 
 // B13 — export concurrency gate for the async-emission handlers.
@@ -331,6 +337,11 @@ test.describe("export single-flight (B13 sets 1-2)", () => {
       const errors = trackErrors(page);
 
       await page.goto(appUrl(row.route));
+      // Three of these rows (upscaler, background removal, face blur) run a
+      // model-backed job, and the model now waits behind the consent dialog.
+      // Answering it is plumbing here — the gate's own claim is asserted in
+      // `tests/tools/*.spec.ts` — so a row that never asks is not a failure.
+      const consent = autoDownloadModels(page);
       await row.prep(page);
 
       const button = page.getByRole("button", { name: row.label, exact: true });
@@ -402,6 +413,7 @@ test.describe("export single-flight (B13 sets 1-2)", () => {
       expect(names[1]).toMatch(row.name);
 
       page.off("download", onDownload);
+      await consent.drain();
       expect(realErrors(errors)).toEqual([]);
     });
   }

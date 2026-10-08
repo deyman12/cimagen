@@ -1,15 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { appUrl, realErrors, trackErrors } from "../helpers/app";
+import {
+  appUrl,
+  autoDownloadModels,
+  realErrors,
+  trackErrors,
+} from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 import { FIXTURES } from "../helpers/app";
 
 // Background removal runs a pipeline in `removalPipeline.ts`: the segmentation
 // model produces a mask, that mask is resized to the output canvas and blurred
-// by `feather / 4`, then composited. The default tier is `fast`
-// (quickmatte-worker, `runtime: "worker-js"`, no model download); the DeepLab
-// tiers load MediaPipe. The page gains a SECOND file input once "image"
+// by `feather / 4`, then composited. QB-4 measured the four tiers and made
+// `balanced` the default (`modelRegistry.ts:167`), and that tier is MediaPipe
+// DeepLab — so on these arms the ~13.94 MB vision runtime is fetched, and only
+// after the QL-2 dialog. `fast` (quickmatte-worker) stays model-free but is no
+// longer where the page starts. The page gains a SECOND file input once "image"
 // background mode is selected — which is exactly why uploads go through the
 // visible trigger, never an input index.
 
@@ -84,10 +91,11 @@ async function alphaStats(page: Page, source: StatsSource): Promise<AlphaStats> 
 }
 
 test.describe("background remover", () => {
-  test("upload -> worker result -> PNG export", async ({ page }) => {
+  test("upload -> consented model result -> PNG export", async ({ page }) => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await page.goto(appUrl("/background-remover"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.sampleBefore);
 
     const exportPng = page.getByRole("button", { name: "PNG", exact: true });
@@ -95,6 +103,10 @@ test.describe("background remover", () => {
       .toBeEnabled({ timeout: 120_000 });
 
     await expectDownload(page, () => exportPng.click(), { extension: "png" });
+    expect(
+      await consent.drain(),
+      "the balanced default reached the gate before it reached DeepLab",
+    ).toBeGreaterThan(0);
     expect(realErrors(errors)).toEqual([]);
   });
 
@@ -104,7 +116,12 @@ test.describe("background remover", () => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await page.goto(appUrl("/background-remover"));
-    await uploadImage(page, FIXTURES.sampleBefore);
+    const consent = autoDownloadModels(page);
+    // A portrait, not the landing page's `before.jpg`. The default tier is
+    // DeepLab v3 — 21 Pascal VOC classes, no subject in a photo of a notebook
+    // page — and it measured 0.2% of pixels retained on that image, so every
+    // number below would have been a census of an empty mask.
+    await uploadImage(page, FIXTURES.facePhoto);
 
     const exportPng = page.getByRole("button", { name: "PNG", exact: true });
     await expect(exportPng, "processing completes and export enables")
@@ -159,13 +176,13 @@ test.describe("background remover", () => {
       mime: "image/png",
     });
 
-    // Inert control: the same reader on the uploaded source. A JPEG has no
+    // Inert control: the same reader on the uploaded source. An RGB PNG has no
     // alpha channel, so `keptFrac === 1` is what proves the counts below are
     // measurements of the mask rather than of an always-empty channel.
     const source = await alphaStats(page, {
       kind: "image",
-      b64: fs.readFileSync(FIXTURES.sampleBefore).toString("base64"),
-      mime: "image/jpeg",
+      b64: fs.readFileSync(FIXTURES.facePhoto).toString("base64"),
+      mime: "image/png",
     });
     expect(source.keptFrac, "the fixture itself is fully opaque").toBe(1);
 
@@ -187,8 +204,9 @@ test.describe("background remover", () => {
 
     // Preview and export composite the same mask at different canvas sizes;
     // the retained-pixel fraction is the resolution-independent part. Measured
-    // on this fixture: 0.8420 preview vs 0.8372 export — 0.01 leaves headroom
-    // without admitting a mask swap (that moves the gap by ~0.16).
+    // clean on this fixture: preview 0.6692 vs export 0.6654, a gap of 0.0038.
+    // Doubling the blur radius in the export path alone (arm `M6`) opens it to
+    // 0.0115, so 0.01 sits between the two.
     expect(
       Math.abs(preview.keptFrac - exported.keptFrac),
       `preview and export agree on retained pixels (preview ${preview.keptFrac.toFixed(4)}, export ${exported.keptFrac.toFixed(4)})`,
@@ -198,12 +216,13 @@ test.describe("background remover", () => {
       "the mask actually removed background",
     ).toBeLessThan(source.keptFrac - 0.05);
 
-    // The partially-transparent band is the softness term, and it is the finer
-    // net: the mask is blurred at *output* resolution by a pixel radius, so a
-    // feather change in one path only moves this ratio, not the coverage.
-    // Measured: 1.1000 clean. Doubling the blur radius in the export path alone
-    // lands at 0.8388 (arm `M6`), which is what sets the 0.9 floor — the band
-    // itself only grew 1.31x, because the mask's resample shoulders dominate it.
+    // The partially-transparent band is the softness term. It answers a
+    // different question from the coverage above: how wide the edge ramp is,
+    // which a feather change moves even when it leaves the coverage nearly
+    // where it was. Measured: 1.2290 clean (bands 0.05596 preview vs 0.04554
+    // export). Arm `M6` — export blur doubled — lands at 0.6314, because the
+    // export band grows 1.95x while the preview's does not move; that is what
+    // sets the 0.9 floor.
     const previewBand = preview.partial / preview.pixels;
     const exportedBand = exported.partial / exported.pixels;
     const softnessRatio = previewBand / exportedBand;
@@ -211,6 +230,10 @@ test.describe("background remover", () => {
     expect(softnessRatio, softnessClaim).toBeGreaterThanOrEqual(0.9);
     expect(softnessRatio, softnessClaim).toBeLessThan(1.5);
 
+    expect(
+      await consent.drain(),
+      "the preview and the export share one consented model load",
+    ).toBeGreaterThan(0);
     expect(realErrors(errors)).toEqual([]);
   });
 

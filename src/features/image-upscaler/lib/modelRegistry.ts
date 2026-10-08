@@ -4,6 +4,7 @@ import {
   UPSCALE_TIER_OPTIONS,
 } from "./imageUpscalerConstants.js";
 import type { UpscalerModelEntry } from "./upscalerTypes.js";
+import { upscalerModelJson } from "../../../shared/model/modelAssets.js";
 
 export const UPSCALER_MODELS: UpscalerModelEntry[] = [
   {
@@ -24,8 +25,8 @@ export const UPSCALER_MODELS: UpscalerModelEntry[] = [
     padding: 2,
     backend: "webgl-or-cpu",
     remoteModelPaths: {
-      2: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-slim@1.0.0-beta.12/models/x2/model.json",
-      4: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-slim@1.0.0-beta.12/models/x4/model.json",
+      2: upscalerModelJson("slim", 2),
+      4: upscalerModelJson("slim", 4),
     },
     loaders: {
       2: () => import("@upscalerjs/esrgan-slim/2x"),
@@ -52,8 +53,8 @@ export const UPSCALER_MODELS: UpscalerModelEntry[] = [
     padding: 2,
     backend: "webgl-or-cpu",
     remoteModelPaths: {
-      2: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-medium@1.0.0-beta.13/models/x2/model.json",
-      4: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-medium@1.0.0-beta.13/models/x4/model.json",
+      2: upscalerModelJson("medium", 2),
+      4: upscalerModelJson("medium", 4),
     },
     loaders: {
       2: () => import("@upscalerjs/esrgan-medium/2x"),
@@ -80,8 +81,8 @@ export const UPSCALER_MODELS: UpscalerModelEntry[] = [
     padding: 2,
     backend: "webgl-or-cpu",
     remoteModelPaths: {
-      2: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-legacy@1.0.0-beta.14/models/div2k/x2/model.json",
-      4: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-legacy@1.0.0-beta.14/models/div2k/x4/model.json",
+      2: upscalerModelJson("legacy", 2),
+      4: upscalerModelJson("legacy", 4),
     },
     loaders: {
       2: () => import("@upscalerjs/esrgan-legacy/div2k/2x"),
@@ -108,8 +109,8 @@ export const UPSCALER_MODELS: UpscalerModelEntry[] = [
     padding: 2,
     backend: "webgl-or-cpu",
     remoteModelPaths: {
-      2: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-thick@1.0.0-beta.16/models/x2/model.json",
-      4: "https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-thick@1.0.0-beta.16/models/x4/model.json",
+      2: upscalerModelJson("thick", 2),
+      4: upscalerModelJson("thick", 4),
     },
     loaders: {
       2: () => import("@upscalerjs/esrgan-thick/2x"),

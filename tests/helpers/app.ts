@@ -61,3 +61,117 @@ const BENIGN = [
 export function realErrors(errors: string[]): string[] {
   return errors.filter((e) => !BENIGN.some((re) => re.test(e)));
 }
+
+/**
+ * DEC-Q4-1: a model download is a user decision, so a spec that needs model
+ * bytes makes that decision like a person does — it clicks the dialog.
+ *
+ * The gate is deterministic under Playwright: every test gets a fresh context,
+ * hence an empty Cache Storage vault, so the first job of a session always asks.
+ * When it asks depends on the tool (the job, not the page, primes the gate), so
+ * this watches for the dialog from `page.goto` onward and answers it as it
+ * appears. That also means the modal never blocks the rest of the script.
+ *
+ * `drain()` stops the watcher and reports how many downloads were agreed to —
+ * assert it is above zero in a spec whose flow must fetch weights, and the
+ * "no silent model fetch" claim is then observed, not assumed. Stopping means
+ * "stop looking for another job", not "leave the page behind a modal nobody
+ * agreed on": a dialog already open is answered, and if nothing was ever
+ * answered the watcher gets one final grace window before it reports zero, so
+ * a job that starts late cannot be mistaken for a run that downloaded silently.
+ */
+export function autoDownloadModels(
+  page: import("@playwright/test").Page,
+): { drain: () => Promise<number> } {
+  let stopped = false;
+  let agreed = 0;
+
+  const dialog = page.getByRole("dialog", { name: /model files/i });
+
+  const answer = async (): Promise<void> => {
+    const download = dialog.getByRole("button", { name: /^Download / });
+    if (await download.isEnabled().catch(() => false)) {
+      await download.click({ timeout: 5_000 }).catch(() => {});
+    }
+    await dialog.waitFor({ state: "detached", timeout: 120_000 }).catch(() => {});
+    agreed += 1;
+  };
+
+  const loop = (async (): Promise<number> => {
+    while (!stopped) {
+      if (
+        await dialog
+          .waitFor({ state: "visible", timeout: 2_000 })
+          .then(() => true, () => false)
+      ) {
+        await answer();
+      }
+      if (page.isClosed()) break;
+    }
+    if (agreed === 0 && !page.isClosed()) {
+      if (
+        await dialog
+          .waitFor({ state: "visible", timeout: 4_000 })
+          .then(() => true, () => false)
+      ) {
+        await answer();
+      }
+    }
+    return agreed;
+  })();
+
+  return {
+    drain: async () => {
+      stopped = true;
+      return loop;
+    },
+  };
+}
+
+/**
+ * The one-shot form, for a spec that is asserting on the dialog itself rather
+ * than watching for it in the background. Returns whether a dialog appeared.
+ */
+export async function acceptModelConsent(
+  page: import("@playwright/test").Page,
+  timeoutMs = 30_000,
+): Promise<boolean> {
+  return settleModelConsent(page, "download", timeoutMs);
+}
+
+/** The same dialog, answered "Not now" — the declined path. */
+export async function declineModelConsent(
+  page: import("@playwright/test").Page,
+  timeoutMs = 30_000,
+): Promise<boolean> {
+  return settleModelConsent(page, "decline", timeoutMs);
+}
+
+async function settleModelConsent(
+  page: import("@playwright/test").Page,
+  choice: "download" | "decline",
+  timeoutMs: number,
+): Promise<boolean> {
+  const dialog = page.getByRole("dialog", { name: /model files/i });
+  const opened = await dialog
+    .waitFor({ state: "visible", timeout: timeoutMs })
+    .then(() => true, () => false);
+  if (!opened) return false;
+
+  await dialog
+    .getByRole("button", { name: choice === "download" ? /^Download / : /^Not now$/ })
+    .click();
+  if (choice === "download") {
+    // The download phase is still the same dialog; the tool only continues once
+    // it closes, so waiting for it to go is waiting for the bytes.
+    await dialog.waitFor({ state: "detached", timeout: 120_000 });
+  }
+  return true;
+}
+
+/** The consent dialog itself, for the spec that reads what it discloses. */
+export function modelConsentDialog(
+  page: import("@playwright/test").Page,
+): import("@playwright/test").Locator {
+  return page.getByRole("dialog", { name: /model files/i });
+}

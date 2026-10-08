@@ -22,6 +22,11 @@ import {
   scaleCanvas,
   type FaceDetection,
 } from "./faceBlurHelpers.js";
+import { capabilityForUrl } from "../../../shared/model/modelAssets.js";
+import {
+  evictRejectedLoad,
+  requireModels,
+} from "../../../shared/model/modelGate.js";
 
 /** Options accepted by a runtime `detect()` call. */
 export interface FaceDetectOptions {
@@ -55,6 +60,9 @@ const mediaPipeCache = new Map<
   string,
   Promise<Awaited<ReturnType<typeof createMediaPipeDetector>>>
 >();
+
+/** The one MediaPipe asset every face strategy shares. */
+const FACE_MODEL_ASSET_PATH = "models/mediapipe/face/blaze_face_short_range.tflite";
 
 function normalizeBrowserDetections(
   detections: readonly DetectedFace[],
@@ -109,9 +117,7 @@ async function createMediaPipeDetector(delegate: string) {
   const { FaceDetector, vision } = await loadVisionTasks();
   return FaceDetector.createFromOptions(vision, {
     baseOptions: {
-      modelAssetPath: getMediaPipeModelPath(
-        "models/mediapipe/face/blaze_face_short_range.tflite",
-      ),
+      modelAssetPath: getMediaPipeModelPath(FACE_MODEL_ASSET_PATH),
       // NOTE: callers only ever pass "CPU"/"GPU" delegate names; the cast
       // encodes that invariant without changing runtime behavior.
       delegate: delegate as "CPU" | "GPU",
@@ -124,7 +130,8 @@ async function createMediaPipeDetector(delegate: string) {
 
 async function getMediaPipeDetector(delegate: string) {
   if (!mediaPipeCache.has(delegate)) {
-    mediaPipeCache.set(delegate, createMediaPipeDetector(delegate));
+    const created = createMediaPipeDetector(delegate);
+    mediaPipeCache.set(delegate, evictRejectedLoad(mediaPipeCache, delegate, created));
   }
 
   // NOTE: value guaranteed present by the set above (or a prior cache write).
@@ -134,6 +141,11 @@ async function getMediaPipeDetector(delegate: string) {
 async function createSinglePassRuntime(
   model: FaceBlurModel,
 ): Promise<FaceBlurRuntime> {
+  // DEC-Q4-1: primed here, above the GPU/CPU fallback loop, so a Cancel ends
+  // the attempt at once instead of being swallowed as a delegate failure and
+  // retried with a second dialog.
+  await requireModels([capabilityForUrl(FACE_MODEL_ASSET_PATH)]);
+
   const delegateOrder = ["GPU", "CPU"];
   let lastError: unknown = null;
 
@@ -289,7 +301,10 @@ export async function loadFaceBlurModel(
       throw new Error(`Unknown face blur strategy: ${model.strategy}`);
     })();
 
-    runtimeCache.set(model.id, runtimePromise);
+    runtimeCache.set(
+      model.id,
+      evictRejectedLoad(runtimeCache, model.id, runtimePromise),
+    );
   }
 
   // NOTE: value guaranteed present by the set above (or a prior cache write).

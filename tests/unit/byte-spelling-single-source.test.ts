@@ -231,12 +231,13 @@ describe("the byte-spelling family has one owner and two named divergences", () 
       if (/import\s*\{[^}]*\bbytesLabel\b[^}]*\}\s*from/.test(text)) importers.add(rel(file));
       callSites += (text.match(/\bbytesLabel\(/g) ?? []).length;
     }
-    expect(callSites).toBe(7);
-    expect(importers.size).toBe(3);
+    expect(callSites).toBe(9);
+    expect(importers.size).toBe(4);
     expect([...importers].sort()).toEqual([
       "src/features/image-compressor/components/CompressorPreviewCard.tsx",
       "src/features/image-resizer/components/ResizerQueueCard.tsx",
       "src/features/image-resizer/hooks/useImageResizer.ts",
+      "src/shared/ui/ModelConsentDialog.tsx",
     ]);
   });
 

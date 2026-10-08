@@ -193,12 +193,11 @@ the consent gate exists precisely to make that an explicit user choice
 
 ## 6. The third-party fetch surface
 
-Literal CDN hosts in `src/` — **two owners**:
+Literal CDN hosts in `src/` — **one owner**:
 
 | Site | What it pins |
 |------|--------------|
-| `src/features/image-upscaler/lib/modelRegistry.ts` | 8 `@upscalerjs/esrgan-*` `model.json` URLs on `cdn.jsdelivr.net` |
-| `src/features/ocr-reader/lib/ocrProcessor.ts` | `PINNED_OCR_LANG_PATHS` (`eng`, `ind`) on `cdn.jsdelivr.net` |
+| `src/shared/model/modelAssets.ts` | every third-party model byte: 8 `@upscalerjs/esrgan-*` `model.json` URLs, the tesseract worker, the core file pinned to this device's SIMD answer (`ocrCoreUrl`) with its counterpart held back, and the `@1.0.0`-pinned `eng`/`ind` language packs, each with its measured size |
 
 One further host, consent-gated:
 
@@ -207,8 +206,9 @@ One further host, consent-gated:
 | `src/features/metadata-viewer/components/MetadataLocationCard.tsx` | `{s}.tile.openstreetmap.org` | explicit "Show map" consent |
 
 And one that is not a literal: `/html-to-image` renders a URL the user typed, so
-its third-party traffic is the user's, not the app's. These four are the rows of
-the per-tool exception table in `docs/offline.md`.
+its third-party traffic is the user's, not the app's. The upscaler, the OCR
+reader, the map tile card and that tool are the rows of the per-tool exception
+table in `docs/offline.md`.
 
 `@mediapipe/tasks-vision`'s WASM and the face model are **first-party**
 (`public/models/`), which is why the largest measured job cost in §5 belongs to
@@ -216,32 +216,50 @@ no CDN at all.
 
 ## 7. The local model ledger
 
-`public/models/` — **8 files, 37,708,817 bytes**, all under `mediapipe/`:
+`public/models/` — **6 files, 25,874,529 bytes**, all under `mediapipe/`:
 
 | File | KiB | Fetched by |
 |------|-----|-----------|
 | `mediapipe/wasm/vision_wasm_internal.wasm` | 11,241 | `/face-blur` (measured), DeepLab tiers of `/background-remover` |
-| `mediapipe/wasm/vision_wasm_module_internal.wasm` | 11,241 | module-loading fallback — not requested by the measured client |
 | `mediapipe/wasm/vision_wasm_nosimd_internal.wasm` | 10,456 | no-SIMD fallback — not requested by the measured client |
 | `mediapipe/segmenter/deeplab_v3.tflite` | 2,715 | the three DeepLab background-removal tiers |
 | `mediapipe/wasm/vision_wasm_internal.js` | 316 | loader for the SIMD wasm |
-| `mediapipe/wasm/vision_wasm_module_internal.js` | 316 | loader for the module fallback |
 | `mediapipe/wasm/vision_wasm_nosimd_internal.js` | 316 | loader for the no-SIMD fallback |
 | `mediapipe/face/blaze_face_short_range.tflite` | 224 | `/face-blur` (measured) |
 
-Two of the three wasm variants are conditional and the measured browser asked
-for exactly one. Call it what it is: **21,697 KiB of the 36,825 KiB model
-directory is a device-conditional fallback that this client never requested**,
-and it ships to everyone. Whether that is worth an issue-resolution step is an
-HD-03 question — it is a capability question, not a load question — so it is
-recorded here as the residual and not acted on in this phase.
+The directory used to hold a third wasm variant. QL-6 removed
+`vision_wasm_module_internal.{js,wasm}` — 11,834,288 bytes — because nothing in
+the shipped tree can ask for it: the app resolves its fileset through
+`FilesetResolver.forVisionTasks(wasmRoot)` with **one** argument, and the
+module-loading name is only ever formed when the second argument is true
+(`vision_bundle.mjs` builds `` `${prefix}_wasm${module ? "_module" : ""}${simd ? "" : "_nosimd"}_internal` ``).
+The SIMD loader that does run contains no reference to `module_internal`.
 
-Artifact-level share, whole `dist/` ledger (derived): models 36,825 KiB,
-images 9,195 KiB, fonts 5,707 KiB, JS/CSS assets 3,763 KiB, SEO stubs and
-manifest 147 KiB, samples 7 KiB — total 55,645 KiB. The row's "two thirds of
-shipped bytes are models" is **66.2 % and true of the artifact**. It is false of
-a page load, where the same category costs 0 until someone blurs a face, and the
-dominant cost is the 2,194 KiB font set.
+The no-SIMD pair stays, because the branch that selects it is real: this app
+declares no browser floor, and MediaPipe picks its fileset by instantiating a
+30-byte module whose one function returns a `simd128` value (`vision_bundle.mjs`
+awaits `WebAssembly.instantiate` of it). So **10,772 KiB of the 25,268 KiB model
+directory is a device-conditional fallback this client never requested**, and it
+ships to everyone.
+
+QL-2 turns that branch into a disclosure instead of a surprise. The manifest
+asks the same question — synchronously, `WebAssembly.validate` of those same
+bytes — and declares the pair this device can run as the primary, the other as
+the held-back `fallback`. Before that a no-SIMD device consented to the 11.51 MB
+SIMD runtime it cannot load, while its loader fetched
+`vision_wasm_nosimd_internal.js` through a `<script src>` no manifest named.
+The same answer now pins tesseract's core too: `ocrCoreUrl()` is passed as
+`corePath`, and a `.js` path is loaded verbatim, so the library cannot name one
+of its four variants (`worker-script/browser/getCore.js` prefers relaxed-SIMD,
+which this app has never measured, disclosed or fetched).
+
+Artifact-level share, whole `dist/` ledger (measured after QL-6): models
+25,268 KiB, images 9,195 KiB, fonts 5,707 KiB, JS/CSS assets 3,774 KiB, SEO
+stubs and manifest 147 KiB, samples 7 KiB — total 44,099 KiB. The row's "two
+thirds of shipped bytes are models" was **66.2 % and is now 57.3 %**; it was
+true of the artifact and false of a page load either way, because at page load
+the same category costs 0 until someone blurs a face, and the dominant cost is
+the 2,194 KiB font set.
 
 ## 8. The font bill
 
@@ -273,7 +291,7 @@ demonstrate the subsetting pattern that would shrink the rest.
 |---------------------------------------|----------|
 | "38 direct" dependencies | True as `dependencies` + `devDependencies` = 23 + 15. The browser-reachable set is 23. |
 | "`manualChunks` unset" (as a defect) | True, and not a remedy: the default split already isolates every heavy library in one route chunk (§3). |
-| "2/3 of shipped bytes are models" | 66.2 % of `dist/`, true. At page load, 0 %. The page-load dominant is fonts at 85–86 % of a route's bytes (§4, §7). |
+| "2/3 of shipped bytes are models" | 66.2 % of `dist/` when measured, true then; 57.3 % after QL-6 trimmed the unreachable wasm pair (§7). At page load, 0 %. The page-load dominant is fonts at 85–86 % of a route's bytes (§4, §7). |
 | Model bytes are the load problem | Model bytes are a *job* problem: `/face-blur` 11,914 KiB, `/image-upscaler` 3,598 KiB, `/ocr-reader` 4,272 KiB, and `/background-remover`'s default tier 0 (§5). |
 | (implied) third-party reach is scattered | Two literal CDN owners and one consent-gated tile host (§6) — which is exactly what `docs/offline.md` already claims. |
 
@@ -287,8 +305,10 @@ and none of them is IN-09's mandate, so they are named rather than taken
    pays. `/bluearchive-logo` already does it this way.
 2. Stop prefetching the 28 meme templates and 10 watermark samples at page load
    (§4, 2.9 MB across two routes) — the second-largest unconditional cost.
-3. Resolve the mediapipe wasm variant at runtime instead of shipping three
-   (§7, 21,697 KiB of conditional fallback).
+3. Ship only one mediapipe wasm variant. QL-6 removed the pair no browser can
+   name, and QL-2 made the manifest disclose the pair this device can actually
+   run; the other pair's 10,772 KiB still ships to everyone (§7), which only a
+   declared browser floor can drop.
 4. Serve OCR/upscaler weights as first-party lazily-cached files, which is the
    roadmap's own offline item in `docs/offline.md` §Roadmap and removes the CDN
    from §6.
@@ -297,7 +317,7 @@ and none of them is IN-09's mandate, so they are named rather than taken
 
 `npm run test:unit` re-derives: the 23/15/38 counts, the shell's 7 files and 5
 packages, the single-owner EXIF fact, the two CDN-literal owners plus the tile
-host, the 6 faces and their 2,246,612 bytes, the 8-file / 37,708,817-byte model
+host, the 6 faces and their 2,246,612 bytes, the 6-file / 25,874,529-byte model
 ledger, the 33-route coverage table, and the absence of `manualChunks`. A new
 dependency, a new `@font-face`, a new CDN literal, a new model file or a doc
 table that stops matching its own numbers fails that gate with the offending

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appUrl, realErrors, trackErrors, FIXTURES } from "../helpers/app";
+import { appUrl, autoDownloadModels, realErrors, trackErrors, FIXTURES } from "../helpers/app";
 import { uploadImage } from "../helpers/upload";
 
 // The zero-face path is reachable on purpose — the shipped anime sample has no
@@ -12,6 +12,7 @@ test.describe("face blur with no detectable faces", () => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await page.goto(appUrl("/face-blur"));
+    const consent = autoDownloadModels(page);
     await uploadImage(page, FIXTURES.textImage);
 
     await expect(page.getByText(/No faces detected\. Try a clearer/)).toBeVisible(
@@ -22,6 +23,8 @@ test.describe("face blur with no detectable faces", () => {
       page.getByRole("button", { name: "PNG", exact: true }),
     ).toBeDisabled();
 
+    // An honest empty result still ran a real detector, which the user agreed to.
+    expect(await consent.drain()).toBeGreaterThan(0);
     expect(realErrors(errors)).toEqual([]);
   });
 });

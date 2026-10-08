@@ -13,14 +13,15 @@ import { appRoutes } from "../../src/app/routes.js";
  * `devDependencies`, of which 23 can reach a browser; and `manualChunks` being
  * unset is true but is not an unmet remedy — Rollup's default split already
  * keeps every heavy library in exactly one route chunk. The third, "2/3 of
- * shipped bytes are models", is 66.2 % of `dist/` and **0 % of a page load**:
- * model bytes move only when a job runs, while the font set moves on all 33
- * routes.
+ * shipped bytes are models", was 66.2 % of `dist/` and is **0 % of a page
+ * load**: model bytes move only when a job runs, while the font set moves on all
+ * 33 routes. QL-6 trimmed the unreachable wasm pair, which moved that share to
+ * 57.3 %.
  *
  * So this guard pins what the tree can prove and refuses a document that stops
  * matching it: the dependency split, the shell's static closure, the single
  * owner of the three EXIF parsers, the two files that pin a package CDN, the six
- * `@font-face` rules and their byte total, the eight-file model ledger, and the
+ * `@font-face` rules and their byte total, the six-file model ledger, and the
  * absence of `manualChunks`. Every membership is **derived by walking `src/`**,
  * never curated (the PG-30 lesson, `reports/108` §1), and each detector is a
  * function the mutant battery below feeds a planted tree, so a detector that
@@ -80,8 +81,13 @@ const SHELL_FILES = [
   "src/app/main.tsx",
   "src/app/providers/ThemeContext.tsx",
   "src/index.css",
+  "src/shared/lib/fileValidation.ts",
+  "src/shared/model/modelAssets.ts",
+  "src/shared/model/modelGate.ts",
+  "src/shared/model/modelVault.ts",
   "src/shared/ui/Footer.tsx",
   "src/shared/ui/Header.tsx",
+  "src/shared/ui/ModelConsentDialog.tsx",
   "src/shared/ui/StatusAnnouncer.tsx",
 ];
 
@@ -98,10 +104,13 @@ const CDN_HOSTS = [
   "storage.googleapis.com",
   "tfhub.dev",
 ];
-const CDN_OWNERS = [
-  "src/features/image-upscaler/lib/modelRegistry.ts",
-  "src/features/ocr-reader/lib/ocrProcessor.ts",
-];
+/**
+ * One file spells the third-party model URLs (QL-1): the download manifest the
+ * consent gate and the vault both key off. A feature that wants a model asks the
+ * manifest for it, so the disclosed identity, the measured size and the fetched
+ * URL cannot drift apart.
+ */
+const CDN_OWNERS = ["src/shared/model/modelAssets.ts"];
 
 /** The tile host, inventoried apart because a tile request carries a location. */
 const TILE_HOST = "tile.openstreetmap.org";
@@ -110,8 +119,11 @@ const TILE_OWNERS = [
 ];
 
 const FONT_BYTES = 2_246_612;
-const MODEL_BYTES = 37_708_817;
-const MODEL_FILES = 8;
+// QL-6: `vision_wasm_module_internal.{js,wasm}` (11,834,288 bytes) left the
+// tree — the fileset resolver is called with one argument, so the
+// module-loading name is never formed.
+const MODEL_BYTES = 25_874_529;
+const MODEL_FILES = 6;
 
 const comma = (n: number): string =>
   n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -488,7 +500,7 @@ describe("the IN-09 detector refuses the shapes it is there to catch", () => {
     ]);
   });
 
-  it("M3: sees a third CDN owner appear", () => {
+  it("M3: sees a CDN owner appear that the doc does not name", () => {
     const owners = hostOwners(
       planted({
         "src/features/planted/lib/plantedRegistry.ts":
