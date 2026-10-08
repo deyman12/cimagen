@@ -28,7 +28,10 @@ test.describe("face blur", () => {
     // The control is now "Minimum face confidence", where stricter = higher.
     await page.goto(appUrl("/face-blur"));
 
-    const slider = page.getByLabel("Minimum face confidence");
+    // The −/+ step buttons this control gained (Q5-4) carry aria-labels that
+    // contain the same noun, so the slider is pinned by role rather than by a
+    // substring label — a `getByLabel` here would now match three nodes.
+    const slider = page.getByRole("slider", { name: "Minimum face confidence" });
     await expect(slider).toBeVisible();
     await expect(slider).toHaveAttribute("min", "0.2");
     await expect(slider).toHaveAttribute("max", "0.8");
@@ -41,6 +44,53 @@ test.describe("face blur", () => {
     await expect(
       page.getByText(/Raise it to drop false hits/),
     ).toBeVisible();
+  });
+
+  test("the ± step controls move the value by one step and disable at the bound (Q5-4)", async ({
+    page,
+  }) => {
+    // The settings card renders its sliders before any image is uploaded, so the
+    // control contract is driven on the empty page — no detection, no model.
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/face-blur"));
+
+    // Integer slider: one press is exactly one step and the readout follows.
+    const strength = page.getByRole("slider", { name: "Blur Strength" });
+    await expect(strength).toHaveValue("18");
+    await page.getByRole("button", { name: "Increase Blur Strength" }).click();
+    await expect(strength).toHaveValue("19");
+    await expect(page.getByText("19", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Decrease Blur Strength" }).click();
+    await expect(strength).toHaveValue("18");
+
+    // Fractional slider: the step lands on the lattice, not on a float artefact.
+    // 0.25 + 0.05 is 0.30000000000000004 in the raw arithmetic; the readout must
+    // be the clean value, which is the whole point of the shared grid maths.
+    const padding = page.getByRole("slider", { name: "Face Padding" });
+    await expect(padding).toHaveValue("0.25");
+    await page.getByRole("button", { name: "Increase Face Padding" }).click();
+    await expect(padding).toHaveValue("0.3");
+    await expect(page.getByText("0.3", { exact: true })).toBeVisible();
+
+    // The bound the native control owns reaches the button: Home drives the
+    // slider to min, and the decrease step is disabled there, enabled again
+    // after one press back off the edge.
+    const confidence = page.getByRole("slider", {
+      name: "Minimum face confidence",
+    });
+    const decreaseConfidence = page.getByRole("button", {
+      name: "Decrease Minimum face confidence",
+    });
+    await confidence.press("Home");
+    await expect(confidence).toHaveValue("0.2");
+    await expect(decreaseConfidence).toBeDisabled();
+    await page
+      .getByRole("button", { name: "Increase Minimum face confidence" })
+      .click();
+    await expect(confidence).toHaveValue("0.25");
+    await expect(decreaseConfidence).toBeEnabled();
+
+    expect(realErrors(errors), "no page errors while stepping").toEqual([]);
   });
 
   test("detects faces in a real photo and exports all three formats", async ({

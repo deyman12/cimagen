@@ -136,6 +136,7 @@ export default function FaceBlurSettingsCard({
         min={4}
         max={36}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("strength", value)}
       />
       <RangeField
@@ -144,6 +145,7 @@ export default function FaceBlurSettingsCard({
         min={0}
         max={0.6}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("padding", value)}
       />
       <RangeField
@@ -152,6 +154,7 @@ export default function FaceBlurSettingsCard({
         min={0}
         max={28}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("feather", value)}
       />
       <RangeField
@@ -161,6 +164,7 @@ export default function FaceBlurSettingsCard({
         min={0.2}
         max={0.8}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("minFaceConfidence", value)}
       />
 

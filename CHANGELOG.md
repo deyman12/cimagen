@@ -362,6 +362,21 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **Sliders gain an optional −/+ step control (Roadmap 05, Q5-4 — `reports/138`).**
+  Dogfooding flagged the numeric sliders as hard on touch: a UA range thumb is a ~16 px
+  target and a drag lands where the finger left it, so a precise value was luck. The fix
+  lives in the shared control, not one feature — `RangeField` now takes an opt-in
+  `stepControls` prop that flanks the track with a decrease/increase pair. Each press moves
+  the value by *exactly one configured step*, not the arbitrary increment a thumb drag
+  reaches; the grid maths is exported pure (`stepSliderValue`) and counts steps from `min`,
+  so `0.2 + 0.05` reports `0.25` rather than `0.25000000000000006`, and a press at a bound
+  is clamped and its button disabled rather than hidden. It is deliberately opt-in and
+  default-off: the fourteen frozen originals in the equivalence fold render without it and
+  stay byte-identical, and the change is a second door on the touch-tight sliders — wired
+  onto all four face-blur controls (Blur Strength, Face Padding, Feather Edge, Minimum face
+  confidence), whose 0.05 granularity is untouched, exactly as the roadmap asked — not a
+  rebuild of all sixty-nine. The buttons hold the 24 px WCAG 2.5.8 floor (`/face-blur`
+  mobile leg green) and the slider keeps keyboard, pointer and touch unchanged.
 - **A model download now lands on a legible "stored" beat instead of vanishing (Roadmap 05,
   Q5-3 — `reports/137`).** Dogfooding read an ~11.5 MB download as "the modal disappeared
   immediately," and the temptation was to call the lifecycle broken. Instrumented across the
