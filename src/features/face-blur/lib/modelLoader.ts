@@ -1,7 +1,7 @@
 /**
- * Face-blur runtime loader (formerly src/utils/face-blur/modelLoader.js —
- * behavior unchanged). Builds a per-strategy detector (browser FaceDetector /
- * MediaPipe BlazeFace / multiscale / hybrid) and caches it by model id.
+ * Face-blur runtime loader (formerly src/utils/face-blur/modelLoader.js).
+ * Builds a per-strategy detector (browser FaceDetector / MediaPipe BlazeFace
+ * tile scan / hybrid) and caches it by model id.
  *
  * Minimal local interfaces stand in for the browser and MediaPipe detector
  * results; the ambient `FaceDetectorLike` / `DetectedFace` declarations under
@@ -18,8 +18,10 @@ import {
 } from "./modelRegistry.js";
 import {
   clamp,
+  cropCanvas,
+  mapTileDetection,
   mergeFaceDetections,
-  scaleCanvas,
+  planTiles,
   type FaceDetection,
 } from "./faceBlurHelpers.js";
 import { capabilityForUrl } from "../../../shared/model/modelAssets.js";
@@ -203,7 +205,20 @@ async function createBrowserRuntime(
   };
 }
 
-async function createMultiScaleRuntime(
+/**
+ * The whole frame plus an N×N tile scan, merged.
+ *
+ * This replaces the old multi-scale strategy: re-scaling an input the model
+ * letterboxes to a fixed ~128² tensor anyway only re-interpolates the same
+ * pixels (investigation 01 §D–E E1 — scales 1.18–1.72 reproduced the scale-1
+ * set at IoU 0.92–0.99). Cropping is the transform that actually changes what
+ * the tensor sees, and it is what recovers small faces (§E3).
+ *
+ * The full-frame pass is never discarded: it is what keeps a large, obvious
+ * face at its high whole-frame score instead of the reduced score a crop gives
+ * it (3_faces: 0.91 whole-frame against 0.53 best-of-16-tiles).
+ */
+async function createTiledRuntime(
   model: FaceBlurModel,
 ): Promise<FaceBlurRuntime> {
   const baseRuntime = await createSinglePassRuntime(model);
@@ -214,12 +229,28 @@ async function createMultiScaleRuntime(
       canvas: HTMLCanvasElement,
       options: FaceDetectOptions = {},
     ): Promise<FaceDetection[]> {
-      const allDetections: FaceDetection[] = [];
+      const allDetections: FaceDetection[] = [
+        ...(await baseRuntime.detect(canvas, options)),
+      ];
 
-      for (const scale of model.detectionScales || [1]) {
-        const scaledCanvas = scale === 1 ? canvas : scaleCanvas(canvas, scale);
-        const detections = await baseRuntime.detect(scaledCanvas, options);
-        allDetections.push(...detections);
+      for (const tile of planTiles(
+        canvas.width,
+        canvas.height,
+        model.tileGrid,
+        model.tileOverlap,
+      )) {
+        if (tile.x === 0 && tile.y === 0 && tile.width === canvas.width && tile.height === canvas.height) {
+          continue; // the frame pass already covered it
+        }
+        const detections = await baseRuntime.detect(
+          cropCanvas(canvas, tile),
+          options,
+        );
+        allDetections.push(
+          ...detections.map((detection) =>
+            mapTileDetection(detection, tile, canvas.width, canvas.height),
+          ),
+        );
       }
 
       return mergeFaceDetections(
@@ -240,21 +271,21 @@ async function createHybridRuntime(
     browserRuntime = null;
   }
 
-  const multiScaleRuntime = await createMultiScaleRuntime(model);
+  const tiledRuntime = await createTiledRuntime(model);
 
   return {
     ...model,
     backend: browserRuntime
-      ? `${browserRuntime.backend}+${multiScaleRuntime.backend}`
-      : multiScaleRuntime.backend,
+      ? `${browserRuntime.backend}+${tiledRuntime.backend}`
+      : tiledRuntime.backend,
     note: browserRuntime
       ? model.note
-      : `${model.note} Browser detector unavailable, using local multiscale fallback.`,
+      : `${model.note} Browser detector unavailable, using the local tile scan.`,
     async detect(
       canvas: HTMLCanvasElement,
       options: FaceDetectOptions = {},
     ): Promise<FaceDetection[]> {
-      const detections = await multiScaleRuntime.detect(canvas, options);
+      const detections = await tiledRuntime.detect(canvas, options);
       if (!browserRuntime) {
         return detections;
       }
@@ -286,12 +317,8 @@ export async function loadFaceBlurModel(
         );
       }
 
-      if (model.strategy === "mediapipe-single") {
-        return createSinglePassRuntime(model);
-      }
-
-      if (model.strategy === "mediapipe-multiscale") {
-        return createMultiScaleRuntime(model);
+      if (model.strategy === "mediapipe-tiled") {
+        return createTiledRuntime(model);
       }
 
       if (model.strategy === "hybrid") {

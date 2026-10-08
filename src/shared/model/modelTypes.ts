@@ -3,7 +3,7 @@
  * (audit §4d/f, unification tracked as CQ-104 for wave W4):
  * - src/utils/image-upscaler/modelRegistry.js        (UPSCALER_MODELS)
  * - src/utils/background-remover/modelRegistry.js    (BACKGROUND_REMOVAL_MODELS)
- * - src/utils/face-blur/modelRegistry.js             (strategy/detectionScales)
+ * - src/utils/face-blur/modelRegistry.js             (strategy/tile scan)
  *
  * ModelDescriptor is the common spine these three can be checked against once the
  * registries are unified; feature-local fields stay in the extension types below.
@@ -56,8 +56,16 @@ export interface SegmentationModel extends ModelDescriptor {
 
 /** src/utils/face-blur/modelRegistry.js shape. */
 export interface FaceDetectModel extends ModelDescriptor {
-  strategy: "browser" | "mediapipe-single" | "mediapipe-multiscale" | "hybrid";
-  detectionScales: readonly number[];
+  /**
+   * `mediapipe-multiscale` is gone: re-scaling into a model that letterboxes
+   * every input to one fixed tensor measured as a no-op (investigation 01
+   * §D–E E1), and the tile scan replaced it (QS-1).
+   */
+  strategy: "browser" | "mediapipe-single" | "mediapipe-tiled" | "hybrid";
+  /** N in the N×N tile scan run on top of the whole-frame pass; 1 = frame only. */
+  tileGrid: number;
+  /** Fraction shared with the neighbouring tile; 0 = no overlap. */
+  tileOverlap: number;
 }
 
 /** Uniform accessor names the W4 registry unification must provide (CQ-104). */

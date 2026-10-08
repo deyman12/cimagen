@@ -47,18 +47,19 @@ export const FACE_BLUR_TIERS: FaceBlurTier[] = [
     id: "balanced",
     label: "Balanced",
     description:
-      "Runs the local MediaPipe detector once for stable everyday use.",
+      "Scans the whole photo plus four quarters. Stable everyday use, fewest stray boxes.",
   },
   {
     id: "quality",
     label: "Quality",
-    description: "Runs multiple local detection passes to catch harder faces.",
+    description:
+      "Scans the whole photo plus sixteen tiles, so small faces in group shots are found.",
   },
   {
     id: "heavy",
     label: "Heavy",
     description:
-      "Combines local and browser detection strategies when available.",
+      "Overlapping tiles plus the browser detector: the most boxes confirmed by more than one pass.",
   },
 ];
 

@@ -150,4 +150,56 @@ test.describe("face blur", () => {
       "the download fetches the face model",
     ).toBe(true);
   });
+
+  test("the tile scan keeps the whole-frame face where the frame put it (QS-1)", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/face-blur"));
+    const consent = autoDownloadModels(page);
+    await uploadImage(page, FIXTURES.facePhoto);
+
+    const exportPng = page.getByRole("button", { name: "PNG", exact: true });
+    await expect(
+      exportPng,
+      "the default tier's 2x2 scan finds the face",
+    ).toBeEnabled({ timeout: 120_000 });
+
+    // The strongest detection is first: mergeFaceDetections sorts by score
+    // before it slices, so index 0 is the same face in both tiers.
+    const boxes = page.getByTitle("Click to toggle blur for this face");
+    const readBox = async (index: number) => {
+      const el = boxes.nth(index);
+      return el.evaluate((node) => {
+        const style = (node as HTMLElement).style;
+        const pct = (value: string) =>
+          Number(/(\d+(?:\.\d+)?)%/.exec(value)?.[1] ?? NaN);
+        return { left: pct(style.left), top: pct(style.top) };
+      });
+    };
+
+    await expect(boxes, "one face on this fixture").toHaveCount(1);
+    const framePass = await readBox(0);
+
+    await page.getByRole("button", { name: "Quality", exact: true }).click();
+    // The tier switch re-runs detection; the button was already enabled, so
+    // the boxes are the only honest completion signal.
+    await expect
+      .poll(() => boxes.count(), { timeout: 120_000 })
+      .toBeGreaterThan(1);
+
+    const tilePass = await readBox(0);
+    expect(
+      Math.abs(tilePass.left - framePass.left),
+      "a tile back-map must not move the face the frame already found",
+    ).toBeLessThan(2);
+    expect(Math.abs(tilePass.top - framePass.top)).toBeLessThan(2);
+
+    expect(
+      await consent.drain(),
+      "the detector asked before it downloaded",
+    ).toBeGreaterThan(0);
+    expect(realErrors(errors)).toEqual([]);
+  });
 });

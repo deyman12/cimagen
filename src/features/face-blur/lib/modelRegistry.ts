@@ -28,7 +28,15 @@ export interface FaceBlurModel {
   recommendedFor: string;
   enabled: boolean;
   strategy: FaceDetectStrategy;
-  detectionScales: number[];
+  /**
+   * N in the N×N tile scan the tier runs on top of the whole-frame pass.
+   * 1 = frame only. Chosen on the QS-1 matrix (investigation 01 §J), not on a
+   * guess about which number sounds thorough.
+   */
+  tileGrid: number;
+  /** Fraction each tile shares with its neighbour; 0.25 keeps a face that
+   *  straddles a boundary whole inside at least one tile. */
+  tileOverlap: number;
   confidenceOffset: number;
   mergeOverlapThreshold: number;
   maxDetectedFaces: number;
@@ -49,7 +57,8 @@ export const FACE_BLUR_MODELS: FaceBlurModel[] = [
     recommendedFor: "Quick scans on supported Chromium-based browsers.",
     enabled: true,
     strategy: "browser",
-    detectionScales: [1],
+    tileGrid: 1,
+    tileOverlap: 0,
     confidenceOffset: 0,
     mergeOverlapThreshold: 0.34,
     maxDetectedFaces: 12,
@@ -64,18 +73,20 @@ export const FACE_BLUR_MODELS: FaceBlurModel[] = [
     supportsGpu: true,
     supportsWasm: true,
     offline: true,
-    recommendedFor: "Best default for consistent local face detection.",
+    recommendedFor:
+      "Best default: the whole photo plus four quarters, for stable everyday use.",
     enabled: true,
-    strategy: "mediapipe-single",
-    detectionScales: [1],
+    strategy: "mediapipe-tiled",
+    tileGrid: 2,
+    tileOverlap: 0,
     confidenceOffset: 0,
     mergeOverlapThreshold: 0.34,
-    maxDetectedFaces: 14,
-    note: "Runs a single local MediaPipe detection pass.",
+    maxDetectedFaces: 20,
+    note: "Runs the local detector over the full frame and a 2×2 tile scan.",
   },
   {
-    id: "mediapipe-multiscale",
-    label: "Multi-scale BlazeFace",
+    id: "mediapipe-tiled",
+    label: "Tile-scan BlazeFace",
     tier: "quality",
     runtime: "mediapipe-tflite",
     source: "Bundled local BlazeFace model",
@@ -83,18 +94,21 @@ export const FACE_BLUR_MODELS: FaceBlurModel[] = [
     supportsWasm: true,
     offline: true,
     recommendedFor:
-      "Catches smaller faces and difficult framing with extra passes.",
+      "Group photos and small faces: finds every face the 14-face sample has, at 0.35.",
     enabled: true,
-    strategy: "mediapipe-multiscale",
-    detectionScales: [1, 1.18, 1.42],
-    confidenceOffset: -0.05,
-    mergeOverlapThreshold: 0.42,
-    maxDetectedFaces: 18,
-    note: "Runs the local detector at multiple scales and keeps more smaller faces.",
+    strategy: "mediapipe-tiled",
+    tileGrid: 4,
+    tileOverlap: 0,
+    confidenceOffset: 0,
+    mergeOverlapThreshold: 0.34,
+    maxDetectedFaces: 40,
+    note: "Runs the local detector over the full frame and a 4×4 tile scan.",
+    warning:
+      "Catches more faces and more near-misses — check the boxes before exporting.",
   },
   {
     id: "hybrid-face-scan",
-    label: "Hybrid Face Scan",
+    label: "Hybrid Overlap Scan",
     tier: "heavy",
     runtime: "browser-face-detector + mediapipe-tflite",
     source: "Native browser detector plus local BlazeFace",
@@ -102,14 +116,15 @@ export const FACE_BLUR_MODELS: FaceBlurModel[] = [
     supportsWasm: true,
     offline: true,
     recommendedFor:
-      "Most thorough option when you want to catch every visible face.",
+      "Most thorough option: overlapping tiles, so a real face is confirmed by more than one pass.",
     enabled: true,
     strategy: "hybrid",
-    detectionScales: [1, 1.16, 1.38, 1.72],
-    confidenceOffset: -0.1,
-    mergeOverlapThreshold: 0.52,
-    maxDetectedFaces: 24,
-    note: "Combines browser detections with extra local passes for crowded photos.",
+    tileGrid: 4,
+    tileOverlap: 0.25,
+    confidenceOffset: 0,
+    mergeOverlapThreshold: 0.34,
+    maxDetectedFaces: 60,
+    note: "Combines browser detections with a 4×4 tile scan at 25% overlap.",
     warning: "Heavy mode is slower and may feel expensive on large images.",
   },
 ];
