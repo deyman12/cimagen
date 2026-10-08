@@ -70,7 +70,10 @@ Conventions that hold across slices:
 shared/
 ├── hooks/       # useEditHistory (typed by historyTypes.ts), useBeforeUnload
 ├── lib/         # canvas, export, file, font, MediaPipe helpers
-├── model/       # modelTypes.ts (shared vision-model descriptors)
+├── model/       # modelTypes.ts (shared vision-model descriptors) and the
+│                # lifecycle subsystem: modelAssets.ts (the download manifest),
+│                # modelGate.ts (consent + the fetch interceptor),
+│                # modelVault.ts (Cache Storage), modelInventory.ts (the report)
 ├── types/       # toolTypes.ts (homepage catalog contract)
 ├── ui/          # Header, Footer, HistoryPanel, SEO, creator UI kit, …
 └── workers/     # protocol.ts + createRequestWorker.ts (request/response plumbing)
@@ -101,6 +104,7 @@ every path in it exists, and each guard names its own sites:
 | `shared/hooks/useResettableSettings.ts` + `shared/ui/ResetSettingsButton.tsx` | what "reset to defaults" means and the word for it | `reset-single-source.test.ts` |
 | `shared/hooks/useAnnounceStatus.ts` + `shared/hooks/useExportSingleFlight.ts` + `shared/lib/exportImage.ts` | which four sentences the live region may speak, and when they stop | `announce-ownership.test.ts` |
 | `shared/lib/exportTypes.ts` + `shared/lib/fileTypes.ts` | which format a tool may claim, and the label that claim wears | `format-claim-sites.test.ts`, `terminology-single-source.test.ts` |
+| `shared/model/modelAssets.ts` + `shared/model/modelGate.ts` + `shared/model/modelVault.ts` | every model's identity, measured size and host; that no byte moves before a consented request; where the bytes land | `model-consent-gate.test.ts`, `model-inventory.test.ts` (+ `tests/tools/storage-model.spec.ts` against the real vault and wire) |
 
 A caption is not an owner's job — it is a contract on every control. PG-36
 attached the app's 46 detached captions at their sites (31 files, no new

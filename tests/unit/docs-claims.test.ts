@@ -33,6 +33,11 @@ import { tools } from "../../src/content/tools.js";
  * phase-report and review problem, and the historical figures below are exempt
  * by name rather than derived, because a measurement taken at `reports/90` is
  * supposed to keep the number it measured.
+ *
+ * One exception, earned by measurement: a sentence a phase **proved false** is
+ * refused by name (`REFUSED` below). No derived count moves when such a sentence
+ * is re-typed, so the ledger is the only thing between "fixed in Q1c" and
+ * "silently true again in Q4".
  */
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -77,6 +82,49 @@ const HISTORICAL: ReadonlyArray<{ file: string; phrase: string; why: string }> =
       why: "PG-31's pre-state, quoted in the sentence that replaces it",
     },
   ];
+
+/**
+ * Sentences a phase **measured false**, refused wherever they appear in the doc
+ * set. Each carries the measurement that killed it, so a re-typed claim is
+ * argued with rather than merely turned red: `HISTORICAL` above exempts numbers
+ * that are honestly past-tense, this refuses claims that are honestly gone.
+ */
+const REFUSED: ReadonlyArray<{ phrase: RegExp; killedBy: string }> = [
+  {
+    phrase: /no offline infrastructure/i,
+    killedBy:
+      "QL-1..QL-4 put a Cache Storage vault and a size ledger in the app; the shell is still cache luck, the model bytes are not",
+  },
+  {
+    phrase: /downloads? model weights on first (?:use|run)/i,
+    killedBy:
+      "DEC-Q4-1: a dialog names the file, its size and its host before the first byte moves",
+  },
+  {
+    phrase: /CDNs? on first run/i,
+    killedBy:
+      "the same gate — a first run asks, it does not reach (docs/offline.md's table is the census of what it then fetches)",
+  },
+];
+
+/**
+ * Doc text with markdown emphasis and code spans removed, so `*no* offline
+ * infrastructure` is refused as plainly as the unmarked spelling. Without this
+ * the refusal is escapable by adding two asterisks.
+ */
+function plainText(text: string): string {
+  return text.replace(/[*_`]/g, "");
+}
+
+function refusedSentences(file: string, text: string): string[] {
+  const plain = plainText(text);
+  return REFUSED.flatMap((entry) => {
+    const match = plain.match(entry.phrase);
+    return match
+      ? [`${file}: "${match[0]}" — ${entry.killedBy}`]
+      : [];
+  });
+}
 
 /**
  * Cited source paths. `shared/` in prose means `src/shared/`; every other root
@@ -296,6 +344,14 @@ describe("documentation claims (PG-19)", () => {
     expect(offlineExceptions(), "per-tool network exceptions").toBe(4);
   });
 
+  it("does not re-assert a sentence a phase measured false", () => {
+    const hits = DOCS.flatMap((file) => refusedSentences(file, read(file)));
+    expect(
+      hits,
+      `a claim the roadmap already disproved, still standing in the docs: ${hits.join(" | ")}`,
+    ).toEqual([]);
+  });
+
   it("states the suite's real shape", () => {
     const testing = read("docs/testing.md");
     const counts = [...testing.matchAll(/(smoke|tools|security|reliability|workers|persistence|perf|unit)\/\s+#.*?\((\d+) specs?\)/g)];
@@ -394,6 +450,36 @@ describe("the docs detector refuses the pre-fix document", () => {
         `${ROUTE_COUNT} prerendered HTML stubs / 29 total: home + 28 tools`,
       ),
     ).toEqual(["29 total: home + 28 tools"]);
+  });
+
+  it("sees a sentence a phase measured false", () => {
+    const preFix =
+      "the app has *no* offline infrastructure.\n" +
+      "enhanced mode downloads model weights on first use\n" +
+      "a few tools also reach third-party CDNs on first run\n";
+    const hits = refusedSentences("docs/offline.md", preFix);
+    expect(hits.length, "one refusal per falsified sentence").toBe(
+      REFUSED.length,
+    );
+    for (const phrase of [
+      "no offline infrastructure",
+      "downloads model weights on first use",
+      "CDNs on first run",
+    ]) {
+      expect(
+        hits.some((hit) => hit.includes(phrase)),
+        `the ledger catches "${phrase}"`,
+      ).toBe(true);
+    }
+    // The emphasis-plain form is refused, so the ledger cannot be dodged by
+    // re-marking the same words.
+    expect(
+      refusedSentences("README.md", "there is no *offline* infrastructure"),
+    ).toHaveLength(1);
+    // And a sentence that only shares a word with the ledger stays clean.
+    expect(
+      refusedSentences("docs/offline.md", "the first run needs no network"),
+    ).toEqual([]);
   });
 
   it("sees a dead path citation", () => {

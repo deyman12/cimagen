@@ -6,34 +6,64 @@
 client-side. Your files are never uploaded to any server. Decoding,
 rendering, export — everything happens in the browser tab.
 
-**Offline claim (much weaker):** the app has *no* offline infrastructure.
-There is no service worker and no web app manifest. "Usable offline" today
-means "the browser happened to still have the HTTP cache" — a
-cache-bypassing reload or cache eviction breaks it. Treat offline use as
-accidental, not guaranteed.
+**Offline claim (split in two, and the split is the honest part):**
+
+- **Model bytes are app-persisted.** A model you confirmed is stored by
+  CimaGen itself in a Cache Storage vault (`src/shared/model/modelVault.ts`)
+  with its own size ledger, and is served from that vault with **no network
+  request at all** — not "probably cached", on a device that holds every
+  model. What is there, what it weighs and what you can delete is on
+  `/storage-model`. The app also never asks the browser to keep those bytes
+  on its own; that is a button on the same page.
+- **The app shell is still cache luck.** There is no service worker and no
+  web app manifest, so the HTML, JS, CSS and fonts a visit needs are present
+  only because the HTTP cache has not evicted them. A cache-bypassing reload
+  breaks the *page* even on a device holding every model file. Treat the
+  shell as accidental, not guaranteed.
+
+## Consent, and what it costs an offline run
+
+A download is approved once per browsing session, and how much that asks of
+the network depends on whether the app can see the bytes:
+
+- A tool whose files the vault can be checked against (face blur, background
+  remover, image upscaler) loads silently once those files are on the device
+  — no dialog, no request, even in a fresh session.
+- A tool whose files are fetched from inside a Worker scope, where the app
+  cannot see or store them (OCR Reader), asks again every session and needs
+  the browser's HTTP cache to work without network at all.
 
 ## Per-tool network needs
 
 Most tools (28 of 32) make zero third-party requests: all libraries, fonts,
-and same-origin assets ship with the site or are bundled by Vite.
+and same-origin assets ship with the site or are bundled by Vite. The two
+MediaPipe tools are not exceptions either — their WASM runtime and their
+weights are same-origin files that enter the vault when you confirm them. Only
+the WASM *loader* is different: it arrives through a `<script src>` tag, so it
+is served from the browser's HTTP cache instead of the vault. Same-origin
+either way, so no third party is involved.
 
 The exceptions, at first run:
 
 | Tool | What it fetches | When |
 |------|-----------------|------|
-| Image Upscaler | enhanced-detail model weights from jsDelivr CDN | only when an enhanced mode is used |
-| OCR Reader | tesseract worker/core + traineddata from CDN | on every OCR run |
+| Image Upscaler | enhanced-detail model weights from jsDelivr CDN | after you confirm the dialog naming those bytes and their host; afterwards they come from the vault, and a reload needs no network |
+| OCR Reader | tesseract worker/core + traineddata from CDN | every session, after you confirm — the fetch happens inside the worker, so CimaGen can neither store nor serve those bytes itself |
 | Metadata Viewer | OpenStreetMap tiles | **only after explicit "Show map" consent** — tiles leak both the image's GPS coordinates and the visitor's IP, so the map is consent-gated |
 | HTML to Image | arbitrary URLs | only because the user asked it to render them |
 
-Once CDN assets are cached by the browser, the same session (and often
-later sessions) may work without network — but again, that is cache luck,
-not a feature.
+Confirming a download is still an outbound request to a third-party host, and
+the dialog names that host. Nothing in the consent path uploads image data:
+the privacy claim above is unaffected by every row of this table.
 
 ## Roadmap
 
-Real offline support — a service worker that precaches the app shell, plus
-model/OCR data served as ordinary hashed static files (acquired lazily and
-kept in Cache Storage, not pulled into the JavaScript bundle) instead of
-CDN fetches — is a known, tracked improvement. It is not part of the v2.x
-guarantee today.
+Real offline support for the shell — a service worker that precaches it, so a
+visit works with the network off — is a known, tracked improvement and is not
+part of the v2.x guarantee today. Two of the parts that used to be on that
+list have landed: model bytes are now acquired lazily and kept in Cache
+Storage instead of being pulled into the JavaScript bundle, and the upscaler's
+weights arrive through an app-controlled, consented channel rather than a
+hidden one. What is left: the service worker itself, and re-hosting
+tesseract's worker and core same-origin — which would also take third-party
+script execution out of the OCR path (`docs/dependency-load.md` §10 item 4).

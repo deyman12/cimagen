@@ -125,6 +125,28 @@ and no conjunction, so the fold keeps that and the ledger pins both shapes
   `paste-single-source.test.ts` refuses at the source instead of in the copy —
   `pasteImage.ts` exports no message at all.
 
+## `Download` has three objects, and they are not three names for one thing
+
+The table above canonicalised `Download <ARTIFACT>` for *write a file the app
+made to the device*. The model lifecycle (roadmap 04 §2) added two more uses of
+the same verb, and they were not folded into it — the census rule is one word per
+**action**, and these are different actions that happen to share a browser
+ affordance.
+
+| Sense | What the click does | Label | Why it keeps the word |
+| --- | --- | --- | --- |
+| **Deliver an artifact** | writes a file the tab already produced | `Download <ARTIFACT>` | canonical, above |
+| **Consent to a byte** | starts a third-party fetch of a model the app does not ship | `Download` in the consent dialog | it is the same user-visible outcome (the file appears on the device) with a network request and a Cancel in front of it; `reports/128` |
+| **Re-fetch a stored model** | same fetch, from the surface that reports what is stored | `Download <bytes>` on `/storage-model` | DEC-Q4-1 needs identity + size + an explicit Download before a byte moves; on that page the row states the identity and the button states the size, so a dialog repeating both would only train the dismissal. This is the sense whose label **must** carry the transfer's bytes, not the row's — the button is the consent (`reports/129` §1) |
+
+The third sense is also why `Remove` on `/storage-model` was not renamed to
+`Delete`, even though the history panel's `Delete` is deliberately not renamed to
+`Remove` (above). The two actions differ by exactly the thing that panel cannot
+do: deleting a history record destroys it, while `Remove` here takes CimaGen's
+copy out of the vault and the same row then offers to put it back. `Remove` is the
+canonical "take one item out", and the redownload button next to it is the proof
+that nothing was destroyed.
+
 ## The format sentence, measured
 
 IN-11's census left this open and refused to close it on wording. It is now
