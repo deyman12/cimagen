@@ -7,7 +7,7 @@ export default function FaceBlurResultDetailsCard({
   crowdedHint,
   detectionInfo,
   exportFormats,
-  faces,
+  regions,
   isExporting,
   resultSummary,
   onExport,
@@ -15,8 +15,8 @@ export default function FaceBlurResultDetailsCard({
   return (
     <CreatorExportCardShell title="Result Details" metadata={resultSummary}>
       <p className="text-xs m-0" style={{ color: "var(--text-tertiary)" }}>
-        {faces.length
-          ? "Click a face box in the preview to exclude or re-enable that face."
+        {regions.length
+          ? "Click a face box to exclude it, drag any box to move it, or add your own blur area."
           : "Upload an image to run local face detection and blur controls."}
       </p>
 
@@ -43,7 +43,7 @@ export default function FaceBlurResultDetailsCard({
             onClick={() => {
               void onExport(format);
             }}
-            disabled={isExporting || !faces.length}
+            disabled={isExporting || !regions.length}
           >
             {isExporting ? (
               <Loader2 size={16} className="animate-spin" />

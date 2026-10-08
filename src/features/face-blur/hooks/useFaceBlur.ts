@@ -13,6 +13,11 @@ import {
 } from "../lib/index.js";
 import { renderFaceBlurPreview } from "../lib/blurPipeline.js";
 import {
+  createDefaultManualRegion,
+  filterDetectionsOutsideManualRegions,
+  nextManualRegionId,
+} from "../lib/manualRegionGeometry.js";
+import {
   drawCanvasSurface,
   fitCanvasToMaxDimension,
   sourceToCanvas,
@@ -50,6 +55,12 @@ export default function useFaceBlur() {
   const [isDetecting, setIsDetecting] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
   const [faces, setFaces] = useState<FaceDetection[]>([]);
+  // QR-1: hand-added and user-corrected regions. Deliberately a SEPARATE array
+  // from `faces` — syncFaceActivity() maps over detector output only, so a
+  // manual region can never be silently dropped by a detection re-run
+  // (DEC-Q4-3). Detected boxes graduate into this array when the user drags
+  // one, keeping the same id so the overlay's DOM node survives the edit.
+  const [manualRegions, setManualRegions] = useState<FaceDetection[]>([]);
   const [detectionInfo, setDetectionInfo] = useState<DetectionInfo | null>(
     null,
   );
@@ -74,6 +85,8 @@ export default function useFaceBlur() {
       setImageFilename(file.name);
       setImageSrc(src);
       setFaces([]);
+      // Manual regions are geometry over THIS image; a new image starts clean.
+      setManualRegions([]);
       setDetectionInfo(null);
     },
   });
@@ -82,11 +95,28 @@ export default function useFaceBlur() {
   const processedCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const renderDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // The detection effect must not re-run when a manual region changes (that
+  // would re-fetch/re-infer on every drag), so it reads the latest manual set
+  // through a ref instead of a dependency. The ref is synced in an effect, not
+  // during render.
+  const manualRegionsRef = useRef<FaceDetection[]>(manualRegions);
+  useEffect(() => {
+    manualRegionsRef.current = manualRegions;
+  }, [manualRegions]);
+
+  // Single list the render preview and the export both consume. Order: detector
+  // boxes first, then manual/corrected ones. Both are FaceDetection-shaped, so
+  // applyFaceBlurToCanvas blurs them with identical method/shape/strength.
+  const regions = useMemo(
+    () => [...faces, ...manualRegions],
+    [faces, manualRegions],
+  );
+
   const modelState = useFaceDetectionModels();
   const comparisonSlider = useBeforeAfterSlider(50);
   const { isExporting, exportImage } = useFaceBlurExport({
     imageSrc,
-    faces,
+    regions,
     settings,
     onError: setError,
   });
@@ -115,7 +145,15 @@ export default function useFaceBlur() {
       .then((result) => {
         if (!active) return;
         setPreviewSourceCanvas(result.previewCanvas);
-        setFaces((current) => syncFaceActivity(current, result.faces));
+        // Reconcile activity against the previous detector set, then drop any
+        // fresh detection the user has already drawn over — an edited face must
+        // not come back as a second, misplaced automatic box on this re-run.
+        setFaces((current) =>
+          filterDetectionsOutsideManualRegions(
+            syncFaceActivity(current, result.faces),
+            manualRegionsRef.current,
+          ),
+        );
         setDetectionInfo({
           backend: result.backend,
           model: result.model,
@@ -207,7 +245,7 @@ export default function useFaceBlur() {
 
         drawCanvasSurface(originalCanvasRef.current, baseCanvas);
         const processedCanvas =
-          renderFaceBlurPreview(baseCanvas, faces, settings) || baseCanvas;
+          renderFaceBlurPreview(baseCanvas, regions, settings) || baseCanvas;
         drawCanvasSurface(processedCanvasRef.current, processedCanvas);
       } catch (renderError) {
         console.error(renderError);
@@ -230,13 +268,14 @@ export default function useFaceBlur() {
         clearTimeout(renderDebounceRef.current);
       }
     };
-  }, [imageSrc, previewSourceCanvas, faces, settings]);
+  }, [imageSrc, previewSourceCanvas, regions, settings]);
 
 
   const removeImage = (): void => {
     setImageSrc(null);
     setImageFilename("");
     setFaces([]);
+    setManualRegions([]);
     setPreviewSourceCanvas(null);
     setDetectionInfo(null);
     setError(null);
@@ -255,15 +294,62 @@ export default function useFaceBlur() {
     setFaces((current) => current.map((face) => ({ ...face, active })));
   };
 
+  const addManualRegion = (): void => {
+    setManualRegions((current) => [
+      ...current,
+      {
+        ...createDefaultManualRegion(nextManualRegionId(), current.length),
+        score: 1,
+        active: true,
+      },
+    ]);
+  };
+
+  const removeManualRegion = (regionId: string): void => {
+    setManualRegions((current) => current.filter((region) => region.id !== regionId));
+  };
+
+  // One path for every user edit of a box's geometry (move or resize). A manual
+  // region updates in place; a detected face graduates into `manualRegions`
+  // under its SAME id, so (a) the overlay's keyed DOM node — and any pointer
+  // capture on it — is not torn down mid-drag, and (b) the corrected box is now
+  // reconciliation-immune for every future detection re-run.
+  const editRegionGeometry = (
+    regionId: string,
+    rect: Pick<FaceDetection, "x" | "y" | "width" | "height">,
+  ): void => {
+    setManualRegions((current) => {
+      if (current.some((region) => region.id === regionId)) {
+        return current.map((region) =>
+          region.id === regionId ? { ...region, ...rect } : region,
+        );
+      }
+      const graduating = faces.find((face) => face.id === regionId);
+      if (!graduating) {
+        return current;
+      }
+      return [...current, { ...graduating, ...rect, active: true }];
+    });
+    setFaces((current) =>
+      current.some((face) => face.id === regionId)
+        ? current.filter((face) => face.id !== regionId)
+        : current,
+    );
+  };
+
+  const blurredCount =
+    faces.filter((face) => face.active).length + manualRegions.length;
+
   const resultSummary = useMemo(
     () =>
       [
         ["Detected", faces.length],
-        ["Blurred", faces.filter((face) => face.active).length],
+        ["Manual", manualRegions.length],
+        ["Blurred", blurredCount],
         ["Method", settings.effect],
         ["Detector", detectionInfo?.model || "-"],
       ] as Array<[string, string | number]>,
-    [detectionInfo?.model, faces, settings.effect],
+    [blurredCount, detectionInfo?.model, faces.length, manualRegions.length, settings.effect],
   );
 
   const crowdedHint = useMemo(() => {
@@ -277,18 +363,26 @@ export default function useFaceBlur() {
   // The zero-face path used to leave the user with a bare "0 detected" chip and
   // no way to tell "nothing found" from "still looking".
   const noFaceHint = useMemo(() => {
-    if (!imageSrc || error || isDetecting || isRendering || faces.length > 0) {
+    if (
+      !imageSrc ||
+      error ||
+      isDetecting ||
+      isRendering ||
+      faces.length > 0 ||
+      manualRegions.length > 0
+    ) {
       return null;
     }
 
-    return "No faces detected. Try a clearer, front-facing photo, lower the minimum face confidence, or pick a stronger model.";
-  }, [error, faces.length, imageSrc, isDetecting, isRendering]);
+    return "No faces detected. Try a clearer, front-facing photo, lower the minimum face confidence, pick a stronger model, or add a blur area yourself.";
+  }, [error, faces.length, imageSrc, isDetecting, isRendering, manualRegions.length]);
 
   return {
     error,
     previewCard: {
       comparisonSlider,
       faces,
+      manualRegions,
       hasImage: Boolean(imageSrc),
       imageFilename,
       imageInputRef,
@@ -298,18 +392,22 @@ export default function useFaceBlur() {
       originalCanvasRef,
       processedCanvasRef,
       showBoxes: settings.showBoxes,
+      onAddManualRegion: addManualRegion,
+      onEditRegionGeometry: editRegionGeometry,
       onFileSelect: fileInput.selectFile,
       onImageInputChange: fileInput.onInputChange,
       onOpenImagePicker: fileInput.open,
       onRemoveImage: removeImage,
+      onRemoveManualRegion: removeManualRegion,
       onToggleFace: toggleFace,
     },
     settingsCard: {
       canResetSettings: isDirty,
       onResetSettings: resetSettings,
-      activeFaceCount: faces.filter((face) => face.active).length,
+      activeFaceCount: blurredCount,
       crowdedHint,
       faceCount: faces.length,
+      manualRegionCount: manualRegions.length,
       hasImage: Boolean(imageSrc),
       modelState,
       noFaceHint,
@@ -323,7 +421,7 @@ export default function useFaceBlur() {
       crowdedHint,
       detectionInfo,
       exportFormats: EXPORT_FORMATS,
-      faces,
+      regions,
       isExporting,
       resultSummary,
       onExport: exportImage,

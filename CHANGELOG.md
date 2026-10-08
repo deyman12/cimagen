@@ -286,6 +286,26 @@ release boundary, because no release has been cut.
   (6, real Cache Storage + measured wire, 2 mutants killed), `registry-drift.test.ts`'s two new exemption arms. Gates: tsc×2 = 0,
   lint 0e/**90**w (89→90: one `react-hooks/set-state-in-effect` on the mount read whose first write follows an `await`),
   unit **771/67**, browser **523/523**, build 34 stubs (`3184d07`, `reports/129`).
+- **Hand-drawn blur areas that survive detection and reach the export.** Gen 2.x Q3 QR-1 (`reports/134`) — the roadmap's last
+  open row, and an approved capability (DEC-Q4-3). `/face-blur` could only blur what the detector found; a face it missed, or a
+  region that is not a face at all, could not be covered. Now an "Add blur area" button drops a box on the photo, and every box —
+  added or detected — can be dragged to move, resized by its corner, and deleted. The hard part was not the drawing but the
+  promise that a hand-placed box is **never silently discarded**: `syncFaceActivity` reconciles detector output by IoU and drops
+  anything the detector did not return, so manual regions live in a **separate array** the reconciler cannot see, merged into the
+  render/export geometry (`regions = [...faces, ...manualRegions]`) — a Quality-tier re-detection leaves a user box exactly where
+  it was put, proven in the browser. A detected box the user drags **graduates** into that array, keeping its id so the overlay is
+  not remounted mid-drag; the one place the arrays meet is suppression, where a detection landing under a drawn box (IoU ≥ 0.30)
+  is dropped so it does not reappear as a second misplaced guess — while a box in an empty part of the photo never erases a real
+  face. The shape is the sanctioned DOM-% overlay; the canvas pipeline is untouched, because every blur method already reads only
+  a region's `x/y/width/height`+`active`, so a hand-drawn box blurs like a detected one with no new pixel code, and the geometry
+  math is a pure `node`-testable module. One hand-drawn region also makes a faceless photo exportable (manual boxes count toward
+  the gate). Two defects surfaced on the way: the Add button's click was swallowed by the before/after slider's `setPointerCapture`
+  (fixed by stopping pointer propagation), and a resize assertion failed only under the harness — the fixture renders taller than
+  the viewport, so a dragged handle falls below the fold and Playwright's mouse, unlike a person, never scrolls (fixed with a taller
+  test viewport; no assertion weakened). Guards: `tests/unit/manual-region-geometry.test.ts` (13) and
+  `tests/tools/face-blur-manual-regions.spec.ts` (3, incl. the survives-re-detection-and-exports promise). Gates: tsc×2 = 0,
+  lint 0e/90w (baseline held), unit **810/810**, browser **527** (526 + one unrelated `image-resizer` parallel-load flake that
+  passes standalone), build clean.
 
 ### Changed
 - The Image Compressor's dimension-stepping passes now go through the shared whole-image

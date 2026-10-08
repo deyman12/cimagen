@@ -10,6 +10,7 @@ export default function FaceBlurSettingsCard({
   canResetSettings,
   crowdedHint,
   faceCount,
+  manualRegionCount,
   hasImage,
   modelState,
   noFaceHint,
@@ -65,6 +66,18 @@ export default function FaceBlurSettingsCard({
             >
               {activeFaceCount} blurred
             </span>
+            {manualRegionCount > 0 && (
+              <span
+                className="px-2.5 py-1 rounded-md text-xs font-medium"
+                style={{
+                  backgroundColor: "rgba(168, 85, 247, 0.10)",
+                  color: "#7e22ce",
+                  border: "1px solid rgba(168, 85, 247, 0.30)",
+                }}
+              >
+                {manualRegionCount} manual
+              </span>
+            )}
             {crowdedHint && (
               <span
                 className="px-2.5 py-1 rounded-md text-xs font-medium"

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ImageIcon, Loader2, ScanFace } from "lucide-react";
+import { ImageIcon, Loader2, Plus, ScanFace } from "lucide-react";
 import { HIDDEN_INPUT_STYLE } from "../../../shared/lib/hiddenInputStyle.js";
 import type { FaceBlurPreviewCardProps } from "../hooks/useFaceBlur.js";
 import BeforeAfterComparisonSlider from "./BeforeAfterComparisonSlider.tsx";
+import EditableRegionOverlay from "./EditableRegionOverlay.tsx";
 import FaceBlurActions from "./FaceBlurActions.tsx";
 import FaceBlurEmptyState from "./FaceBlurEmptyState.tsx";
 import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
@@ -10,6 +11,7 @@ import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 export default function FaceBlurPreviewCard({
   comparisonSlider,
   faces,
+  manualRegions,
   hasImage,
   imageFilename,
   imageInputRef,
@@ -18,16 +20,23 @@ export default function FaceBlurPreviewCard({
   originalCanvasRef,
   processedCanvasRef,
   showBoxes,
+  onAddManualRegion,
+  onEditRegionGeometry,
   onFileSelect,
   onImageInputChange,
   onOpenImagePicker,
   onRemoveImage,
+  onRemoveManualRegion,
   onToggleFace,
 }: FaceBlurPreviewCardProps) {
   useAnnounceStatus(isBusy, "Processing...");
   const [isDragging, setIsDragging] = useState(false);
-  const [targetedFaceId, setTargetedFaceId] = useState<string | null>(null);
-  const hitPadding = 10;
+  const [targetedRegionId, setTargetedRegionId] = useState<string | null>(null);
+
+  // The boxes are positioned in % of this container; a drag divides its pixel
+  // delta by the same rect to land back in normalized space.
+  const getBounds = (): DOMRect | null =>
+    comparisonSlider.containerRef.current?.getBoundingClientRect() ?? null;
 
   return (
     <div
@@ -126,79 +135,68 @@ export default function FaceBlurPreviewCard({
 
               {showBoxes &&
                 faces.map((face, index) => (
-                  <button
+                  <EditableRegionOverlay
                     key={face.id}
-                    type="button"
-                    title="Click to toggle blur for this face"
-                    onMouseEnter={() => setTargetedFaceId(face.id)}
-                    onMouseLeave={() =>
-                      setTargetedFaceId((current) =>
-                        current === face.id ? null : current,
-                      )
-                    }
-                    onFocus={() => setTargetedFaceId(face.id)}
-                    onBlur={() =>
-                      setTargetedFaceId((current) =>
-                        current === face.id ? null : current,
-                      )
-                    }
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onPointerUp={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onToggleFace(face.id);
-                    }}
-                    className="absolute cursor-pointer transition-colors"
-                    style={{
-                      left: `calc(${face.x * 100}% - ${hitPadding}px)`,
-                      top: `calc(${face.y * 100}% - ${hitPadding}px)`,
-                      width: `calc(${face.width * 100}% + ${hitPadding * 2}px)`,
-                      height: `calc(${face.height * 100}% + ${hitPadding * 2}px)`,
-                      minWidth: `${hitPadding * 2 + 20}px`,
-                      minHeight: `${hitPadding * 2 + 20}px`,
-                      backgroundColor: "transparent",
-                      zIndex: targetedFaceId === face.id ? 3 : 2,
-                    }}
-                  >
-                    <span
-                      className="absolute px-2 py-0.5 rounded-md text-[11px] font-semibold"
-                      style={{
-                        top: `${Math.max(0, hitPadding - 24)}px`,
-                        left: `${hitPadding}px`,
-                        backgroundColor: face.active ? "#38bdf8" : "#ef4444",
-                        color: "#fff",
-                      }}
-                    >
-                      {index + 1}
-                    </span>
-
-                    <span
-                      className="absolute rounded-md border-2"
-                      style={{
-                        inset: `${hitPadding}px`,
-                        borderColor: face.active ? "#38bdf8" : "#ef4444",
-                        backgroundColor: face.active
-                          ? "rgba(56, 189, 248, 0.14)"
-                          : "rgba(239, 68, 68, 0.12)",
-                        boxShadow:
-                          targetedFaceId === face.id
-                            ? face.active
-                              ? "0 0 0 3px rgba(56, 189, 248, 0.25)"
-                              : "0 0 0 3px rgba(239, 68, 68, 0.2)"
-                            : "none",
-                      }}
-                    />
-                  </button>
+                    id={face.id}
+                    kind="detected"
+                    x={face.x}
+                    y={face.y}
+                    width={face.width}
+                    height={face.height}
+                    active={Boolean(face.active)}
+                    label={String(index + 1)}
+                    focused={targetedRegionId === face.id}
+                    getBounds={getBounds}
+                    onFocusChange={setTargetedRegionId}
+                    onEdit={(rect) => onEditRegionGeometry(face.id, rect)}
+                    onToggle={() => onToggleFace(face.id)}
+                  />
                 ))}
 
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-medium bg-slate-900/78 text-white flex items-center gap-2">
+              {showBoxes &&
+                manualRegions.map((region, index) => (
+                  <EditableRegionOverlay
+                    key={region.id}
+                    id={region.id}
+                    kind="manual"
+                    x={region.x}
+                    y={region.y}
+                    width={region.width}
+                    height={region.height}
+                    active
+                    label={`M${index + 1}`}
+                    focused={targetedRegionId === region.id}
+                    getBounds={getBounds}
+                    onFocusChange={setTargetedRegionId}
+                    onEdit={(rect) => onEditRegionGeometry(region.id, rect)}
+                    onRemove={() => onRemoveManualRegion(region.id)}
+                  />
+                ))}
+
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-medium bg-slate-900/78 text-white flex items-center gap-2 whitespace-nowrap">
                 <ScanFace size={12} />
-                Drag slider to compare, click a face box to toggle blur
+                Drag a box to move it, its corner to resize; click a face to toggle blur
               </div>
 
               <BeforeAfterComparisonSlider
                 position={comparisonSlider.position}
               />
+
+              <button
+                type="button"
+                onClick={onAddManualRegion}
+                onPointerDown={(event) => event.stopPropagation()}
+                className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer border shadow-sm"
+                style={{
+                  backgroundColor: "rgba(168, 85, 247, 0.12)",
+                  borderColor: "rgba(168, 85, 247, 0.4)",
+                  color: "#7e22ce",
+                  zIndex: 4,
+                }}
+              >
+                <Plus size={14} />
+                Add blur area
+              </button>
 
               {isBusy && (
                 <div

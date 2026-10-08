@@ -14,7 +14,8 @@ function getErrorMessage(error: unknown): string {
 
 export interface UseFaceBlurExportOptions {
   imageSrc: string | null;
-  faces: FaceDetection[];
+  /** Detector faces + manual/corrected regions, already merged by useFaceBlur. */
+  regions: FaceDetection[];
   settings: FaceBlurSettings;
   onError: (message: string | null) => void;
 }
@@ -23,7 +24,7 @@ export type FaceBlurExportViewModel = ReturnType<typeof useFaceBlurExport>;
 
 export default function useFaceBlurExport({
   imageSrc,
-  faces,
+  regions,
   settings,
   onError,
 }: UseFaceBlurExportOptions) {
@@ -31,7 +32,7 @@ export default function useFaceBlurExport({
   const flight = useExportSingleFlight();
 
   const exportImage = async (format: ImageFormat): Promise<void> => {
-    if (!imageSrc || isExporting || !faces.length) return;
+    if (!imageSrc || isExporting || !regions.length) return;
     // State-only guard: a second click inside the same task still reads
     // `isExporting === false` (B13).
     if (!flight.tryBegin()) return;
@@ -40,7 +41,7 @@ export default function useFaceBlurExport({
     onError(null);
 
     try {
-      const canvas = await renderFaceBlur(imageSrc, faces, settings);
+      const canvas = await renderFaceBlur(imageSrc, regions, settings);
       await downloadCanvas(
         canvas,
         `face_blur_${getTimestamp()}`,
