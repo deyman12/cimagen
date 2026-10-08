@@ -11,7 +11,9 @@ import {
   blurMaskCanvas,
   combineMasks,
   createMaskCanvas,
+  refineMaskGuided,
   resizeMask,
+  resizeMaskNearest,
   type MaskResult,
 } from "./imageMaskUtils.js";
 import { fitCanvasToMaxDimensionDefaultSmoothing } from "./backgroundRemovalHelpers.js";
@@ -287,19 +289,55 @@ export async function removeBackground(
     options.segmentationMaxDimension || resolvedModel.segmentationMaxDimension,
   );
 
-  const resizedMask = resizeMask(
-    maskResult.mask,
-    maskResult.width,
-    maskResult.height,
-    outputSourceCanvas.width,
-    outputSourceCanvas.height,
+  const outputWidth = outputSourceCanvas.width;
+  const outputHeight = outputSourceCanvas.height;
+  // QS-3: the native mask is a few hundred pixels wide; the output can be
+  // 12 Mpx, so the mask is usually upscaled 4–8×. Bilinear upscaling invents a
+  // grey alpha band offset from the true edge and the compositor renders it as
+  // a halo. When the upscale is large, seed with nearest and recover the edge
+  // from the photographed colour with a band-limited guided pass; the feather
+  // blur then only has to soften a correct edge, so it is halved (the shipped
+  // /4 was compensating for the grey the guided step removes). Below 1.5× the
+  // bilinear ramp is not the problem, so the original path is kept.
+  const upscaleScale = outputWidth / maskResult.width;
+  const useGuided = upscaleScale > 1.5;
+  let resizedMask: Uint8ClampedArray;
+  if (useGuided) {
+    const photoContext = outputSourceCanvas.getContext("2d", {
+      willReadFrequently: true,
+    })!;
+    const photoRGBA = photoContext.getImageData(
+      0,
+      0,
+      outputWidth,
+      outputHeight,
+    ).data;
+    resizedMask = refineMaskGuided(
+      resizeMaskNearest(
+        maskResult.mask,
+        maskResult.width,
+        maskResult.height,
+        outputWidth,
+        outputHeight,
+      ),
+      photoRGBA,
+      outputWidth,
+      outputHeight,
+    );
+  } else {
+    resizedMask = resizeMask(
+      maskResult.mask,
+      maskResult.width,
+      maskResult.height,
+      outputWidth,
+      outputHeight,
+    );
+  }
+  const maskCanvas = createMaskCanvas(resizedMask, outputWidth, outputHeight);
+  const featheredMask = blurMaskCanvas(
+    maskCanvas,
+    (options.feather || 12) / (useGuided ? 8 : 4),
   );
-  const maskCanvas = createMaskCanvas(
-    resizedMask,
-    outputSourceCanvas.width,
-    outputSourceCanvas.height,
-  );
-  const featheredMask = blurMaskCanvas(maskCanvas, (options.feather || 12) / 4);
   const outputCanvas = composeBackgroundRemoval(
     outputSourceCanvas,
     featheredMask,
