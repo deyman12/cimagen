@@ -235,6 +235,30 @@ release boundary, because no release has been cut.
   reader hits). One spec limb was **deleted rather than faked**: `image-to-pixel`'s palette lives in a `CreatorSelect` whose
   closed panel is `pointer-events-none` (→ `PG-25` / #166), so its four export formats are asserted instead. Gates: tsc×2
   clean, lint 0e/82w (baseline unchanged), unit 601/56, full browser suite **490/490** (`reports/109`).
+- **A dialog names the bytes before any of them move.** DEC-Q4-1: no model resource may be fetched merely because a page was
+  opened, a tool was rendered, or a background initialisation path ran. Three channels were living with three different triggers —
+  MediaPipe (`/face-blur`, `/background-remover`) loaded its WASM set on *mount*, the upscaler pulled ESRGAN `model.json` and its
+  shards from jsDelivr, and tesseract named worker/core/`traineddata` from **inside a Worker scope**, where a page-level fetch patch
+  cannot reach. They now share one manifest (`src/shared/model/modelAssets.ts`) and one gate
+  (`modelGate.ts`) with two layers: the feature asks for its capability *before* the fetch path exists, and a patched
+  `globalThis.fetch` refuses any model-prefixed request nobody primed — the network-layer half. tesseract runs in its own scope where
+  that patch cannot reach, so its worker creation is gated at the call site instead. Either way the dialog is the same one: it states
+  the model's identity, its approximate
+  size and that the bytes land on this device, and offers Download / Cancel; consent is **session-scoped** (`sessionGrants`, never
+  persisted), so a reload asks again. Confirmed files go to a Cache Storage vault (`cimagen-models-v1`) with a localStorage ledger
+  (`cimagen-model-vault-v1`), so a returning visitor does not re-transfer bytes this device already holds. What the manifest had to
+  learn first: the runtime picks its own filenames. MediaPipe builds them by awaiting `WebAssembly.instantiate` of a 30-byte SIMD
+  probe (`vision_bundle.mjs`), and tesseract probes relaxed-SIMD → SIMD → plain across **four** candidate cores while
+  only two were measured — so the manifest now asks the device the same question, discloses the pair it can actually run, holds the
+  counterpart back as `fallback: true`, and pins OCR's `corePath` to one `.js` file because "a `.js` path is loaded verbatim" is the
+  only way the disclosed core and the fetched core are the same bytes on every device. One MediaPipe variant went for good:
+  `_module` is unreachable because `forVisionTasks(wasmRoot)` is called with one argument (`reports/128`). With the gate in
+  place and the mount-time load gone, `/background-remover`'s default tier moved to **Balanced** (`mediapipe-deeplab-balanced`) —
+  the flip `reports/127` measured and withheld — while `getDefaultBackgroundRemovalModel()` still answers
+  `quickmatte-worker`, because that is the runtime *fallback floor*, not the recommendation. Guards:
+  `tests/unit/model-consent-gate.test.ts` (690 lines — the pinned disclosure totals, the variant the probe selects, the
+  zero-request cold routes) plus the browser legs in `tests/tools/`. Gates: tsc×2 = 0, lint 0e/89w, unit **744/66**, browser
+  **514/514**, −11,834,288 B of shipped assets (`bb677a6`, `reports/128`).
 
 ### Changed
 - The Image Compressor's dimension-stepping passes now go through the shared whole-image
@@ -1342,6 +1366,21 @@ release boundary, because no release has been cut.
   mockup, and now that the name lands in a project it would have been compiled in as a
   label. The hint moved to the `placeholder` attribute the rest of the product uses,
   and the export summary shows `-` for "no label will be written".
+- **Two controls the mask measurements refused, and four sentences rewritten against what the tiers do.** Gen 2.x Q0 (`8213d51`).
+  `/face-blur`'s **"Detection Sensitivity"** was a *minimum-confidence cut-off*, so raising it removed faces while the label promised
+  the opposite; it is "Minimum face confidence" now, with the direction in the hint and the no-faces message naming the control it
+  tells you to move. `/background-remover` showed an **Edge Tolerance** slider on the one pipeline (`deeplab-single`) that has no
+  colour-distance term to scale — measured: **0 of 2,799,616** alpha pixels moved — and the control is hidden there rather than wired,
+  because `ExtractMaskOptions` has no `edgeTolerance` field at all. The same page recommended a 21-class Pascal VOC model for
+  "products" and promised "Cleaner edges" / "Highest local quality" from two refine tiers that measurably keep **92 %** of a frame
+  translucent; the registry and footer copy now say what was measured, with the refused phrases held out by a ledger in
+  `tests/unit/background-remover-claims.test.ts`. The four-tier × two-fixture matrix that decides the default is recorded inside
+  `getDefaultTier()` **with the flip deliberately left to the consent gate**: Balanced is the right default (close-up: 60.8 % opaque
+  against Fast's 7.4 %), and flipping it while the model still loaded on mount would have fetched the WASM set because a page was
+  *opened*. `/image-upscaler` caches its full-resolution pass across export formats — **39.9 s per extra format** measured — announces
+  the reuse, and the result card tells the user the first export re-runs at full resolution; QB-5's guard proves no inference ran on
+  the second format from the pipeline's own stage lines, not from a stopwatch. Gates: tsc×2 = 0, lint 0e/89w, unit 713/65,
+  browser **514/514**, +1,482 B JS (`reports/127`).
 
 ### Performance
 
@@ -1384,6 +1423,13 @@ release boundary, because no release has been cut.
 
 - html-to-image judges a URL's scheme before prefixing `https://`, so the
   allow-list is applied to the value that is actually used (`9af8a05`).
+- **No model asset transfers without a click.** DEC-Q4-1 (Gen 2.x Q1): every model fetch — MediaPipe WASM/`.tflite`, ESRGAN shards,
+  tesseract worker/core/`traineddata` — now requires an explicit Download confirmation naming the model and its approximate size.
+  Nothing is requested because a route was opened, a tool rendered, or a worker initialised; the cold routes are asserted at the
+  network layer to make **zero** model requests (`tests/unit/model-consent-gate.test.ts`, browser legs in `tests/tools/`).
+  Consent is per browser session and never persisted, and the disclosure is derived from what this device can actually run, so the
+  number a user agrees to is the number that moves. Same-origin assets that ship with the app still ship with the app; the upscaler
+  and OCR weights remain jsDelivr-hosted and are now consented rather than silently fetched (`bb677a6`, `reports/128`).
 
 ### Documentation
 
@@ -1494,6 +1540,12 @@ release boundary, because no release has been cut.
   option defaulted to `0.92` and `PdfSettingsCard` offers only page size, orientation, layout, margin and background.
   Fixing that claim as written would have meant inventing a size/quality knob the product never promised, so the knob was
   not added and only the dead encoder went (`reports/107`).
+- The MediaPipe `_module` WASM variant — `vision_wasm_module_internal.js` (8,840 lines) and `.wasm` (11,510,771 B), **11,834,288 B**
+  shipped to every visitor. QL-6: the name is unreachable, because the library only forms it when the loader is called with a second
+  argument and `src/shared/lib/mediapipeVision.ts` calls `forVisionTasks(wasmRoot)` with one. Deleting the pair re-hashes and re-points
+  the whole directory unit atomically (`models/mediapipe/wasm.34e54aef`, 6 references), and `scripts/hashPublicAssets.js` refuses a
+  zero-reference unit, so the deletion cannot silently orphan the manifest; the built output now carries
+  `models/mediapipe/wasm.34e54aef` (`reports/128`).
 
 ### Migration Notes
 
@@ -1502,6 +1554,14 @@ release boundary, because no release has been cut.
 - One new localStorage key since the baseline: `home-shuffle` holds the home
   page's shuffle seed, or the string `"off"` once the visitor opts out. It is
   display state only — clearing it costs nothing but the chosen order.
+- Two keys back the model vault now (`bb677a6`), and neither holds anything a user could lose
+  that the app cannot rebuild: `cimagen-models-v1` (Cache Storage) keeps the confirmed model files
+  keyed by absolute URL, and `cimagen-model-vault-v1` (localStorage) is the ledger that records which
+  bytes are here and what they cost. Clearing either costs a re-download, never work. Model consent
+  itself is **not** persisted — it lives in a session map, so a fresh tab asks again instead of
+  inheriting an answer it was never given.
+- `public/models/mediapipe/wasm/` lost its `_module` pair; the hashed directory unit is
+  re-pointed at build time, so nothing to migrate unless a page pins an old filename.
 - No routes were added or removed in 2.0.0 (except the new tool above);
   URLs keep working.
 - Contributors: file locations moved — see
