@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Download, HardDriveDownload, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  Cpu,
+  Download,
+  HardDriveDownload,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import SEO from "../shared/ui/SEO.tsx";
 import ErrorBanner from "../shared/ui/ErrorBanner.tsx";
 import { bytesLabel } from "../shared/lib/fileValidation.ts";
@@ -8,6 +16,7 @@ import {
   buildModelInventory,
   capabilityStateText,
   type CapabilityReport,
+  type CapabilityState,
   type ModelInventory,
 } from "../shared/model/modelInventory.ts";
 import { downloadModelsNow } from "../shared/model/modelGate.ts";
@@ -58,6 +67,34 @@ const primaryButtonStyle = {
   backgroundColor: "var(--color-primary-600, #4c6ef5)",
   color: "#ffffff",
 } as const;
+
+/**
+ * The destructive affordance. A neutral-gray `Remove` read as another toggle in a
+ * row of equal-weight controls, which is the wrong verb for a button that deletes
+ * bytes off the device: red-on-red is the one treatment that cannot be misread as
+ * "expand" or "select" (Roadmap 05, Q5-2 finding 3). The accessible name stays
+ * "Remove" so `storage-model.spec.ts` keeps matching the same button.
+ */
+const dangerButtonStyle = {
+  backgroundColor: "rgba(220, 38, 38, 0.08)",
+  color: "#dc2626",
+  border: "1px solid rgba(220, 38, 38, 0.45)",
+} as const;
+
+/** The homepage accent-tile treatment, reused so this page reads as CimaGen. */
+const accentTileStyle = {
+  backgroundColor: "rgba(76, 110, 245, 0.08)",
+  borderColor: "rgba(76, 110, 245, 0.18)",
+  color: "var(--color-primary-700)",
+} as const;
+
+/** Status is first-class, so the tone has one owner keyed to the report state. */
+const STATE_TONE: Record<CapabilityState, string> = {
+  stored: "#16a34a",
+  partial: "#d97706",
+  "not-stored": "var(--text-tertiary)",
+  unseeable: "#64748b",
+};
 
 const BUTTON =
   "inline-flex min-h-9 items-center gap-2 px-3 rounded-lg text-sm font-medium cursor-pointer border-none disabled:cursor-default disabled:opacity-60";
@@ -311,90 +348,13 @@ export default function StorageModelPage() {
             </h2>
             <ul className="m-0 p-0 list-none flex flex-col gap-3">
               {inventory?.capabilities.map((capability) => (
-                <li
+                <ModelCard
                   key={capability.id}
-                  className="rounded-2xl p-4 sm:p-5"
-                  style={cardStyle}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-medium m-0" style={{ color: "var(--text-primary)" }}>
-                        {capability.label}
-                      </h3>
-                      <p className="text-xs mt-1 mb-0" style={{ color: "var(--text-tertiary)" }}>
-                        {capabilityStateText(capability)} ·{" "}
-                        {bytesLabel(capability.storedBytes)} of{" "}
-                        {bytesLabel(capability.ownBytes)} here
-                        {capability.downloadBytes > (capability.missingBytes ?? 0) ? (
-                          <>
-                            {" "}
-                            · a download here also pulls{" "}
-                            {bytesLabel(
-                              capability.downloadBytes - (capability.missingBytes ?? 0),
-                            )}
-                            {" "}
-                            of runtime this model needs
-                          </>
-                        ) : null}
-                      </p>
-                      <ul className="mt-1 mb-0 p-0 list-none flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                        {capability.tools.map((tool) => (
-                          <li key={tool}>
-                            <Link
-                              to={tool}
-                              className="no-underline"
-                              style={{ color: "var(--color-primary-700)" }}
-                            >
-                              {tool.replace(/^\//, "")}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {capability.downloadBytes > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => void onDownload(capability)}
-                          disabled={busy !== null}
-                          className={BUTTON}
-                          style={primaryButtonStyle}
-                        >
-                          <Download size={16} />
-                          <span>
-                            {busy?.id === capability.id && busy.action === "download"
-                              ? "Downloading"
-                              : `Download ${bytesLabel(capability.downloadBytes)}`}
-                          </span>
-                        </button>
-                      ) : null}
-                      {capability.storedBytes > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => void onRemove(capability)}
-                          disabled={busy !== null}
-                          className={BUTTON}
-                          style={secondaryButtonStyle}
-                        >
-                          <Trash2 size={16} />
-                          <span>Remove</span>
-                        </button>
-                      ) : null}
-                      {capability.state === "unseeable" ? (
-                        <Link
-                          to={capability.tools[0] || "/"}
-                          className={BUTTON}
-                          style={secondaryButtonStyle}
-                        >
-                          <RotateCcw size={16} />
-                          <span>Fetch from the tool</span>
-                        </Link>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <ModelFileList capability={capability} />
-                </li>
+                  capability={capability}
+                  busy={busy}
+                  onDownload={onDownload}
+                  onRemove={onRemove}
+                />
               ))}
             </ul>
           </section>
@@ -434,7 +394,7 @@ export default function StorageModelPage() {
                       onClick={() => void onRemoveOrphan(orphan.url)}
                       disabled={busy !== null}
                       className={BUTTON}
-                      style={secondaryButtonStyle}
+                      style={dangerButtonStyle}
                     >
                       <Trash2 size={16} />
                       <span>Remove</span>
@@ -481,29 +441,197 @@ export default function StorageModelPage() {
   );
 }
 
-/** Per-file state, which is where the honest "cannot see" answer actually lives. */
-function ModelFileList({ capability }: { capability: CapabilityReport }) {
-  if (capability.files.length < 2) return null;
+/**
+ * One model or runtime. Compact by default: identity, a first-class status and the
+ * size live on the row; the per-file breakdown and the tools that consume it are
+ * progressive disclosure (Roadmap 05, Q5-2 finding 3). The card keeps its `<h3>`
+ * label because `storage-model.spec.ts` locates the row by `heading level 3`, and
+ * the honest "fetched outside CimaGen" count stays on the visible row so a collapsed
+ * `<details>` can never hide the one disclosure the page may not bury.
+ */
+function ModelCard({
+  capability,
+  busy,
+  onDownload,
+  onRemove,
+}: {
+  capability: CapabilityReport;
+  busy: Busy;
+  onDownload: (capability: CapabilityReport) => Promise<void>;
+  onRemove: (capability: CapabilityReport) => Promise<void>;
+}) {
+  const unseeableCount = capability.files.filter(
+    (file) => file.presence === "unseeable",
+  ).length;
+  const runtimeRider =
+    capability.downloadBytes > (capability.missingBytes ?? 0)
+      ? capability.downloadBytes - (capability.missingBytes ?? 0)
+      : 0;
+
   return (
-    <ul className="mt-3 mb-0 p-0 list-none flex flex-col gap-1">
-      {capability.files.map((file) => (
-        <li
-          key={file.url}
-          className="flex items-baseline justify-between gap-3 text-xs"
-        >
-          <span style={{ color: "var(--text-tertiary)" }}>
-            {file.label}
-            {file.presence === "stored"
-              ? ""
-              : file.presence === "not-stored"
-                ? " — not downloaded"
-                : " — fetched outside CimaGen"}
-          </span>
-          <span className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
-            {bytesLabel(file.bytes)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <li className="rounded-2xl p-4 sm:p-5" style={cardStyle}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex items-center gap-3">
+          <div
+            className="w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0"
+            style={accentTileStyle}
+          >
+            <Cpu size={20} />
+          </div>
+          <div className="min-w-0">
+            <h3
+              className="text-base font-semibold m-0 leading-6"
+              style={{ color: "var(--text-primary)" }}
+            >
+              {capability.label}
+            </h3>
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5">
+              <StatusPill state={capability.state} text={capabilityStateText(capability)} />
+              <span className="text-xs tabular-nums" style={{ color: "var(--text-tertiary)" }}>
+                {bytesLabel(capability.storedBytes)} of {bytesLabel(capability.ownBytes)} here
+              </span>
+              {runtimeRider > 0 ? (
+                <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
+                  · a download here also pulls {bytesLabel(runtimeRider)} of runtime this model needs
+                </span>
+              ) : null}
+              {unseeableCount > 0 ? (
+                <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
+                  · {unseeableCount} file{unseeableCount === 1 ? "" : "s"} fetched outside CimaGen
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {capability.downloadBytes > 0 ? (
+            <button
+              type="button"
+              onClick={() => void onDownload(capability)}
+              disabled={busy !== null}
+              className={BUTTON}
+              style={primaryButtonStyle}
+            >
+              <Download size={16} />
+              <span>
+                {busy?.id === capability.id && busy.action === "download"
+                  ? "Downloading"
+                  : `Download ${bytesLabel(capability.downloadBytes)}`}
+              </span>
+            </button>
+          ) : null}
+          {capability.storedBytes > 0 ? (
+            <button
+              type="button"
+              onClick={() => void onRemove(capability)}
+              disabled={busy !== null}
+              className={BUTTON}
+              style={dangerButtonStyle}
+            >
+              <Trash2 size={16} />
+              <span>Remove</span>
+            </button>
+          ) : null}
+          {capability.state === "unseeable" ? (
+            <Link
+              to={capability.tools[0] || "/"}
+              className={BUTTON}
+              style={secondaryButtonStyle}
+            >
+              <RotateCcw size={16} />
+              <span>Fetch from the tool</span>
+            </Link>
+          ) : null}
+        </div>
+      </div>
+
+      {capability.files.length > 1 ? <FileBreakdown capability={capability} /> : null}
+    </li>
+  );
+}
+
+/** The state, as a dot + the same words the report owns — status is first-class. */
+function StatusPill({ state, text }: { state: CapabilityState; text: string }) {
+  const tone = STATE_TONE[state];
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 text-xs font-medium"
+      style={{ color: state === "stored" ? tone : "var(--text-secondary)" }}
+    >
+      <span
+        aria-hidden="true"
+        className="w-2 h-2 rounded-full flex-shrink-0"
+        style={
+          state === "not-stored"
+            ? { border: "1.5px solid var(--text-tertiary)" }
+            : { backgroundColor: tone }
+        }
+      />
+      {text}
+    </span>
+  );
+}
+
+/**
+ * Per-file sizes, shard breakdown and the consuming tools, collapsed by default.
+ * The unseeable file's own word here is "managed outside CimaGen", deliberately not
+ * the "fetched outside CimaGen" phrase — that one must remain on the visible row, so
+ * it is not repeated inside a region a test may read while closed.
+ */
+function FileBreakdown({ capability }: { capability: CapabilityReport }) {
+  return (
+    <details className="mt-3 group">
+      <summary
+        className="flex items-center gap-1.5 min-h-9 cursor-pointer list-none select-none text-xs font-medium"
+        style={{ color: "var(--color-primary-700)" }}
+      >
+        <ChevronDown
+          size={14}
+          className="transition-transform duration-200 group-open:rotate-180"
+        />
+        <span>{capability.files.length} files</span>
+      </summary>
+      <ul
+        className="mt-2 mb-0 p-0 list-none flex flex-col gap-1.5 rounded-xl px-3 py-2.5"
+        style={{ backgroundColor: "var(--bg-secondary)" }}
+      >
+        {capability.files.map((file) => (
+          <li key={file.url} className="flex items-baseline justify-between gap-3 text-xs">
+            <span style={{ color: "var(--text-secondary)" }}>
+              {file.label}{" "}
+              <span style={{ color: "var(--text-tertiary)" }}>
+                {file.presence === "stored"
+                  ? "(on device)"
+                  : file.presence === "not-stored"
+                    ? "(not downloaded)"
+                    : "(managed outside CimaGen)"}
+              </span>
+            </span>
+            <span className="tabular-nums" style={{ color: "var(--text-tertiary)" }}>
+              {bytesLabel(file.bytes)}
+            </span>
+          </li>
+        ))}
+        {capability.tools.length > 0 ? (
+          <li
+            className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs pt-2 mt-1 border-t"
+            style={{ borderColor: "var(--border-color)" }}
+          >
+            <span style={{ color: "var(--text-tertiary)" }}>Used by</span>
+            {capability.tools.map((tool) => (
+              <Link
+                key={tool}
+                to={tool}
+                className="no-underline"
+                style={{ color: "var(--color-primary-700)" }}
+              >
+                {tool.replace(/^\//, "")}
+              </Link>
+            ))}
+          </li>
+        ) : null}
+      </ul>
+    </details>
   );
 }

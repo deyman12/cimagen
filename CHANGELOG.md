@@ -362,6 +362,21 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **`/storage-model` reads as a product surface, not a debug dump (Roadmap 05, Q5-2 —
+  `reports/136`).** The report was functionally honest but visually raw: every model's
+  file list expanded by default, status buried in an `X · Y of Z here` sentence, and the
+  one button that *deletes bytes off the device* styled in the same neutral gray as a
+  benign toggle. The card is now compact by default with status as a first-class colored
+  dot (Downloaded / Not downloaded / Partly / CimaGen cannot see these files), the size and
+  the runtime it also pulls as secondary metadata, and the per-file breakdown plus the
+  consuming tools behind a `<details>` region. `Remove` is now unmistakably destructive —
+  red text, red border, trash glyph — while keeping its accessible name so the same spec
+  still drives it. The homepage accent tile and heading scale are reused so the page reads
+  as CimaGen. The redesign is behaviour-preserving where it must be: opening the page still
+  moves no model byte, the "fetched outside CimaGen" count stays on the *visible* row (a
+  collapsed region can never bury the one disclosure the page may not hide), and every
+  `storage-model.spec.ts` assertion — byte-honest download, delete-leaves-shared-runtime,
+  orphan accounting, unseeable honesty — passes unchanged.
 - **The header gains a route into `/storage-model`, and the theme switch earns its motion (Roadmap 05,
   Q5-1 — `reports/135`).** The model-storage report the consent gate exists to make honest was reachable
   only from the page footer, so finding a way in meant either scrolling to the bottom or typing the URL —
