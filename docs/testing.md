@@ -165,7 +165,13 @@ after it.
 
 - `tests/tools/upscaler.spec.ts` downloads real model weights from jsDelivr
   (that is the product path under test, not a mock) — it needs network and
-  takes ~40s.
+  takes ~35s. It reaches them through DEC-Q4-1's dialog rather than around it:
+  `autoDownloadModels` presses the dialog's own **Download** button, so the
+  suite asserts the consent happened instead of pre-granting it. That answer is
+  a click outside any control the spec is using, and it closes an open
+  `CreatorSelect` panel, so a spec must not exercise a dropdown while a job may
+  still be asking — `upscaler.spec.ts` opens its panel only after the consented
+  run completes.
 - `tests/security/sec004-html-sanitization.spec.ts` hooks
   `Node.prototype.appendChild` before app code runs to snapshot the hidden
   capture iframe (it is removed immediately after html2canvas reads it). It
