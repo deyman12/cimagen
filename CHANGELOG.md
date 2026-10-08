@@ -1436,6 +1436,24 @@ release boundary, because no release has been cut.
   *box* — the assertion had to follow the tier's claim). One load-dependent `tests/tools/upscaler.spec.ts` race (DEC-Q4-1's modal opening
   under a `CreatorSelect` click at 6 workers) is recorded open rather than fixed inside Q2's test layer (`reports/131`,
   investigation 01 §J).
+- **A cutout halo that was the blur, not the upscale — and a guided fix priced down from 2.2 s to a boundary band.** Gen 2.x Q2
+  QS-3 (`reports/132`). `/background-remover`'s mask is computed at native ≈512 px and upscaled 4–8×; investigation 02 §D–E H1
+  had confirmed the ceiling but refused to guess an edge-quality metric, so QS-3's own gate was to define one first. It did, with two
+  arms: a synthetic fixture whose exact alpha is countable by construction (isolating what post-processing *destroys*), and a real-photo
+  arm that byte-compares its reconstruction to the shipped `removeBackground()` before trusting any candidate. Boundary-ambiguity
+  (`nBand`, composited alpha in 12–242) is the yardstick. Two intuitions died on it: blurring the mask *at native before* upscaling gives
+  `halo 68.1` — identical to blurring after, so ordering is a dead end — and the shipped `feather/4` Gaussian is itself the halo and the
+  edge-creep (guided + that blur = 67.7 ≈ shipped 68.1, creep 0.81 % vs 0.69 %). The fix is a nearest seed (no invented grey) refined by a
+  colour-guided joint-bilateral pass, but full-frame guided costs **2241 ms at the 12.1 Mpx export** — not a button click. Restricting the
+  window to the boundary band (interior pixels have a uniform neighbourhood and return their own value) is the same edge at **261 ms, ~8×
+  cheaper**. Guided only pays with a shrunk post-blur, so the feather divisor drops `/4 → /8` under guided, chosen on a three-fixture curve:
+  at the *unchanged* f/4, guided is neutral-to-*worse* than shipped on two of three fixtures (blurring an already-correct edge just re-adds
+  ambiguity). Decontamination — the roadmap's colour half — was measured (+0.7–1 s, and it edits output *colour*, a larger regression
+  surface than alpha) and deferred rather than bundled on one reference-free metric. Guards: `tests/unit/mask-guided-refine.test.ts` (8,
+  pure typed-array — the vitest env is `node`, no canvas), 2 mutants killed, and M2 *survived first* because all three `resizeMaskNearest`
+  fixtures were square, which forced the non-square aspect test that catches a width/height confusion. Gates: tsc×2 = 0, lint 0e/90w, unit
+  **797/69**, build 34 stubs; browser **523/524**, the one failure the same `reports/131` §7.2 upscaler load race (passes standalone,
+  imports none of the changed modules).
 
 ### Performance
 
