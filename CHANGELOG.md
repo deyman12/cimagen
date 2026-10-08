@@ -259,6 +259,33 @@ release boundary, because no release has been cut.
   `tests/unit/model-consent-gate.test.ts` (690 lines — the pinned disclosure totals, the variant the probe selects, the
   zero-request cold routes) plus the browser legs in `tests/tools/`. Gates: tsc×2 = 0, lint 0e/89w, unit **744/66**, browser
   **514/514**, −11,834,288 B of shipped assets (`bb677a6`, `reports/128`).
+- **`/storage-model` — the surface that shows what the gate promised.** DEC-Q4-1 has a second half the dialog cannot deliver:
+  bytes that land on the user's device have to be *visible and deletable there*, or "you can delete them later" is a sentence in a
+  confirmation. The route is the app's first non-tool surface (`src/shared/model/modelInventory.ts` joins manifest × vault in one
+  `vault.keys()` pass; `src/app/StorageModelPage.tsx` reports per-file presence, deletes, re-downloads, links each capability to the
+  tool routes that ask for it via the new `CAPABILITY_TOOLS`, and offers `navigator.storage.persist()` behind a button — the user
+  deciding, where Q1a refused to let the app decide). Opening it moves **zero** model bytes and writes **zero** vault entries, which
+  is what a storage report is tempted to break. Building it found two disclosure defects of its own:
+  **the row's size is not the click's size** — `face-detection` measures 229,746 B while the agreed download also stores the
+  11,510,753 B MediaPipe runtime it `requires`, so the honest button label is **11,740,499 B** (11.20 MB) and a `Download 224.4 KB`
+  button would have been an un-disclosed download *with the confirmation dialog deliberately removed*, since on this page the row and
+  its own byte count are the consent; `downloadBytes` is derived from the same `disclosureFiles` set the dialog discloses and is held
+  to the **measured wire** (≤1 %). The dialog's 12,064,080 B and the button's 11,740,499 B stay different on purpose: one discloses a
+  task including the 323,581 B `<script src>` loader, the other quotes one transfer.
+  **And the summary disagreed with its own footnote** — vault entries the current manifest no longer measures (the state QL-6 leaves
+  on real devices) were listed in a section below the headline while counted in nothing, so a 488.3 KB orphan rendered
+  `0 B in CimaGen's storage`; `orphanBytes` now joins the device total and the total names its share. Driving the page also produced
+  an accessible-name fix a test could only reach by anchoring: the byte figure and its sentence were fused
+  (`"0Bin CimaGen's storage"`) because a CSS margin is not a space — and the *unanchored* assertion had earlier survived the exact
+  orphan mutant it was written to catch, since the explanation carries the same string. A capability whose files are all
+  worker-/script-fetched says `CimaGen cannot see these files` and offers no Download, no Remove and a "Fetch from the tool" link,
+  rather than reporting bytes it never measured. The 34th route widened the censuses instead of exempting itself — routes/stubs
+  33→34, `nonCatalogueRoutes` read *from the registry* by `generateSEO.js` (which now also refuses a surface that outlives its
+  route), error-banner direct owners 3→4 with the tool count still 32, `bytesLabel` call sites 9→20 — and a named surface is held to
+  registered + cardless + footer-linked. Guards: `tests/unit/model-inventory.test.ts` (25), `tests/tools/storage-model.spec.ts`
+  (6, real Cache Storage + measured wire, 2 mutants killed), `registry-drift.test.ts`'s two new exemption arms. Gates: tsc×2 = 0,
+  lint 0e/**90**w (89→90: one `react-hooks/set-state-in-effect` on the mount read whose first write follows an `await`),
+  unit **771/67**, browser **523/523**, build 34 stubs (`3184d07`, `reports/129`).
 
 ### Changed
 - The Image Compressor's dimension-stepping passes now go through the shared whole-image
