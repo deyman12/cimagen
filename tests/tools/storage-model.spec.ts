@@ -390,6 +390,15 @@ test.describe("/storage-model", () => {
       page.locator('main a[href="/cimagen/storage-model"]'),
     ).toHaveCount(0);
 
+    // Q5-1 (dogfooding finding 1): the report used to be reachable *only* from
+    // the footer, so a visitor had to know the URL or scroll to the bottom. The
+    // gear now lives in the sticky header — outside `<main>`, so the census arm
+    // above still holds. A named header link is the thing that makes "reachable"
+    // true without typing, so it is pinned here rather than trusted to `.first()`.
+    const headerLink = page.locator('header a[href="/cimagen/storage-model"]');
+    await expect(headerLink, "the header exposes the storage report").toHaveCount(1);
+    await expect(headerLink).toHaveAccessibleName("Model storage");
+
     const link = page.locator('a[href="/cimagen/storage-model"]:visible').first();
     await expect(link).toBeVisible();
     await link.click();

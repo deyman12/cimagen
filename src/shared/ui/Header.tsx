@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "../../app/providers/ThemeContext.tsx";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Settings, Sun } from "lucide-react";
 
 function BrandMark() {
   return (
@@ -48,6 +48,7 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const isWidePage = location.pathname === "/watermark-tool";
+  const isDark = theme === "dark";
 
   return (
     <header
@@ -83,35 +84,66 @@ export default function Header() {
             </span>
           </Link>
 
-          <button
-            onClick={toggleTheme}
-            className="relative w-14 h-7 rounded-full border transition-all duration-300 cursor-pointer focus:outline-none"
-            style={{
-              backgroundColor:
-                theme === "dark"
-                  ? "var(--color-primary-700)"
-                  : "var(--bg-tertiary)",
-              borderColor:
-                theme === "dark"
-                  ? "var(--color-primary-600)"
-                  : "var(--border-color)",
-            }}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-          >
-            <div
-              className="absolute top-0.5 w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm"
+          <div className="flex items-center gap-2">
+            <Link
+              to="/storage-model"
+              aria-label="Model storage"
+              title="Model storage"
+              className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-200"
               style={{
-                left: theme === "dark" ? "calc(100% - 26px)" : "2px",
-                backgroundColor: theme === "dark" ? "#1e1b4b" : "#ffffff",
+                borderColor: "var(--border-color)",
+                backgroundColor: "var(--bg-secondary)",
+                color: "var(--text-secondary)",
               }}
             >
-              {theme === "dark" ? (
-                <Moon size={13} color="#a5b4fc" strokeWidth={2.5} />
-              ) : (
-                <Sun size={13} color="#f59e0b" strokeWidth={2.5} />
-              )}
-            </div>
-          </button>
+              <Settings size={17} />
+            </Link>
+
+            <button
+              onClick={toggleTheme}
+              className="relative w-14 h-7 rounded-full border transition-all duration-300 cursor-pointer focus:outline-none"
+              style={{
+                backgroundColor: isDark
+                  ? "var(--color-primary-700)"
+                  : "var(--bg-tertiary)",
+                borderColor: isDark
+                  ? "var(--color-primary-600)"
+                  : "var(--border-color)",
+              }}
+              aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+            >
+              <div
+                className="absolute top-0.5 w-6 h-6 rounded-full transition-all duration-300 shadow-sm"
+                style={{
+                  left: isDark ? "calc(100% - 26px)" : "2px",
+                  backgroundColor: isDark ? "#1e1b4b" : "#ffffff",
+                }}
+              >
+                {/* Both icons are always mounted; the knob's slide carries the
+                    state and this crossfade+rotate makes the swap read as one
+                    intentional motion instead of a pop. `transition-*` is
+                    neutralised under prefers-reduced-motion by the a11y floor. */}
+                <span
+                  className="absolute inset-0 flex items-center justify-center transition-all duration-300"
+                  style={{
+                    opacity: isDark ? 1 : 0,
+                    transform: isDark ? "rotate(0deg)" : "rotate(-90deg)",
+                  }}
+                >
+                  <Moon size={13} color="#a5b4fc" strokeWidth={2.5} />
+                </span>
+                <span
+                  className="absolute inset-0 flex items-center justify-center transition-all duration-300"
+                  style={{
+                    opacity: isDark ? 0 : 1,
+                    transform: isDark ? "rotate(90deg)" : "rotate(0deg)",
+                  }}
+                >
+                  <Sun size={13} color="#f59e0b" strokeWidth={2.5} />
+                </span>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
     </header>

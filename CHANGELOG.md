@@ -362,6 +362,21 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **The header gains a route into `/storage-model`, and the theme switch earns its motion (Roadmap 05,
+  Q5-1 — `reports/135`).** The model-storage report the consent gate exists to make honest was reachable
+  only from the page footer, so finding a way in meant either scrolling to the bottom or typing the URL —
+  a `settings` affordance now sits in the sticky header beside the theme control (`Header.tsx`), a named
+  link (`aria-label="Model storage"`) rather than a menu, because one destination does not earn a dropdown.
+  The discoverability guard is asserted where the reachability already was (`storage-model.spec.ts`): a
+  header link exists and carries its accessible name, so the affordance cannot silently regress to the
+  footer-only shape it replaces — and it lives outside `<main>`, so the deliberate "no catalogue card"
+  census still holds. The theme toggle is refined in place, not swapped for a library: both the moon and
+  the sun are now mounted and crossfade + counter-rotate as the knob slides, so the swap reads as one
+  intentional motion instead of a pop, while the control keeps its fixed footprint (no layout shift), its
+  `Switch to … mode` accessible name, and its `prefers-reduced-motion` neutralisation (the a11y floor's `*`
+  rule still wins over `transition-*`). `reports/135` records why the magic-ui animated-toggler was read
+  and not copied — it is built on `next-themes`, which this app's own `ThemeContext` already replaces — so
+  adopting it verbatim would have added a dependency for a two-icon fade the existing stack gives for free.
 
 ### Changed
 
