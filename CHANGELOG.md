@@ -1468,6 +1468,41 @@ release boundary, because no release has been cut.
 
 **Since the baseline.**
 
+- **Offline stopped being one claim, and `Download` stopped being one word.**
+  QL-1..QL-4 changed what the app does with a model byte and four documents kept
+  describing what it used to do. `docs/offline.md` asserted the app has "*no*
+  offline infrastructure"; that is now split honestly — bytes CimaGen persists
+  itself in `src/shared/model/modelVault.ts`, served with **no request at all**,
+  versus an app shell that is still cache luck (no service worker, no manifest) —
+  and the exception table became consent-aware, which is where the MediaPipe
+  distinction earns its keep: their runtime and weights are same-origin vault
+  files, so they are not third-party exceptions at all, while the WASM *loader*
+  arrives by `<script src>` and is served from the HTTP cache instead. The
+  "28 of 32" count and its 4-row table stayed true rather than being re-derived
+  to something more flattering. `README.md`'s "enhanced mode downloads model
+  weights on first use" is the same falsified sentence at the front door.
+  `docs/terminology.md` records that `Download` now has three objects — deliver an
+  artifact, consent to a byte, re-fetch a stored model — and that none of them was
+  folded into the others, because the census rule is one word per *action*; it
+  also records why `/storage-model` says `Remove` where the history panel says
+  `Delete`, which is the redownload button beside it. A corrected sentence is
+  worth one visit, so `tests/unit/docs-claims.test.ts` gains a `REFUSED` ledger
+  naming the three sentences a phase measured false, each with the measurement
+  that killed it, matched on emphasis-stripped text so the plain retyping of a
+  claim cannot pass where its marked-up original failed — and the fixture feeds
+  the detector all three, because a ledger that matches nothing is not a guard.
+  The phase's other finding was in the test layer: `tests/tools/upscaler.spec.ts`
+  timed out on a `CreatorSelect` option that was **covered by nothing** — the
+  consent watcher answers DEC-Q4-1 by pressing a button outside the select, and an
+  outside mousedown is what closes an open panel, while `toBeVisible()` calls an
+  `opacity-0 pointer-events-none` subtree visible and so could not see it. The
+  step now follows the consented run instead of racing it, and `aria-expanded`
+  carries the assertion; two mutants each die on their own named message rather
+  than on a downstream timeout, and the rule is written into `docs/testing.md`
+  because it binds future specs, not one file. Gates: tsc×2 = 0, lint 0e/90w, unit
+  **773/67**, browser **523/523**, build 34 stubs, no `src/` change
+  (`6f95de3`, `842dea4`, `reports/130`).
+
 - **The word "supported" now has three meanings, and they are written down.** The
   vocabulary census left one question open: the picker offers seven MIME types while the
   copy advertises three (×10), six (×1) or seven names (×1). Nothing was widened. What
