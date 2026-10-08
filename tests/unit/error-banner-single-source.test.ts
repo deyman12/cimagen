@@ -82,6 +82,14 @@ describe("the error box is one component (D5 single-source census)", () => {
     // themselves, no page does both, and the shared component is the only thing
     // any of them resolve to.
     const SHELL = "src/shared/ui/ToolPageLayout.tsx";
+    // The three feature sites outside the shell. `/storage-model` is a fourth
+    // direct owner — it is a single-column report, not a two-column tool page —
+    // so it is in the file census below but not in the tool count at the end.
+    const TOOL_SITES = [
+      "src/features/advanced-cropper/AdvancedCropperPage.tsx",
+      "src/features/meme-generator/MemeGeneratorPage.tsx",
+      "src/features/watermark-tool/components/WatermarkEditorHeader.tsx",
+    ];
     const byPath = new Map(ALL.map((entry) => [entry.rel, entry.text]));
 
     const directFiles = ALL.filter((entry) =>
@@ -90,12 +98,7 @@ describe("the error box is one component (D5 single-source census)", () => {
       /from "\.?\.?\/[^"]*ErrorBanner\.tsx";/.test(entry.text),
     ).map((entry) => entry.rel);
     expect(directFiles.sort()).toEqual(
-      [
-        SHELL,
-        "src/features/advanced-cropper/AdvancedCropperPage.tsx",
-        "src/features/meme-generator/MemeGeneratorPage.tsx",
-        "src/features/watermark-tool/components/WatermarkEditorHeader.tsx",
-      ].sort(),
+      [SHELL, "src/app/StorageModelPage.tsx", ...TOOL_SITES].sort(),
     );
     for (const rel of directFiles) {
       expect(byPath.get(rel)!, `${rel} renders the banner`).toContain("<ErrorBanner ");
@@ -116,6 +119,6 @@ describe("the error box is one component (D5 single-source census)", () => {
       .filter((rel) => directFiles.includes(rel));
     expect(doubleOwners, "pages with two banner owners").toEqual([]);
 
-    expect(throughShell.length + 3, "every tool still owns one error path").toBe(32);
+    expect(throughShell.length + TOOL_SITES.length, "every tool still owns one error path").toBe(32);
   });
 });

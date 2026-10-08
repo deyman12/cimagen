@@ -14,8 +14,8 @@ import { appRoutes } from "../../src/app/routes.js";
  * unset is true but is not an unmet remedy — Rollup's default split already
  * keeps every heavy library in exactly one route chunk. The third, "2/3 of
  * shipped bytes are models", was 66.2 % of `dist/` and is **0 % of a page
- * load**: model bytes move only when a job runs, while the font set moves on all
- * 33 routes. QL-6 trimmed the unreachable wasm pair, which moved that share to
+ * load**: model bytes move only when a job runs, while the font set moves on
+ * every route. QL-6 trimmed the unreachable wasm pair, which moved that share to
  * 57.3 %.
  *
  * So this guard pins what the tree can prove and refuses a document that stops
@@ -336,14 +336,14 @@ describe("IN-09: dependency load", () => {
     expect(RUNTIME_DEPS.length, "runtime dependencies").toBe(23);
     expect(DEV_DEPS.length, "devDependencies").toBe(15);
     expect(DIRECT_TOTAL, "the row's 38 direct").toBe(38);
-    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(33);
+    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(34);
     expect(
       tableRows(DOC_TEXT, ["Package", "Version", "Imported by", "Load class"]).length,
       "rows in the docs/dependency-load.md dependency table",
     ).toBe(RUNTIME_DEPS.length);
   });
 
-  it("keeps the page shell to the five packages all 33 routes pay for", () => {
+  it("keeps the page shell to the five packages all 34 routes pay for", () => {
     expect(CLOSURE.files, "the shell's file set moved").toEqual(SHELL_FILES);
     expect(
       CLOSURE.packages,

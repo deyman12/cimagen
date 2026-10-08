@@ -44,6 +44,11 @@ const ROUTE_PATH_LITERAL = /path:\s*"([^"]*)"/g;
 // import a .ts file on this project's engine floor.
 const CATALOGUE_HREF_LITERAL = /href:\s*"([^"]*)"/g;
 
+// QL-4: the registry's own statement of which routes are product surfaces rather
+// than tools. Read from the same source text as the paths, so the exemption lives
+// with the data it exempts and not in this script's opinion.
+const NON_CATALOGUE_LITERAL = /nonCatalogueRoutes[^=]*=\s*\[([\s\S]*?)\]/;
+
 function readRouteSlugs() {
   const routesSource = fs.readFileSync(
     path.join(__dirname, "..", "src", "app", "routes.ts"),
@@ -51,6 +56,18 @@ function readRouteSlugs() {
   );
   return [...routesSource.matchAll(ROUTE_PATH_LITERAL)].map((match) =>
     match[1] === "/" ? "" : match[1].replace(/^\//, ""),
+  );
+}
+
+function readNonCatalogueSlugs() {
+  const routesSource = fs.readFileSync(
+    path.join(__dirname, "..", "src", "app", "routes.ts"),
+    "utf8",
+  );
+  const block = routesSource.match(NON_CATALOGUE_LITERAL);
+  if (!block) return [];
+  return [...block[1].matchAll(/"([^"]*)"/g)].map((match) =>
+    match[1].replace(/^\//, ""),
   );
 }
 
@@ -65,16 +82,27 @@ function readCatalogueSlugs() {
 }
 
 const routeSlugs = readRouteSlugs();
-// The home route is a page and not a tool, so it is the one registry entry with
-// no card. Derived from the `/` -> "" collapse above, never from a slug list —
-// a list is how an intentional omission quietly becomes a permanent exemption.
-const toolRouteSlugs = routeSlugs.filter((slug) => slug !== "");
+// The home route is a page and not a tool, so it is a registry entry with no card.
+// Derived from the `/` -> "" collapse above, never from a slug list — a list is how
+// an intentional omission quietly becomes a permanent exemption. QL-4 adds the only
+// other kind the app has: a surface the registry itself names (`nonCatalogueRoutes`),
+// which is why that list is read from the data rather than written here.
+const nonCatalogueSlugSet = new Set(readNonCatalogueSlugs());
+const toolRouteSlugs = routeSlugs.filter(
+  (slug) => slug !== "" && !nonCatalogueSlugSet.has(slug),
+);
+const surfaceSlugs = routeSlugs.filter((slug) => nonCatalogueSlugSet.has(slug));
 const catalogueSlugs = readCatalogueSlugs();
 const pagesByPath = new Map(seoPages.pages.map((page) => [page.path, page]));
 const routeSlugSet = new Set(routeSlugs);
 const catalogueSlugSet = new Set(catalogueSlugs);
 const routesMissingPage = routeSlugs.filter((slug) => !pagesByPath.has(slug));
 const pagesMissingRoute = [...pagesByPath.keys()].filter(
+  (slug) => !routeSlugSet.has(slug),
+);
+// A surface slug in the registry list that is not a route is the same quiet
+// rot in the other direction: an exemption outliving the page it exempted.
+const surfacesMissingRoute = surfaceSlugs.filter(
   (slug) => !routeSlugSet.has(slug),
 );
 // IN-06: the same symmetric refusal, for the registry <-> catalogue join the
@@ -89,11 +117,18 @@ if (
   routesMissingPage.length > 0 ||
   pagesMissingRoute.length > 0 ||
   hrefsMissingRoute.length > 0 ||
-  routesMissingHref.length > 0
+  routesMissingHref.length > 0 ||
+  surfacesMissingRoute.length > 0
 ) {
   console.error(
     "the three registries disagree (src/app/routes.ts, src/config/seo-pages.json, src/content/tools.ts):",
   );
+  if (surfacesMissingRoute.length > 0) {
+    console.error(
+      "  surface rows in nonCatalogueRoutes with no registry route:",
+      surfacesMissingRoute.join(", "),
+    );
+  }
   if (routesMissingPage.length > 0) {
     console.error(
       "  registry routes without a page row:",

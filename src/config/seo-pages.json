@@ -269,6 +269,14 @@
       "description": "Remove image backgrounds offline, refine edges with feather controls, and export transparent or replaced-background images.",
       "keywords": "background remover, transparent png, image cutout, background erase, offline background removal",
       "image": "/cimagen/images/sample_background_remover.webp"
+    },
+    {
+      "path": "storage-model",
+      "pageKey": "storageModel",
+      "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",
+      "description": "Inspect which offline model files the image tools fetched, how many megabytes each holds on this device, and delete any of them. Every download starts from an explicit confirmation, so nothing arrives because a page was opened.",
+      "keywords": "model storage manager, downloaded ai models, offline model files, clear model cache, on-device inference size",
+      "image": "/cimagen/images/sample_thumbnail_creator.webp"
     }
   ]
 }

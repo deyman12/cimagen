@@ -392,6 +392,54 @@ export async function requireModels(capabilityIds: string[]): Promise<void> {
   }
 }
 
+/**
+ * The `/storage-model` download path (QL-4). DEC-Q4-1 asks for identity, size and
+ * an explicit Download before a byte moves; on that page the row already states
+ * the model and its measured size, and the button carries the byte count, so the
+ * click *is* the confirmation and a second prompt would only train the user to
+ * dismiss dialogs. That reasoning holds only while the button quotes
+ * `missingModelFiles` — the same set this function prewarms, `requires` runtimes
+ * included. A button naming the row's own weights while this call moved the
+ * runtime too would be an un-disclosed download with a confirmation dialog
+ * deleted, so `CapabilityReport.downloadBytes` and
+ * `tests/tools/storage-model.spec.ts` hold the label to the wire.
+ *
+ * The bytes still move through the same prewarm and vault the dialog uses, and
+ * the progress surface is the same one.
+ *
+ * It is deliberately not a consent grant: `sessionGrants` is written only after
+ * the files land, exactly as `requireModels` does it, so a tool that asks while
+ * this is in flight still sees the download rather than a promise.
+ */
+export async function downloadModelsNow(capabilityIds: string[]): Promise<void> {
+  if (capabilityIds.length === 0) return;
+
+  const missing = await missingModelFiles(capabilityIds);
+  if (missing.length === 0) return;
+
+  // One download in flight, one answer. Without this the click would join (and
+  // settle) whatever consent another tool had already asked for.
+  if (pendingConsent) {
+    throw new Error(
+      "Another model download is already in progress. Wait for it to finish.",
+    );
+  }
+
+  // `awaitConsent` opens the request synchronously on this path, so the approval
+  // below settles the promise it returns instead of racing an empty snapshot.
+  const consent = awaitConsent(capabilityIds, missing);
+  approveModels();
+  await consent;
+  for (const id of capabilityIds) {
+    sessionGrants.add(id);
+  }
+}
+
+/** The vault key for a URL as the manifest spells it — absolute, like Cache Storage reports it. */
+export function absoluteModelUrl(url: string): string {
+  return absoluteUrl(url);
+}
+
 /** Consent for one URL, used by the interceptor for paths nobody primed. */
 async function requireUrlConsent(url: string): Promise<void> {
   const owners = ownershipIndex().get(url) || [];

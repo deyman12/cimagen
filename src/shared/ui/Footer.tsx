@@ -1,4 +1,5 @@
 import { Copyright, Github } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -35,6 +36,12 @@ export default function Footer() {
           </a>
         </div>
 
+        <div className="sm:hidden flex items-center justify-center mt-2 text-xs">
+          <Link to="/storage-model" className="no-underline" style={{ color: "var(--text-tertiary)" }}>
+            Model storage
+          </Link>
+        </div>
+
         <div className="hidden sm:flex items-center justify-between gap-4 text-sm">
           <div className="text-left">
             <p
@@ -54,16 +61,26 @@ export default function Footer() {
             </div>
           </div>
 
-          <a
-            href="https://github.com/motebaya"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-6 items-center gap-2 no-underline"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            <Github size={15} />
-            <span>github.com/motebaya</span>
-          </a>
+          <div className="flex items-center gap-5">
+            <Link
+              to="/storage-model"
+              className="inline-flex min-h-6 items-center no-underline"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Model storage
+            </Link>
+
+            <a
+              href="https://github.com/motebaya"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-6 items-center gap-2 no-underline"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              <Github size={15} />
+              <span>github.com/motebaya</span>
+            </a>
+          </div>
         </div>
       </div>
     </footer>

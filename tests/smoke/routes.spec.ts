@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appRoutes } from "../../src/app/routes";
+import { appRoutes, nonCatalogueRoutes } from "../../src/app/routes";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 
 // Route-level smoke for EVERY registered route (spec: the route registry is
@@ -58,9 +58,14 @@ test.describe("route smoke", () => {
     // first draft compared "/cimagen/face-blur" to "/face-blur", matched nothing,
     // and reported all 29 routes as unlinked — the one shape that made the mistake
     // visible rather than silently green.
+    // A `main` card census is a *tool* census: the routes named in
+    // `nonCatalogueRoutes` are product surfaces and are deliberately not cards.
+    // Their way in is the footer, and `registry-drift.test.ts` refuses one that
+    // stops being linked there, so dropping them here loses no reachability — it
+    // only keeps this arm from demanding a card the page must not have.
     const expected = appRoutes
       .map((route) => route.path)
-      .filter((p) => p !== "/")
+      .filter((p) => p !== "/" && !nonCatalogueRoutes.includes(p))
       .sort();
     const rendered = [...new Set(hrefs.map((href) => href.replace(/^\/cimagen\//, "/")))].sort();
     const unlinked = expected.filter((p) => !rendered.includes(p));

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appRoutes } from "../../src/app/routes";
+import { appRoutes, nonCatalogueRoutes } from "../../src/app/routes";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 
 /**
@@ -135,7 +135,12 @@ test.describe("home hero hands over to the catalogue (D3)", () => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
 
-    const toolRouteCount = appRoutes.filter((r) => r.path !== "/").length;
+    // The cards are the tools, so the surfaces the catalogue deliberately does
+    // not carry (`nonCatalogueRoutes`, linked from the footer instead) are not in
+    // this count — see the same exclusion in `tests/smoke/routes.spec.ts`.
+    const toolRouteCount = appRoutes.filter(
+      (r) => r.path !== "/" && !nonCatalogueRoutes.includes(r.path),
+    ).length;
     await expect
       .poll(async () => (await page.evaluate(CATALOGUE_ORDER)).toolLinks, {
         message: "every tool card rendered",

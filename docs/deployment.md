@@ -14,8 +14,8 @@ dispatch):
 2. `npm run lint`
 3. `npm run typecheck`
 4. `npm run build` — Vite production bundle, then `scripts/generateSEO.js`
-   rewrites each route into a prerendered HTML stub (33 total: home + 32
-   tools) so crawlers and link-preview bots see static meta tags without
+   rewrites each route into a prerendered HTML stub (34 total: home + 32 tools
+   + 1 surface) so crawlers and link-preview bots see static meta tags without
    executing the SPA
 5. `npx playwright install --with-deps chromium`, then `npm test` — the browser
    suite against that `dist/`, with `PW_CHANNEL=""` so CI uses the bundled

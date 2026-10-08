@@ -12,7 +12,8 @@ Two kinds of number appear here and they are not interchangeable:
   on each `npm run test:unit`, so a stale figure fails a gate instead of seeding
   the next phase's wrong premise.
 - **Measured at runtime** — bytes a real page load and a real job pulled, taken
-  on the built app served by `vite preview` at `:4611`, all 33 routes plus eight
+  on the built app served by `vite preview` at `:4611`, all 33 routes then in the
+  registry plus eight
   job routes, with `context.on("response")` accounting so **dedicated-worker
   traffic is counted** (a page-session CDP `Network.enable` does not see it, and
   the first pass of this measurement under-reported `/ocr-reader` by 4.2 MB
@@ -34,7 +35,7 @@ message, in this order:
 
 1. **Does it enter the shell?** The shell is the static-import closure of
    `src/app/main.tsx`. It is 7 files and 5 packages today, and every one of the
-   33 routes pays for it. A dependency that lands there is bought 33 times.
+   34 routes pays for it. A dependency that lands there is bought 34 times.
 2. **Does it add bytes to every visit rather than to one job?** The cost
    measured on every route is the font set and the shell chunks; the cost of a
    job is measured only when a job runs. Anything that can live in a route
@@ -131,7 +132,11 @@ move a byte off a route that does not need it, which is what the measured split
 already does. **Residual:** the row's remedy is closed as "measured, not a
 defect" rather than implemented.
 
-## 4. What one page load costs (33 routes measured)
+## 4. What one page load costs (the `reports/117` census of 33 routes)
+
+The routes counted there are the 33 the registry held that day; `/storage-model`
+is the 34th and pays the same shared cost, unmeasured. The byte totals below are
+dated observations, not registry counts.
 
 | Component | Bytes | On how many routes |
 |-----------|-------|-------------------|
@@ -277,7 +282,7 @@ the 2,194 KiB font set.
 
 Total **2,246,612** bytes raw, 602,664 gzipped.
 
-All six are pulled by **all 33 routes**, before any image is chosen, because
+All six are pulled by **every route**, before any image is chosen, because
 they are declared in the entry CSS and the layout uses them. This is the single
 largest cost of a visit and the only item here that a user pays unconditionally.
 
@@ -318,7 +323,7 @@ and none of them is IN-09's mandate, so they are named rather than taken
 `npm run test:unit` re-derives: the 23/15/38 counts, the shell's 7 files and 5
 packages, the single-owner EXIF fact, the two CDN-literal owners plus the tile
 host, the 6 faces and their 2,246,612 bytes, the 6-file / 25,874,529-byte model
-ledger, the 33-route coverage table, and the absence of `manualChunks`. A new
+ledger, the route-registry count, and the absence of `manualChunks`. A new
 dependency, a new `@font-face`, a new CDN literal, a new model file or a doc
 table that stops matching its own numbers fails that gate with the offending
 site named. What the gate cannot see is *magnitude* — that a route got slower —

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { appRoutes } from "../../src/app/routes.js";
+import { appRoutes, nonCatalogueRoutes } from "../../src/app/routes.js";
 import { tools } from "../../src/content/tools.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -82,11 +82,12 @@ describe("registry drift: the catalogue href <-> routes.ts path join (IN-06)", (
     expect(dangling, "cards whose href matches no route").toEqual([]);
   });
 
-  it("gives every tool route a card, home excepted", () => {
+  it("gives every tool route a card, home and the named surfaces excepted", () => {
     const hrefs = new Set(tools.map((tool) => tool.href));
+    const exempt = new Set(["/", ...nonCatalogueRoutes]);
     const unlinked = appRoutes
       .map((route) => route.path)
-      .filter((path) => path !== "/")
+      .filter((path) => !exempt.has(path))
       .filter((path) => !hrefs.has(path));
     expect(unlinked, "routes with no catalogue card").toEqual([]);
   });
@@ -99,6 +100,44 @@ describe("registry drift: the catalogue href <-> routes.ts path join (IN-06)", (
     expect(appRoutes.map((r) => r.path).filter((p) => p === "/")).toEqual(["/"]);
     expect(tools.map((t) => catalogueSlugOf(t.href))).not.toContain("");
     expect(tools.map((t) => t.href)).not.toContain("/");
+  });
+
+  it("names every non-catalogue surface, and holds it to what that word buys", () => {
+    // QL-4 answered the challenge above: `/storage-model` is a product surface,
+    // not a tool, so it is exempt from the card census. The exemption is not a
+    // free pass — it changes *how* the route must be reachable rather than
+    // removing the requirement, so each named path is checked three ways and the
+    // list itself is pinned to one entry, meaning a second surface has to be
+    // argued for instead of appended to a filter.
+    expect(nonCatalogueRoutes).toEqual(["/storage-model"]);
+    const paths = new Set(appRoutes.map((route) => route.path));
+    const footer = readFileSync(
+      join(ROOT, "src", "shared", "ui", "Footer.tsx"),
+      "utf8",
+    );
+    for (const surface of nonCatalogueRoutes) {
+      expect(paths.has(surface), `${surface} is a registered route`).toBe(true);
+      expect(
+        tools.some((tool) => tool.href === surface),
+        `${surface} must not grow a catalogue card — a card promises a tool`,
+      ).toBe(false);
+      // Reachability moves to the shipped shell: a footer link, so the route
+      // cannot become a page that only a typed URL can find.
+      expect(footer, `${surface} is linked from the footer`).toContain(
+        `to="${surface}"`,
+      );
+    }
+  });
+
+  it("carries the surface exemption in the build script, read from the registry", () => {
+    // The script must derive the omission from `nonCatalogueRoutes` rather than
+    // hard-code a path: a filter spelled in `generateSEO.js` would keep working
+    // after the page it excused was deleted, and the stub set would quietly stop
+    // matching the registry.
+    const script = scriptText();
+    expect(script).toContain("nonCatalogueRoutes");
+    expect(script).toContain("readNonCatalogueSlugs");
+    expect(script).toContain("surface rows in nonCatalogueRoutes with no registry route");
   });
 
   it("refuses a duplicate card — two entries on one route hide an unreachable tool", () => {
@@ -133,13 +172,17 @@ describe("registry drift: the catalogue href <-> routes.ts path join (IN-06)", (
     const without = (a: string[], b: string[]) =>
       a.filter((slug) => !new Set(b).has(slug));
 
-    // Home is the catalogue's only omission, so drop it from the route side here.
+    // Home is exempt because it is a page, the named surfaces because they are
+    // surfaces, so the omission set is derived from both facts rather than
+    // remembered as "one".
+    const exemptSlugs = ["", ...nonCatalogueRoutes.map(catalogueSlugOf)].sort();
     expect(without(catalogueSlugs, routeSlugs), "href without a route").toEqual([]);
-    expect(without(routeSlugs, catalogueSlugs), "route without an href").toEqual([
-      "",
-    ]);
+    expect(
+      without(routeSlugs, catalogueSlugs),
+      "route without an href",
+    ).toEqual(exemptSlugs);
     expect(without(pageSlugs, routeSlugs), "page row without a route").toEqual([]);
     expect(without(routeSlugs, pageSlugs), "route without a page row").toEqual([]);
-    expect(catalogueSlugs.length).toBe(pageSlugs.length - 1);
+    expect(catalogueSlugs.length).toBe(pageSlugs.length - exemptSlugs.length);
   });
 });

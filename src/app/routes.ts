@@ -1,7 +1,9 @@
 /**
  * Single route registry for the SPA router (ARCH-004/005 step 1).
  * Data-only module (no JSX): paths here must stay in sync with the `href`
- * values in src/content/tools.ts. The SEO prerender script is a consumer of
+ * values in src/content/tools.ts, except for the routes named in
+ * `nonCatalogueRoutes` below and the home page — both derived, never assumed.
+ * The SEO prerender script is a consumer of
  * this file — scripts/generateSEO.js reads its source text and exits 1 if the
  * registry, the SEO rows and the catalogue disagree in either direction
  * (E2 for the JSON half, IN-06 for the catalogue half; the ledger for both is
@@ -132,4 +134,25 @@ export const appRoutes: readonly AppRoute[] = [
     path: "/bluearchive-logo",
     loader: () => import("../features/bluearchive-logo/index.js"),
   },
+  {
+    path: "/storage-model",
+    loader: () => import("./StorageModelPage.tsx"),
+  },
 ];
+
+/**
+ * Routes that are product surfaces rather than tools (QL-4, DEC-Q4-2).
+ *
+ * `routes.ts` used to answer one question — "is this `/`, or is it a tool?" —
+ * and `/storage-model` breaks that shape: it is a page the app owns, with a
+ * prerendered stub and a canonical URL, and it is not something the home
+ * catalogue should link beside the image tools.
+ *
+ * The list lives in the registry, not in the build script, because a guard that
+ * excludes a path by name in a script nobody reads is how an orphan becomes
+ * permanent (`registry-drift.test.ts` calls that out for the home exemption).
+ * What joins this list must therefore clear three arms: it is a registered route,
+ * it is linked from the shipped app, and it is named in that ledger with its
+ * reason. `/storage-model` is linked from the footer.
+ */
+export const nonCatalogueRoutes: readonly string[] = ["/storage-model"];

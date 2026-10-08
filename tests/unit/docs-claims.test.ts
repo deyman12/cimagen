@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { appRoutes } from "../../src/app/routes.js";
+import { appRoutes, nonCatalogueRoutes } from "../../src/app/routes.js";
 import { tools } from "../../src/content/tools.js";
 
 /**
@@ -37,9 +37,15 @@ import { tools } from "../../src/content/tools.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** The tool routes: the registry minus the home page. */
+/**
+ * The tool routes: the registry minus the home page and minus the product
+ * surfaces the catalogue deliberately does not carry. The second half is read
+ * from `nonCatalogueRoutes`, so a surface that joins it cannot quietly become a
+ * phantom tool in every count the docs make — and the docs' "32 browser tools"
+ * stays the measurement of tools, not of routes.
+ */
 const TOOL_ROUTES = appRoutes
-  .filter((route) => route.path !== "/")
+  .filter((route) => route.path !== "/" && !nonCatalogueRoutes.includes(route.path))
   .map((route) => route.path.slice(1))
   .sort();
 const TOOL_COUNT = TOOL_ROUTES.length;
@@ -379,8 +385,14 @@ describe("the docs detector refuses the pre-fix document", () => {
   });
 
   it("sees a stale stub count", () => {
+    // The fixture's fresh half is spelled from the same derived count the claims
+    // arm judges against, so this keeps testing the shape PG-19 found — one half
+    // current, one half a stale sum — instead of going stale itself every time a
+    // route lands.
     expect(
-      staleStubClaims("33 prerendered HTML stubs / 29 total: home + 28 tools"),
+      staleStubClaims(
+        `${ROUTE_COUNT} prerendered HTML stubs / 29 total: home + 28 tools`,
+      ),
     ).toEqual(["29 total: home + 28 tools"]);
   });
 

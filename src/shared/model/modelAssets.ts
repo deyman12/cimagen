@@ -591,3 +591,31 @@ export function capabilityForUrl(url: string): string {
 export function buildModelUrlPrefixes(): string[] {
   return [appAsset("models/"), `${CDN}@upscalerjs/`];
 }
+
+/**
+ * The tool routes that reach each capability (QL-4). `/storage-model` names them
+ * so a downloaded model can be traced to the tool that asked for it, and the
+ * reverse direction is checked too: `tests/unit/model-inventory.test.ts` refuses
+ * a capability with no tool, a tool that is not a registered route, and a tool
+ * whose own `requireModels(` call site no longer names what is written here.
+ *
+ * A shared runtime lists every tool that needs it — `mediapipe-runtime` belongs
+ * to both MediaPipe tools, which is why the table is keyed by capability rather
+ * than by tool.
+ */
+export const CAPABILITY_TOOLS: Record<string, readonly string[]> = {
+  "mediapipe-runtime": ["/face-blur", "/background-remover"],
+  "face-detection": ["/face-blur"],
+  "background-removal": ["/background-remover"],
+  "upscale-slim-x2": ["/image-upscaler"],
+  "upscale-slim-x4": ["/image-upscaler"],
+  "upscale-medium-x2": ["/image-upscaler"],
+  "upscale-medium-x4": ["/image-upscaler"],
+  "upscale-legacy-x2": ["/image-upscaler"],
+  "upscale-legacy-x4": ["/image-upscaler"],
+  "upscale-thick-x2": ["/image-upscaler"],
+  "upscale-thick-x4": ["/image-upscaler"],
+  "ocr-runtime": ["/ocr-reader"],
+  "ocr-eng": ["/ocr-reader"],
+  "ocr-ind": ["/ocr-reader"],
+};
