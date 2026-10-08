@@ -9,6 +9,29 @@ import { expectDownload } from "../helpers/downloads";
 // undetectable and would only exercise the zero-face path.
 
 test.describe("face blur", () => {
+  test("the detection cut-off control names itself honestly (QB-1)", async ({
+    page,
+  }) => {
+    // Investigation 01 §F.2: "Detection Sensitivity" was a minimum-confidence
+    // cut-off — the label inverted user intent (raising it removed faces).
+    // The control is now "Minimum face confidence", where stricter = higher.
+    await page.goto(appUrl("/face-blur"));
+
+    const slider = page.getByLabel("Minimum face confidence");
+    await expect(slider).toBeVisible();
+    await expect(slider).toHaveAttribute("min", "0.2");
+    await expect(slider).toHaveAttribute("max", "0.8");
+    await expect(slider).toHaveValue("0.35");
+    await expect(slider).toHaveAttribute("step", "0.05");
+    await expect(
+      page.getByText("Detection Sensitivity", { exact: true }),
+    ).toHaveCount(0);
+    // The hint explains the direction in the user's terms.
+    await expect(
+      page.getByText(/Raise it to drop false hits/),
+    ).toBeVisible();
+  });
+
   test("detects faces in a real photo and exports all three formats", async ({
     page,
   }) => {

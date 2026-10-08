@@ -36,6 +36,34 @@ export type RemoveBackgroundOptions = Partial<BackgroundRemovalSettings> & {
   segmentationMaxDimension?: number;
 };
 
+/**
+ * QB-2: `edgeTolerance` scales a **colour-distance** cut-off — in
+ * `segment-heuristic` it widens how far a pixel may drift from the sampled
+ * border colour before the flood fill stops, and in `refine-mask` it feeds the
+ * same `colorScore` term. `deeplab-single` never measures colour distance: it
+ * classifies each pixel and the extraction is a smoothstep over the background
+ * class probability (`imageMaskUtils.extractMaskFromSegmentationResult`), whose
+ * only two degrees of freedom — cut-off and ramp width — are already owned by
+ * `threshold` and `feather`. `ExtractMaskOptions` has no `edgeTolerance` field
+ * at all, so the value the old call site passed was simply never read.
+ *
+ * Measured, dragging the slider 10 → 120 on a live run:
+ * - `deeplab-single`: 0 differing alpha pixels out of 2,799,616
+ *   (investigation 02 §H5 — this is the only surface measurement of the dead
+ *   path; QB-2 then hid the control, so it is no longer reachable there).
+ * - `worker-only` and `deeplab-refine`: 549,893 and 556,024 differing pixels on
+ *   the same close-up fixture (`reports/127`) — the control is live.
+ *
+ * So the control is hidden where it cannot act rather than left on screen
+ * looking broken. Wiring it in was considered and rejected: any monotone effect
+ * it could have on that ramp duplicates a control the user already has.
+ */
+export function consumesEdgeTolerance(
+  model: Pick<BackgroundRemovalModelEntry, "pipeline">,
+): boolean {
+  return model.pipeline !== "deeplab-single";
+}
+
 /** What the preview/export panels read off removeBackground()'s result. */
 export interface BackgroundRemovalPreview {
   canvas: HTMLCanvasElement;
@@ -110,7 +138,9 @@ async function runSinglePass(
   );
   const baseMask = await runtime.predictMask(segmentationCanvas, {
     threshold: settings.threshold,
-    edgeTolerance: settings.edgeTolerance,
+    // QB-2: no `edgeTolerance` here — the DeepLab extraction it feeds has no
+    // colour-distance term to scale. The refine pipelines take it separately,
+    // in the `refine-mask` worker call below.
     feather: settings.feather,
     softness: settings.feather,
   });

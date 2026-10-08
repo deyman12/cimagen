@@ -109,7 +109,7 @@ export default function useFaceBlur() {
     detectFaces(imageSrc, {
       modelId: selectedModel.id,
       previewMaxDimension: PREVIEW_MAX_DIMENSION,
-      detectionSensitivity: settings.detectionSensitivity,
+      minFaceConfidence: settings.minFaceConfidence,
       maxDetectedFaces: selectedModel.maxDetectedFaces || settings.maxDetectedFaces,
     })
       .then((result) => {
@@ -159,7 +159,7 @@ export default function useFaceBlur() {
     imageSrc,
     modelState.selectedModel,
     modelState.reportRuntimeInfo,
-    settings.detectionSensitivity,
+    settings.minFaceConfidence,
     settings.maxDetectedFaces,
   ]);
 
@@ -281,7 +281,7 @@ export default function useFaceBlur() {
       return null;
     }
 
-    return "No faces detected. Try a clearer, front-facing photo, lower the detection sensitivity, or pick a stronger model.";
+    return "No faces detected. Try a clearer, front-facing photo, lower the minimum face confidence, or pick a stronger model.";
   }, [error, faces.length, imageSrc, isDetecting, isRendering]);
 
   return {

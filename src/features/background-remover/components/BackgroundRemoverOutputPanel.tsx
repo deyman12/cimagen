@@ -11,7 +11,7 @@ import type { BackgroundRemoverSettingsPanelProps } from "../hooks/useBackground
  * reset control, which sits in that component's card header. */
 export type BackgroundRemoverOutputPanelProps = Omit<
   BackgroundRemoverSettingsPanelProps,
-  "modelState" | "canResetSettings" | "onResetSettings"
+  "modelState" | "canResetSettings" | "onResetSettings" | "showsEdgeTolerance"
 >;
 
 export default function BackgroundRemoverOutputPanel({

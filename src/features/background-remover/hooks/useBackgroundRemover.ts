@@ -9,6 +9,7 @@ import {
 import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
 import { loadImageElement } from "../lib/backgroundRemovalHelpers.js";
 import {
+  consumesEdgeTolerance,
   removeBackground,
   type BackgroundRemovalPreview,
 } from "../lib/removalPipeline.js";
@@ -210,6 +211,10 @@ export default function useBackgroundRemover() {
       inputAccept,
       isExporting,
       modelState,
+      // QB-2: the control only appears on the pipelines that can honour it.
+      showsEdgeTolerance:
+        !modelState.selectedModel ||
+        consumesEdgeTolerance(modelState.selectedModel),
       result,
       resultSummary,
       settings,

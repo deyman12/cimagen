@@ -21,6 +21,7 @@ export default function BackgroundRemoverSettings({
   result,
   resultSummary,
   settings,
+  showsEdgeTolerance,
   onBackgroundInputChange,
   onClearBackgroundReplacement,
   onExport,
@@ -64,14 +65,18 @@ export default function BackgroundRemoverSettings({
           step={1}
           onChange={(value) => onUpdateSetting("threshold", value)}
         />
-        <RangeField
-          label="Edge Tolerance"
-          value={settings.edgeTolerance}
-          min={10}
-          max={120}
-          step={1}
-          onChange={(value) => onUpdateSetting("edgeTolerance", value)}
-        />
+        {/* QB-2: hidden on `deeplab-single`, where the parameter has no
+            colour-distance term to scale (see `consumesEdgeTolerance`). */}
+        {showsEdgeTolerance ? (
+          <RangeField
+            label="Edge Tolerance"
+            value={settings.edgeTolerance}
+            min={10}
+            max={120}
+            step={1}
+            onChange={(value) => onUpdateSetting("edgeTolerance", value)}
+          />
+        ) : null}
         <RangeField
           label="Mask Feather"
           value={settings.feather}
@@ -94,9 +99,11 @@ export default function BackgroundRemoverSettings({
           className="text-xs leading-relaxed m-0"
           style={{ color: "var(--text-tertiary)" }}
         >
-          Start with the fast tier, then switch upward only when the edge
-          quality needs extra work. Heavy mode is best reserved for final
-          exports.
+          The tiers are not a quality ladder. Fast measures colour distance, so
+          it needs a plain, uniform backdrop and leaves a busy one in place. On
+          photos of people and objects start at Balanced; Quality and Heavy only
+          soften the mask Balanced produced — they cannot restore a subject it
+          cut away.
         </p>
       </div>
 

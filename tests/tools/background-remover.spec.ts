@@ -213,5 +213,45 @@ test.describe("background remover", () => {
 
     expect(realErrors(errors)).toEqual([]);
   });
+
+  // QB-2: `edgeTolerance` scales a colour-distance cut-off, so it is live on the
+  // heuristic and refine tiers and dead on `deeplab-single` — which classifies
+  // pixels and has no colour term to scale. The panel therefore shows the slider
+  // only where it can act. No upload needed: the defect was a visible control,
+  // so the guard is its visibility per tier.
+  test("Edge Tolerance appears only on the tiers that read it", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/background-remover"));
+
+    const edge = page.getByLabel("Edge Tolerance");
+    // Chosen by click rather than left at the default: QB-4 may move the default
+    // tier, and this guard is about the rule, not about where the page starts.
+    await page.getByRole("button", { name: "Fast", exact: true }).click();
+    await expect(page.locator("strong", { hasText: "QuickMatte Worker" })).toBeVisible();
+    await expect(edge, "the fast tier reads edgeTolerance").toBeVisible();
+
+    await page.getByRole("button", { name: "Balanced", exact: true }).click();
+    await expect(page.locator("strong", { hasText: "DeepLab Local" })).toBeVisible();
+    await expect(
+      edge,
+      "deeplab-single has no colour-distance term for edgeTolerance to scale",
+    ).toHaveCount(0);
+    // The rest of the panel is still there — the slider is hidden by rule, not
+    // by a settings card that failed to render.
+    await expect(page.getByLabel("Mask Feather")).toBeVisible();
+
+    await page.getByRole("button", { name: "Quality", exact: true }).click();
+    await expect(
+      edge,
+      "the refine pass feeds edgeTolerance into its colour score",
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Heavy", exact: true }).click();
+    await expect(edge, "multipass refines too").toBeVisible();
+
+    expect(realErrors(errors)).toEqual([]);
+  });
 });
 

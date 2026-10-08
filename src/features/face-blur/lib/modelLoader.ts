@@ -25,7 +25,8 @@ import {
 
 /** Options accepted by a runtime `detect()` call. */
 export interface FaceDetectOptions {
-  detectionSensitivity?: number;
+  /** Minimum detection score to keep (cut-off — higher is stricter). */
+  minFaceConfidence?: number;
   maxDetectedFaces?: number;
 }
 
@@ -149,7 +150,7 @@ async function createSinglePassRuntime(
         ): Promise<FaceDetection[]> {
           const result = detector.detect(canvas);
           const threshold = clamp(
-            (options.detectionSensitivity ?? 0) + (model.confidenceOffset || 0),
+            (options.minFaceConfidence ?? 0) + (model.confidenceOffset || 0),
             0.08,
             0.95,
           );

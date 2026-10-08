@@ -142,12 +142,13 @@ export default function FaceBlurSettingsCard({
         onChange={(value) => onUpdateSetting("feather", value)}
       />
       <RangeField
-        label="Detection Sensitivity"
-        value={settings.detectionSensitivity}
+        label="Minimum face confidence"
+        hint="A face is kept only when the detector is at least this sure of it. Raise it to drop false hits; lower it to catch uncertain faces."
+        value={settings.minFaceConfidence}
         min={0.2}
         max={0.8}
         step={0.05}
-        onChange={(value) => onUpdateSetting("detectionSensitivity", value)}
+        onChange={(value) => onUpdateSetting("minFaceConfidence", value)}
       />
 
       <div className="grid grid-cols-2 gap-3">
@@ -190,7 +191,7 @@ export default function FaceBlurSettingsCard({
         style={{ color: "var(--text-tertiary)" }}
       >
         Detection methods rerun automatically when you change the selected model
-        or sensitivity. Blur settings only re-render the masking layer.
+        or the confidence cut-off. Blur settings only re-render the masking layer.
       </p>
     </div>
   );

@@ -17,7 +17,13 @@ export interface FaceBlurSettings {
   feather: number;
   shape: FaceMaskShape;
   showBoxes: boolean;
-  detectionSensitivity: number;
+  /**
+   * Cut-off, not sensitivity: a detection is kept only when its score is at
+   * least this value (plus the tier's confidenceOffset). Higher = stricter.
+   * Renamed from `detectionSensitivity` (investigation 01 §F.2: the old name
+   * inverted user intent — raising it reduced detections).
+   */
+  minFaceConfidence: number;
   maxDetectedFaces: number;
 }
 
@@ -76,6 +82,6 @@ export const DEFAULT_FACE_BLUR_SETTINGS: FaceBlurSettings = {
   feather: 10,
   shape: "oval",
   showBoxes: true,
-  detectionSensitivity: 0.35,
+  minFaceConfidence: 0.35,
   maxDetectedFaces: 12,
 };

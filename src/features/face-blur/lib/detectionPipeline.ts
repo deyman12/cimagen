@@ -15,7 +15,7 @@ import { PREVIEW_MAX_DIMENSION } from "./faceBlurConstants.js";
 export interface DetectFacesOptions {
   modelId?: string | null;
   previewMaxDimension?: number;
-  detectionSensitivity?: number;
+  minFaceConfidence?: number;
   maxDetectedFaces?: number;
 }
 
@@ -41,7 +41,7 @@ export async function detectFaces(
   );
   const runtime = await loadFaceBlurModel(options.modelId);
   const detections = await runtime.detect(previewCanvas, {
-    detectionSensitivity: options.detectionSensitivity,
+    minFaceConfidence: options.minFaceConfidence,
     maxDetectedFaces: options.maxDetectedFaces,
   });
 

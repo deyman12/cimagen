@@ -18,7 +18,7 @@ export default function UpscalerResultDetailsCard({
   return (
     <CreatorExportCardShell
       title="Result Details"
-      description="Export the latest processed result using the selected upscale method and scale."
+      description="The preview is a downsampled pass, so the first export re-runs the upscale at full resolution and takes longer than the preview does. Choosing another format reuses that result instead of running it again."
       metadata={resultSummary}
     >
       {/* The two settings echoes stay a separate grid from the result facts:

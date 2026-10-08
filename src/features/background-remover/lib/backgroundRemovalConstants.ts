@@ -34,24 +34,30 @@ export const BACKGROUND_REMOVAL_TIERS: BackgroundRemovalTier[] = [
   {
     id: "fast",
     label: "Fast",
-    description: "Quick local removal for previews and low-power devices.",
+    // QB-3: the heuristic measures colour distance from a guessed background,
+    // so "low-power devices" was only half the story — it needs a plain
+    // backdrop too (measured on `reports/127`: it left 94.9% of a busy frame
+    // opaque and dissolved 57.3% of a close-up into semi-transparency).
+    description:
+      "Colour-distance heuristic. No model to load, but it needs a plain, uniform backdrop.",
   },
   {
     id: "balanced",
     label: "Balanced",
     description:
-      "Best default for most browser-based background removal tasks.",
+      "The default. DeepLabV3 cutout — the only tier that gives a firm subject on a large, well-detected person or object.",
   },
   {
     id: "quality",
     label: "Quality",
-    description: "Adds local edge refinement for cleaner object boundaries.",
+    description:
+      "Same model plus edge refinement. The edge gets softer and more translucent, not more complete.",
   },
   {
     id: "heavy",
     label: "Heavy",
     description:
-      "Runs a higher-cost multipass refinement for slower but stronger extraction.",
+      "Extra segmentation passes at higher cost. Measured no better than Quality.",
   },
 ];
 

@@ -62,11 +62,24 @@ export default function useUpscalerExport({
     [exportingFormats],
   );
 
+  // QB-5 (investigation 03 §F.3): before this cache every export *format*
+  // re-ran the full-resolution inference (~40 s per extra format measured).
+  // One entry, keyed on the exact inputs of the operation; any change to the
+  // image, model or settings replaces it on the next run.
+  const fullResCacheRef = useRef<{
+    imageSrc: string;
+    modelId: string;
+    settingsKey: string;
+    canvas: HTMLCanvasElement;
+  } | null>(null);
+
   const exportUpscaledImage = async (format: string): Promise<void> => {
-    // Single-flight: each export re-runs the full-resolution upscale (~200 s
-    // of GPU inference for a 12 MP photo on desktop). Two concurrent exports
-    // contend on the single TFJS backend and both finish together — pure
-    // wasted work. Match the background-remover's global export guard.
+    // Single-flight: the first export of an operation runs the full-resolution
+    // upscale (~200 s of GPU inference for a 12 MP photo on desktop), and two
+    // concurrent ones would contend on the single TFJS backend before the
+    // result cache below could be filled. The guard still costs nothing: since
+    // QB-5 a second format reuses that run instead of repeating it, so it is
+    // fast enough that no user needs two in flight.
     if (!imageSrc || !selectedModel || isAnyExporting) return;
     // `isAnyExporting` is state, so a second click inside the same task still
     // reads `false`; the ref guard closes that window (B13).
@@ -75,16 +88,44 @@ export default function useUpscalerExport({
     beginExport(format);
     onError(null);
     announcedStageRef.current = "";
-    startLoading("Exporting at full resolution");
+    const settingsKey = JSON.stringify(settings);
+    const cached = fullResCacheRef.current;
+    const reuse =
+      cached !== null &&
+      cached.imageSrc === imageSrc &&
+      cached.modelId === selectedModel.id &&
+      cached.settingsKey === settingsKey;
+    // QB-6: the restart of the progress bar was the friction QA hit, not the
+    // second pass itself — say what this run is before it shows anything.
+    startLoading(
+      reuse
+        ? "Reusing the full-resolution result"
+        : "Exporting at full resolution",
+    );
 
     try {
-      const result = await upscaleImage(imageSrc, {
-        ...settings,
-        modelId: selectedModel.id,
-        onStatus: handleStatus,
-      });
+      let canvas: HTMLCanvasElement;
+      if (reuse && cached) {
+        canvas = cached.canvas;
+        // The stage sentence goes to the live region so the reuse is audible,
+        // not just visible for one frame.
+        announce("Reusing the full-resolution result");
+      } else {
+        const result = await upscaleImage(imageSrc, {
+          ...settings,
+          modelId: selectedModel.id,
+          onStatus: handleStatus,
+        });
+        fullResCacheRef.current = {
+          imageSrc,
+          modelId: selectedModel.id,
+          settingsKey,
+          canvas: result.canvas,
+        };
+        canvas = result.canvas;
+      }
       await downloadCanvas(
-        result.canvas,
+        canvas,
         `upscale_${getTimestamp()}`,
         // NOTE: format strings come from UPSCALE_EXPORT_FORMATS (png/jpg/webp),
         // which match the shared ImageFormat union; the cast preserves behavior.

@@ -48,7 +48,8 @@ export const BACKGROUND_REMOVAL_MODELS: BackgroundRemovalModelEntry[] = [
     estimatedPerformance: "Very fast",
     estimatedQuality: "Basic edges",
     offline: true,
-    recommendedFor: "Fast previews, simple backgrounds, older laptops.",
+    recommendedFor:
+      "Plain, uniform backgrounds — it reads colour distance, so a busy or gradient backdrop defeats it.",
     enabled: true,
     pipeline: "worker-only",
     preferredBackends: ["worker"],
@@ -65,10 +66,13 @@ export const BACKGROUND_REMOVAL_MODELS: BackgroundRemovalModelEntry[] = [
     supportsWebGPU: false,
     supportsWasm: true,
     estimatedPerformance: "Balanced",
-    estimatedQuality: "Good general cutout",
+    estimatedQuality: "Firm cutout, large subjects",
     offline: true,
+    // QB-3 (investigation 02 §H6): DeepLabV3 is Pascal VOC — 21 classes. The
+    // old copy promised "products", but general merchandise is not among them
+    // and is classified as background.
     recommendedFor:
-      "Default choice for portraits, products, and social graphics.",
+      "People and everyday objects shot large in the frame. Its 21 Pascal VOC classes do not include general merchandise, so a product on a table is read as background.",
     enabled: true,
     pipeline: "deeplab-single",
     preferredBackends: ["gpu", "cpu"],
@@ -85,14 +89,17 @@ export const BACKGROUND_REMOVAL_MODELS: BackgroundRemovalModelEntry[] = [
     supportsWebGPU: false,
     supportsWasm: true,
     estimatedPerformance: "Slower",
-    estimatedQuality: "Cleaner edges",
+    // QB-3: measured on `reports/127` — refinement did not clean edges, it
+    // spread the base mask. On a close-up portrait opaque fell 60.8% -> 22.6%;
+    // on a full-body shot it kept 92.4% *semi*-transparent background.
+    estimatedQuality: "Softer, more translucent edge",
     offline: true,
     recommendedFor:
-      "Hair, transparent props, and slightly more demanding cutouts.",
+      "Only when the DeepLab Local cutout already covers the subject — the refine pass softens the mask it is given, it cannot restore a subject the model cut away. On a small or poorly detected subject it turns the background translucent instead of removing it.",
     enabled: true,
     pipeline: "deeplab-refine",
     preferredBackends: ["gpu", "cpu"],
-    note: "Blends DeepLab confidence masks with local edge refinement for more natural boundaries.",
+    note: "Blends DeepLab confidence masks with local edge refinement; the result is softer and more transparent, not more complete.",
     segmentationMaxDimension: 640,
   },
   {
@@ -105,14 +112,17 @@ export const BACKGROUND_REMOVAL_MODELS: BackgroundRemovalModelEntry[] = [
     supportsWebGPU: false,
     supportsWasm: true,
     estimatedPerformance: "Heavy",
-    estimatedQuality: "Highest local quality",
+    // QB-3: "Highest local quality" measured as no such. On the two fixtures
+    // this came out a wash with `deeplab-edge-refine` (close-up opaque 22.7%
+    // vs 22.6%) at a higher browser cost — `reports/127`.
+    estimatedQuality: "No gain over Edge Refine",
     offline: true,
     recommendedFor:
-      "Large exports or difficult edges when you can wait longer.",
+      "Nothing in particular — passes 2 and 3 re-segment the same frame and the refine step then softens the result. Use Edge Refine instead; it lands the same cutout for less waiting.",
     enabled: true,
     pipeline: "deeplab-hq",
     preferredBackends: ["gpu", "cpu"],
-    note: "Runs multiple DeepLab passes before worker refinement. Best quality, highest browser cost.",
+    note: "Extra DeepLab passes widen the translucent edge band; they do not recover a subject the model already excluded.",
     segmentationMaxDimension: 768,
     warning:
       "Heavy mode can be noticeably slower on integrated GPUs and mobile browsers.",
@@ -145,8 +155,7 @@ export function getModelsForTier(
 }
 
 export function getDefaultBackgroundRemovalModel():
-  | BackgroundRemovalModelEntry
-  | undefined {
+  | BackgroundRemovalModelEntry | undefined {
   return (
     getBackgroundRemovalModelById("quickmatte-worker") ||
     // NOTE: `?? 0`-style guard is unnecessary — the static registry always has
@@ -157,5 +166,21 @@ export function getDefaultBackgroundRemovalModel():
 
 export function getDefaultTier(): string {
   // NOTE: `!` — BACKGROUND_REMOVAL_TIERS is a static non-empty list.
+  //
+  // QB-4 measured the four tiers on two real photos (`reports/127`) and the
+  // answer is not fast: on a close-up portrait fast keeps 64.6% of the frame at
+  // 7.4% opaque (the subject dissolves) while `mediapipe-deeplab-balanced` keeps
+  // 68.7% at 60.8% opaque, at the same ~6.4 s cost. Balanced is the better
+  // default. It is NOT made the default yet, because `useBackgroundRemovalModels`
+  // loads the selected model on mount — flipping the default today would fetch
+  // the MediaPipe wasm set and `deeplab_v3.tflite` merely because the page was
+  // opened, which DEC-Q4-1 forbids. The change belongs to the batch that gates
+  // model downloads behind an explicit consent step (Q1/QL-1), where the tier
+  // selector needs that gate anyway.
+  //
+  // `getDefaultBackgroundRemovalModel()` stays `quickmatte-worker` for a
+  // different reason: `removalPipeline.resolveRuntime()` falls back to it when
+  // no MediaPipe delegate can start, so the floor must be the worker-only entry
+  // with no asset to fetch. The two defaults are not the same decision.
   return getDefaultBackgroundRemovalModel()?.tier || BACKGROUND_REMOVAL_TIERS[0]!.id;
 }
