@@ -1408,6 +1408,34 @@ release boundary, because no release has been cut.
   the reuse, and the result card tells the user the first export re-runs at full resolution; QB-5's guard proves no inference ran on
   the second format from the pipeline's own stage lines, not from a stopwatch. Gates: tsc×2 = 0, lint 0e/89w, unit 713/65,
   browser **514/514**, +1,482 B JS (`reports/127`).
+- **A tier that was charging 2–4× inference for boxes it already had, replaced by a tile scan chosen on a matrix.** Gen 2.x Q2
+  QS-1 + QS-2 (`dbe4ca2`). `/face-blur`'s Quality and Heavy tiers upscaled the frame and ran BlazeFace over the enlargement;
+  measured at the product cut-off (0.35) across 7 labelled fixtures (29 faces present) and the 46-image `public/images` corpus,
+  `single`, `ms-quality` and `ms-heavy` return **the same 8/29** with identical per-fixture counts — re-detecting an upscaled
+  fixed-input model cannot produce a face the scale-1 pass missed, so the two tiers' extra passes bought nothing. What does find
+  small faces is *tiling*, and the shipped tiers now run the whole frame ∪ a grid (`planTiles` → `cropCanvas` → detect →
+  `mapTileDetection` → merge): Balanced 2×2, Quality 4×4 (`mediapipe-tiled`, "Tile-scan BlazeFace"), Heavy 4×4 at 25 % overlap plus
+  the browser detector. Capped recall **8/29 → 15/29 → 29/29 → 29/29** at 29/50/74 ms median. The grid came out of the matrix rather
+  than a preference: 2×2 cannot reach the group photo at all (1 box against 14 faces), and overlap adds no recall on this corpus while
+  doubling the box count — so it lives only on Heavy, where the copy says the boxes come from more than one pass. Heavy's plan is
+  **25 tiles, not 30**, because a far-edge tile is shifted flush instead of appended when it lands within 16 px of the previous one;
+  rescanning a sliver sees the face it just saw. The union is load-bearing in a way no tier name shows: over the 12 whole-frame boxes
+  scoring ≥0.50, a tiles-only 4×4 pass **misses 4 outright and fails to re-find 7 at ≥0.50** (at 25 % overlap both counts are 1), which
+  is why the frame pass runs first and is never discarded, and why `mergeFaceDetections` keeps the higher score *and that box's
+  geometry* (`3_faces`: 0.914 whole-frame against 0.528 for the best of its 16 tiles). Recall was not free and the cost is disclosed
+  where it is paid: the default tier's boxes on the unlabeled corpus went **14 → 40**, `tests/fixtures/text-image.png` — a screenshot
+  of text — now yields a 0.373 box, and the empty-result spec moved to a fixture that measures 0 boxes on all three tiers with the
+  reason written into its header instead of the alternative: raising the cut-off, which the same run forbids, since the text box sits
+  *between* real faces at 0.358 and 0.401. Quality carries `warning: "Catches more faces and more near-misses — check the boxes before
+  exporting."` `strategy: "mediapipe-multiscale"`, `detectionScales` and the orphaned `scaleCanvas` are gone from `src`. Guards:
+  `tests/unit/face-blur-tiling.test.ts` (16 — back-map arithmetic, a box that must leave its tile, in-frame for every tile × every box,
+  the flush-shift dedupe, tier copy held to the grid the registry actually runs) and the browser leg that switches Balanced → Quality on
+  a one-face photo and requires the first box to move **under 2 percentage points**, which is the only test that catches a back-map that
+  blurs the wrong part of the photo. Gates: tsc×2 = 0, lint 0e/90w, unit **789/68**, browser **524/524**, build 3992 modules / 34 stubs,
+  six mutants M1–M6 all killed (M5 survived the test as first written, which asserted the merged *score* while the mutant replaced the
+  *box* — the assertion had to follow the tier's claim). One load-dependent `tests/tools/upscaler.spec.ts` race (DEC-Q4-1's modal opening
+  under a `CreatorSelect` click at 6 workers) is recorded open rather than fixed inside Q2's test layer (`reports/131`,
+  investigation 01 §J).
 
 ### Performance
 
