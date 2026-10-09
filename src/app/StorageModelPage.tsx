@@ -243,7 +243,9 @@ export default function StorageModelPage() {
         className="text-[2rem] sm:text-[2.4rem] leading-tight m-0"
         style={{
           color: "var(--text-primary)",
-          fontFamily: '"DatatypeHero", "SpaceGrotesk", sans-serif',
+          // Owner Area 1: match the home-page "CimaGen" wordmark typeface so the
+          // two brand headings read as one family across the app.
+          fontFamily: '"InkfreeBrand", "DatatypeHero", sans-serif',
         }}
       >
         Model storage

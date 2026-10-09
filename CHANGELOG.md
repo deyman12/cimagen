@@ -362,6 +362,24 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **Header and brand-heading polish (Roadmap 05, follow-up to Q5-8 re-dogfooding —
+  owner Area 1).** The owner asked for four small things on the top bar and the storage
+  page, taken together so the header reads as one deliberate cluster instead of a switch
+  with a badge bolted beside it. The settings gear now sits to the **right** of the theme
+  control (it was to its left), and it is a bare icon — the filled circular badge
+  (`rounded-full` + border + background) is gone, so it matches the weight of the toggle
+  beside it rather than out-shouting it. The theme control itself became a compact
+  animated toggler: the `w-14` pill switch — the widest thing in the bar — is replaced by a
+  `w-9` icon button that morphs sun↔moon with a spring overshoot, which is what the owner
+  wanted from Magic UI's `animated-theme-toggler` ("less space than a toggle switch, and
+  animated"). It is *adapted*, not installed: the Magic UI original drives `next-themes`,
+  and this app already owns its theme in `ThemeContext`, so adding the package would have
+  bought a second, competing source of theme truth for a purely visual request; the
+  component keeps the same click-to-`toggleTheme` wiring and the same `Switch to … mode`
+  accessible name the a11y floor pins, and its inline transitions are clamped to ~0 by the
+  global reduced-motion floor. Finally, the `/storage-model` "Model storage" heading was
+  set in `DatatypeHero` while the home "CimaGen" wordmark uses `InkfreeBrand` — the two
+  brand headings now share the home wordmark's exact stack, verified equal at the surface.
 - **The preview now shows what the download actually is — a downscale, not an
   over-blur (Roadmap 05, follow-up to Q5-8 re-dogfooding — owner Area 3).** The
   owner's manual QA called a "serious" mismatch: they reported Blur Strength
