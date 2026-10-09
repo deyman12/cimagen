@@ -85,6 +85,11 @@ const SHELL_FILES = [
   "src/shared/model/modelAssets.ts",
   "src/shared/model/modelGate.ts",
   "src/shared/model/modelVault.ts",
+  // Area-1 header pass (5b0d231) put the compact theme control in the shell. It
+  // imports only `useTheme` (ThemeContext, already here) and `lucide-react`
+  // (already a shell package), so the five-package bill is unchanged — the file
+  // set grew by one local module and the census had to follow the closure.
+  "src/shared/ui/AnimatedThemeToggler.tsx",
   "src/shared/ui/Footer.tsx",
   "src/shared/ui/Header.tsx",
   "src/shared/ui/ModelConsentDialog.tsx",
