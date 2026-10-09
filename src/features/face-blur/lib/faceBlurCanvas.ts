@@ -19,6 +19,17 @@ export interface FaceBlurRenderSettings {
   padding?: number;
   feather?: number;
   shape?: FaceMaskShape;
+  /**
+   * Multiplier for every *absolute-pixel* spatial parameter (blur radius,
+   * pixelate block, feather width). The interactive preview runs on a canvas
+   * downscaled to `PREVIEW_MAX_DIMENSION`, while the export runs on the full
+   * source; a radius calibrated in source pixels applied unchanged to a smaller
+   * canvas over-blurs the preview, so it no longer mirrors the downloaded file.
+   * The preview passes the downscale factor (`previewEdge / sourceEdge`); the
+   * export leaves this at its default `1`, which is the exact pre-fix behaviour,
+   * and `strength` stays a full-resolution control (`blurRadiusPx` is unchanged).
+   */
+  pixelScale?: number;
 }
 
 /** NOTE: canvases here are created via createCanvas(); getContext("2d") never returns null. */
@@ -44,6 +55,43 @@ export function blurRadiusPx(strength: number | undefined): number {
 /** The mosaic/pixelate block size a `strength` produces. */
 export function pixelateBlockSizePx(strength: number | undefined): number {
   return clamp(Math.round(strength || 12), 4, 32);
+}
+
+/**
+ * Clamp the preview downscale factor into the safe range. The preview canvas is
+ * produced by `fitCanvasToMaxDimension`, so `edge / source` is already ≤ 1; the
+ * lower bound stops a degenerate 0 from collapsing the blur to nothing, and a
+ * factor ≥ 1 (an un-downscaled preview) returns `1` so the preview is byte-equal
+ * to the export path. Exported pure so the parity rule is unit-testable without
+ * a DOM (the Vitest env has no canvas).
+ */
+export function resolvePixelScale(scale: number | undefined): number {
+  if (!Number.isFinite(scale as number)) return 1;
+  return clamp(scale as number, 0.05, 1);
+}
+
+/** The blur radius actually applied at a working-canvas scale. */
+export function appliedBlurRadiusPx(
+  strength: number | undefined,
+  scale: number | undefined,
+): number {
+  return Math.max(0.1, blurRadiusPx(strength) * resolvePixelScale(scale));
+}
+
+/** The pixelate block actually applied at a working-canvas scale (≥ 1 px). */
+export function appliedPixelateBlockPx(
+  strength: number | undefined,
+  scale: number | undefined,
+): number {
+  return Math.max(1, Math.round(pixelateBlockSizePx(strength) * resolvePixelScale(scale)));
+}
+
+/** The feather width actually applied at a working-canvas scale. */
+export function appliedFeatherPx(
+  feather: number | undefined,
+  scale: number | undefined,
+): number {
+  return clamp(feather || 8, 0, 32) * resolvePixelScale(scale);
 }
 
 function extractRegion(
@@ -76,7 +124,7 @@ function createProcessedRegion(
   const context = ctx2d(output);
 
   if (settings.effect === "pixelate" || settings.effect === "mosaic") {
-    const amount = pixelateBlockSizePx(settings.strength);
+    const amount = appliedPixelateBlockPx(settings.strength, settings.pixelScale);
     const widthScale = Math.max(1, Math.round(regionCanvas.width / amount));
     const heightScale = Math.max(1, Math.round(regionCanvas.height / amount));
     const tiny = createCanvas(widthScale, heightScale);
@@ -88,7 +136,7 @@ function createProcessedRegion(
     return output;
   }
 
-  context.filter = `blur(${blurRadiusPx(settings.strength)}px)`;
+  context.filter = `blur(${appliedBlurRadiusPx(settings.strength, settings.pixelScale)}px)`;
   context.drawImage(regionCanvas, 0, 0);
   context.filter = "none";
   return output;
@@ -104,7 +152,7 @@ function applyMask(
   context.drawImage(processedCanvas, 0, 0);
   context.globalCompositeOperation = "destination-in";
 
-  const feather = clamp(settings.feather || 8, 0, 32);
+  const feather = appliedFeatherPx(settings.feather, settings.pixelScale);
   const maskCanvas = createCanvas(regionCanvas.width, regionCanvas.height);
   const maskContext = ctx2d(maskCanvas);
   maskContext.fillStyle = "#ffffff";

@@ -362,6 +362,30 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **The preview now shows what the download actually is — a downscale, not an
+  over-blur (Roadmap 05, follow-up to Q5-8 re-dogfooding — owner Area 3).** The
+  owner's manual QA called a "serious" mismatch: they reported Blur Strength
+  *inverted* in the browser preview (value 4 obscures the face, 36 reveals it) and
+  the preview not matching the exported PNG. Reproduced against a fresh build with a
+  rendered-pixel measure, the two halves split apart. The inversion is not real — at
+  a phone-sized photo the preview and the download both fall monotonically as strength
+  rises (4 keeps detail, 36 smooths it away), and the Q5-5 guard already proved the
+  control is not flipped; a touch slider misread is the likelier cause, which is exactly
+  what Q5-4's −/+ controls exist to remove. The parity half **is** real: the interactive
+  preview runs on a canvas downscaled to `PREVIEW_MAX_DIMENSION` (1100 px) while the
+  export runs on the full source, yet `blurRadiusPx`/`pixelateBlockSizePx`/feather are
+  absolute *source* pixels — applied unchanged to the smaller canvas they over-blur it, so
+  the preview stopped being a faithful miniature of the file the user downloads. The fix
+  is a single `pixelScale` multiplier on those three absolute-pixel parameters: the preview
+  passes `previewEdge / sourceEdge`, the export keeps the default `1`. At scale 1 (the
+  export, and any photo already inside the limit) the output is byte-identical to before —
+  the Q5-5 unit sweep still reads `blurRadiusPx(18)===18` — so nothing that was correct
+  moved; only the preview changed, and it changed to match. Measured at equal resolution,
+  the preview and the download now agree to ≤0.6% across strengths 4/18/36 (was a large
+  over-blur gap). Two locks hold it: a unit sweep of the scaled helpers (scale 1 equals the
+  frozen export mapping, every radius shrinks together, and scaling never re-introduces an
+  inversion), and a browser spec on a new >1100 px fixture (`face-photo-large.jpg`) that
+  compares the live preview against the downloaded PNG resampled to the preview's size.
 - **The chicken was a model limit, not a pipeline bug — so the fix is honest copy
   (Roadmap 05, Q5-6 + Q5-7 — `reports/140`).** Dogfooding reported `/background-remover`
   badly failing an HD bird-on-grass photo: crest removed, subject partly eaten, hard

@@ -12,6 +12,7 @@ import {
   type FaceDetection,
 } from "../lib/index.js";
 import { renderFaceBlurPreview } from "../lib/blurPipeline.js";
+import { resolvePixelScale } from "../lib/faceBlurCanvas.js";
 import {
   createDefaultManualRegion,
   filterDetectionsOutsideManualRegions,
@@ -66,6 +67,13 @@ export default function useFaceBlur() {
   );
   const [previewSourceCanvas, setPreviewSourceCanvas] =
     useState<HTMLCanvasElement | null>(null);
+  // Full-resolution edge of the loaded image, from the detection pass. The
+  // preview canvas is downscaled to PREVIEW_MAX_DIMENSION; its absolute-pixel
+  // blur must be scaled by how much it shrank, or the preview over-blurs the
+  // downloaded file (owner Area 3: preview ≠ export).
+  const [sourceDims, setSourceDims] = useState<
+    { width: number; height: number } | null
+  >(null);
   const { settings, updateSetting, resetSettings, isDirty } =
     useResettableSettings(DEFAULT_FACE_BLUR_SETTINGS);
 
@@ -125,6 +133,7 @@ export default function useFaceBlur() {
     if (!imageSrc || !modelState.selectedModel) {
       setFaces([]);
       setPreviewSourceCanvas(null);
+      setSourceDims(null);
       setDetectionInfo(null);
       return undefined;
     }
@@ -145,6 +154,7 @@ export default function useFaceBlur() {
       .then((result) => {
         if (!active) return;
         setPreviewSourceCanvas(result.previewCanvas);
+        setSourceDims({ width: result.sourceWidth, height: result.sourceHeight });
         // Reconcile activity against the previous detector set, then drop any
         // fresh detection the user has already drawn over — an edited face must
         // not come back as a second, misplaced automatic box on this re-run.
@@ -174,6 +184,7 @@ export default function useFaceBlur() {
           const message = getErrorMessage(detectionError);
           setError(message || "Face detection failed.");
           setFaces([]);
+          setSourceDims(null);
           setDetectionInfo(null);
           // Preserve the model card's "unavailable" reporting that the
           // old mount-time preload showed when initialization failed.
@@ -235,17 +246,36 @@ export default function useFaceBlur() {
       setIsRendering(true);
 
       try {
-        const baseCanvas =
-          previewSourceCanvas ||
-          fitCanvasToMaxDimension(
-            await sourceToCanvas(imageSrc),
-            PREVIEW_MAX_DIMENSION,
-          );
+        let baseCanvas: HTMLCanvasElement;
+        let sourceMax: number;
+        if (previewSourceCanvas) {
+          baseCanvas = previewSourceCanvas;
+          sourceMax = sourceDims
+            ? Math.max(sourceDims.width, sourceDims.height)
+            : Math.max(baseCanvas.width, baseCanvas.height);
+        } else {
+          const fullCanvas = await sourceToCanvas(imageSrc);
+          sourceMax = Math.max(fullCanvas.width, fullCanvas.height);
+          baseCanvas = fitCanvasToMaxDimension(fullCanvas, PREVIEW_MAX_DIMENSION);
+        }
         if (!active) return;
+
+        // The preview runs on a downscaled canvas while the export runs on the
+        // full source; the blur/pixelate/feather radii are calibrated in source
+        // pixels, so the preview multiplies them by its shrink factor. On an
+        // image that already fits (factor 1) this equals the export exactly;
+        // unconditionally this makes the preview a faithful miniature of the
+        // downloaded file rather than an over-blurred miniature of it.
+        const previewMax = Math.max(baseCanvas.width, baseCanvas.height);
+        const pixelScale =
+          sourceMax > 0 ? resolvePixelScale(previewMax / sourceMax) : 1;
 
         drawCanvasSurface(originalCanvasRef.current, baseCanvas);
         const processedCanvas =
-          renderFaceBlurPreview(baseCanvas, regions, settings) || baseCanvas;
+          renderFaceBlurPreview(baseCanvas, regions, {
+            ...settings,
+            pixelScale,
+          }) || baseCanvas;
         drawCanvasSurface(processedCanvasRef.current, processedCanvas);
       } catch (renderError) {
         console.error(renderError);
@@ -268,7 +298,7 @@ export default function useFaceBlur() {
         clearTimeout(renderDebounceRef.current);
       }
     };
-  }, [imageSrc, previewSourceCanvas, regions, settings]);
+  }, [imageSrc, previewSourceCanvas, sourceDims, regions, settings]);
 
 
   const removeImage = (): void => {
@@ -277,6 +307,7 @@ export default function useFaceBlur() {
     setFaces([]);
     setManualRegions([]);
     setPreviewSourceCanvas(null);
+    setSourceDims(null);
     setDetectionInfo(null);
     setError(null);
     fileInput.clearInput();

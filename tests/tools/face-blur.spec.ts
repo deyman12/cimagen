@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
 import {
   acceptModelConsent,
   appUrl,
@@ -203,6 +204,172 @@ test.describe("face blur", () => {
 
     expect(await consent.drain()).toBeGreaterThan(0);
     expect(realErrors(errors), "no page errors while blurring").toEqual([]);
+  });
+
+  test("the preview mirrors the downloaded file on a large photo (owner Area 3)", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/face-blur"));
+    const consent = autoDownloadModels(page);
+    // Larger than PREVIEW_MAX_DIMENSION, so the interactive preview really is
+    // downscaled and its absolute-pixel blur would otherwise over-blur relative
+    // to the full-resolution download — the exact defect the owner flagged.
+    await uploadImage(page, FIXTURES.facePhotoLarge);
+
+    const exportPng = page.getByRole("button", { name: "PNG", exact: true });
+    await expect(exportPng, "a face is found in the large photo").toBeEnabled({
+      timeout: 120_000,
+    });
+    await page.getByRole("button", { name: "Blur all faces" }).click();
+
+    const box = '[data-region-kind="detected"]';
+    await expect(page.locator(box).first()).toBeVisible();
+    const rectOf = async () =>
+      page.locator(box).first().evaluate((node) => {
+        const s = (node as HTMLElement).style;
+        const pct = (k: "left" | "top" | "width" | "height") =>
+          Number(/(-?\d+(?:\.\d+)?)%/.exec(s[k] ?? "")?.[1] ?? NaN) / 100;
+        return {
+          left: pct("left"),
+          top: pct("top"),
+          width: pct("width"),
+          height: pct("height"),
+        };
+      });
+
+    // The live preview canvas's own pixel box; both readings are resampled to it so
+    // the comparison is parity, not a resolution artefact.
+    const preview = await page.evaluate(() => {
+      const canvas = [...document.querySelectorAll("canvas")].find(
+        (c) => c.parentElement?.classList.contains("overflow-hidden"),
+      );
+      return canvas ? { w: canvas.width, h: canvas.height } : null;
+    });
+    expect(preview, "the preview canvas is present").not.toBeNull();
+    expect(
+      Math.max(preview!.w, preview!.h),
+      "the large photo actually downscaled into the preview",
+    ).toBeLessThanOrEqual(1100);
+
+    const setStrength = (v: number) =>
+      page
+        .getByRole("slider", { name: "Blur Strength" })
+        .evaluate((el, val) => {
+          const setter = Object.getOwnPropertyDescriptor(
+            window.HTMLInputElement.prototype,
+            "value",
+          )!.set!;
+          setter.call(el, String(val));
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        }, v);
+
+    // Mean horizontal luminance step in a 20%-inset region, resampled to `tw x th`.
+    // source "preview" reads the live canvas; a data URL reads the download.
+    const detailOf = (
+      r: Awaited<ReturnType<typeof rectOf>>,
+      tw: number,
+      th: number,
+      source: string,
+    ) =>
+      page.evaluate(
+        async ({ r, tw, th, source }) => {
+          let img: CanvasImageSource;
+          if (source === "preview") {
+            img = [...document.querySelectorAll("canvas")].find((c) =>
+              c.parentElement?.classList.contains("overflow-hidden"),
+            )!;
+          } else {
+            const loaded = new Image();
+            await new Promise((res, rej) => {
+              loaded.onload = res;
+              loaded.onerror = rej;
+              loaded.src = source;
+            });
+            img = loaded;
+          }
+          const work = document.createElement("canvas");
+          work.width = tw;
+          work.height = th;
+          const cx = work.getContext("2d")!;
+          cx.imageSmoothingEnabled = true;
+          cx.imageSmoothingQuality = "high";
+          cx.drawImage(img, 0, 0, tw, th);
+          const x0 = Math.round(r.left * tw), y0 = Math.round(r.top * th);
+          const bw = Math.round(r.width * tw), bh = Math.round(r.height * th);
+          const ix = Math.floor(bw * 0.2), iy = Math.floor(bh * 0.2);
+          const sw = Math.max(1, bw - 2 * ix), sh = Math.max(1, bh - 2 * iy);
+          if (sw <= 1 || sh <= 1) return -1;
+          const { data } = cx.getImageData(x0 + ix, y0 + iy, sw, sh);
+          const lum = (i: number) =>
+            0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;
+          let total = 0, count = 0;
+          for (let y = 0; y < sh; y += 1)
+            for (let x = 0; x < sw - 1; x += 1) {
+              total += Math.abs(lum((y * sw + x) * 4) - lum((y * sw + x + 1) * 4));
+              count += 1;
+            }
+          return count ? total / count : -1;
+        },
+        { r, tw, th, source },
+      );
+
+    // The 120 ms debounce + async render means the preview trails the slider; poll
+    // until its reading stops moving so the comparison is of a settled frame.
+    const waitPreview = async (
+      r: Awaited<ReturnType<typeof rectOf>>,
+      tw: number,
+      th: number,
+    ) => {
+      await page.waitForTimeout(700);
+      let prev = -2;
+      let cur = await detailOf(r, tw, th, "preview");
+      for (let i = 0; i < 16 && Math.abs(cur - prev) > 0.005; i += 1) {
+        prev = cur;
+        await page.waitForTimeout(250);
+        cur = await detailOf(r, tw, th, "preview");
+      }
+      return cur;
+    };
+
+    const r = await rectOf();
+    const { w, h } = preview!;
+
+    // Parity: at the default strength, the preview and the download agree within a
+    // few percent when both are measured at the preview's own resolution.
+    await setStrength(24);
+    const previewD = await waitPreview(r, w, h);
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 60_000 }),
+      exportPng.click(),
+    ]);
+    const saved = await download.path();
+    const dataUrl =
+      "data:image/png;base64," + fs.readFileSync(saved!).toString("base64");
+    const exportD = await detailOf(r, w, h, dataUrl);
+    const relGap = Math.abs(previewD - exportD) / Math.max(previewD, exportD);
+    expect(previewD, "the region was sampled").toBeGreaterThan(0);
+    expect(
+      relGap,
+      `preview (${previewD.toFixed(3)}) and download (${exportD.toFixed(3)}) must match at equal resolution`,
+    ).toBeLessThan(0.12);
+
+    // Not inverted: more strength is less surviving detail, at the preview surface
+    // too (the Q5-5 test proves this on the small fixture; this repeats it while a
+    // downscale is actually in play, so a scaling refactor cannot hide an inversion).
+    await setStrength(4);
+    const weak = await waitPreview(r, w, h);
+    await setStrength(36);
+    const strong = await waitPreview(r, w, h);
+    expect(weak, "min strength keeps more detail than max strength").toBeGreaterThan(
+      strong,
+    );
+
+    expect(await consent.drain()).toBeGreaterThan(0);
+    expect(realErrors(errors), "no page errors while comparing preview to export").toEqual(
+      [],
+    );
   });
 
   test("detects faces in a real photo and exports all three formats", async ({

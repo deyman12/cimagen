@@ -27,6 +27,11 @@ export interface FaceDetectionResult {
   note: string;
   warning: string | null;
   previewCanvas: HTMLCanvasElement;
+  /** Full-resolution source edge, before `fitCanvasToMaxDimension`. The preview
+   *  needs it to compute how far it was downscaled so its absolute-pixel blur
+   *  can be scaled to match the (full-resolution) export. */
+  sourceWidth: number;
+  sourceHeight: number;
   faces: FaceDetection[];
 }
 
@@ -52,6 +57,8 @@ export async function detectFaces(
     note: runtime.note,
     warning: runtime.warning || null,
     previewCanvas,
+    sourceWidth: sourceCanvas.width,
+    sourceHeight: sourceCanvas.height,
     faces: detections.map((face, index) => ({
       ...face,
       id: face.id || `face-${index}`,

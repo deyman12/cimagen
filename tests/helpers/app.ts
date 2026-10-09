@@ -8,6 +8,11 @@ export const FIXTURES = {
   smallImage: path.join(here, "..", "fixtures", "small-image.png"),
   textImage: path.join(here, "..", "fixtures", "text-image.png"),
   facePhoto: path.join(here, "..", "fixtures", "face-photo.png"),
+  // Same face, ~2.2× larger, so its long edge exceeds PREVIEW_MAX_DIMENSION (1100)
+  // and the preview is genuinely downscaled. Only then does the preview run at a
+  // different pixel scale from the (full-resolution) export, which is the condition
+  // the preview↔export parity test must exercise.
+  facePhotoLarge: path.join(here, "..", "fixtures", "face-photo-large.jpg"),
   gpsImage: path.join(here, "..", "fixtures", "gps-image.jpg"),
   invalidText: path.join(here, "..", "fixtures", "invalid.txt"),
   // Pre-existing repo sample assets (same files the app ships/serves):
