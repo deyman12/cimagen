@@ -71,8 +71,13 @@ export const BACKGROUND_REMOVAL_MODELS: BackgroundRemovalModelEntry[] = [
     // QB-3 (investigation 02 §H6): DeepLabV3 is Pascal VOC — 21 classes. The
     // old copy promised "products", but general merchandise is not among them
     // and is classified as background.
+    // Q5-6 (`reports/140`): measured on a fine-feathered subject, the dominant
+    // failure is not class coverage but resolution — the raw foreground mask
+    // already omits thin structures before any threshold or refine, and the
+    // category mask does not even recognise the animal. The copy now names that
+    // dropout, because it is what surprised the dogfooder, not the class list.
     recommendedFor:
-      "People and everyday objects shot large in the frame. Its 21 Pascal VOC classes do not include general merchandise, so a product on a table is read as background.",
+      "People and everyday objects shot large, with solid edges. It cuts a firm silhouette, not a fine matte — thin structures such as feathers, hair, foliage and thin limbs, and small subjects, are dropped, because the model segments at low resolution. Its 21 Pascal VOC classes also exclude general merchandise, so a product on a table reads as background.",
     enabled: true,
     pipeline: "deeplab-single",
     preferredBackends: ["gpu", "cpu"],

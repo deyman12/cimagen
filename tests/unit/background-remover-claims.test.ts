@@ -76,6 +76,12 @@ describe("background-remover registry claims", () => {
     // disclosures — the model's class limit and the refine tiers' direction.
     const balanced = getModelsForTier("balanced")[0]!;
     expect(balanced.recommendedFor).toMatch(/21 Pascal VOC classes/);
+    // Q5-6 (`reports/140`): the failure the owner hit on a fine-feathered
+    // subject was resolution, not class coverage — the raw mask already drops
+    // thin structures. The copy must say so, and this pins it so a later edit
+    // cannot quietly delete the only disclosure of the measured limit.
+    expect(balanced.recommendedFor).toMatch(/thin structures/i);
+    expect(balanced.recommendedFor).toMatch(/firm silhouette|not a fine matte/i);
 
     const quality = getModelsForTier("quality")[0]!;
     expect(quality.recommendedFor).toMatch(/cannot restore a subject/);

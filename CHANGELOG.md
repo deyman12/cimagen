@@ -362,6 +362,27 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **The chicken was a model limit, not a pipeline bug — so the fix is honest copy
+  (Roadmap 05, Q5-6 + Q5-7 — `reports/140`).** Dogfooding reported `/background-remover`
+  badly failing an HD bird-on-grass photo: crest removed, subject partly eaten, hard
+  edges, across every model and setting. The roadmap forbade blaming the model without
+  measuring, so the pipeline was instrumented stage by stage on the real fixture. The raw
+  DeepLabV3 foreground-confidence mask *already* omits the thin head plumes and most of
+  the legs before any threshold or refine touches it, and the category mask classifies
+  the animal as 0% bird / 15% car — the model does not represent this subject. That made
+  it **Case A** (capability limit), and ruled the alternatives out by measurement: the
+  extraction-threshold sweep recovers only +2.5 pt of opaque from 52→20 and pulls in more
+  grass (Case B no); refine/HQ share the same raw mask and only soften it, opaque
+  14.0→12.7% and semi-transparency 1.9→5.7% (Case C no); all three DeepLab tiers hit the
+  same ~13–14% ceiling and the colour-heuristic tier is worse on busy grass (Case D no).
+  No in-app knob or tier fixes a fine-filament subject, and a hair-matte model swap is an
+  L3 weight/offline decision disproportionate to one photo. So the smallest effective
+  intervention was truth: the balanced model card already warned about *class coverage*
+  ("a product on a table") but not the *resolution dropout* that actually surprised the
+  user, so its copy now names it — a firm silhouette, not a fine matte, with thin
+  structures and small subjects dropped — and the claims test pins that disclosure so it
+  cannot be quietly deleted. Processing behaviour is deliberately unchanged, because the
+  evidence showed no honest behaviour change was available.
 - **Blur Strength reads its own direction correctly (Roadmap 05, Q5-5 —
   `reports/139`).** Dogfooding flagged "smaller value → stronger blur," and the honest move
   was to measure rather than rename a label to match a glance. It is not inverted: the pipeline
