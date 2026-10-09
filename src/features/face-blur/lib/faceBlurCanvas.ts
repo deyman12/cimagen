@@ -26,6 +26,26 @@ function ctx2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return canvas.getContext("2d")!;
 }
 
+/**
+ * The blur radius (CSS px) a `strength` produces. Both this and
+ * `pixelateBlockSizePx` are exported pure so the *direction* of the control is
+ * machine-locked: for the blur, larger strength → larger radius → smoother
+ * output, and for pixelate, larger strength → larger block → coarser output.
+ * Neither is inverted, which is what Q5-5 was asked to confirm — the
+ * observation "smaller value looks stronger" was not a code inversion, so the
+ * label and the mapping stay as they are and a rendered-pixel test
+ * (`tests/tools/face-blur.spec.ts`) plus these helpers pin the direction
+ * against a future refactor silently flipping it.
+ */
+export function blurRadiusPx(strength: number | undefined): number {
+  return clamp(strength || 14, 2, 36);
+}
+
+/** The mosaic/pixelate block size a `strength` produces. */
+export function pixelateBlockSizePx(strength: number | undefined): number {
+  return clamp(Math.round(strength || 12), 4, 32);
+}
+
 function extractRegion(
   sourceCanvas: HTMLCanvasElement,
   x: number,
@@ -56,7 +76,7 @@ function createProcessedRegion(
   const context = ctx2d(output);
 
   if (settings.effect === "pixelate" || settings.effect === "mosaic") {
-    const amount = clamp(Math.round(settings.strength || 12), 4, 32);
+    const amount = pixelateBlockSizePx(settings.strength);
     const widthScale = Math.max(1, Math.round(regionCanvas.width / amount));
     const heightScale = Math.max(1, Math.round(regionCanvas.height / amount));
     const tiny = createCanvas(widthScale, heightScale);
@@ -68,7 +88,7 @@ function createProcessedRegion(
     return output;
   }
 
-  context.filter = `blur(${clamp(settings.strength || 14, 2, 36)}px)`;
+  context.filter = `blur(${blurRadiusPx(settings.strength)}px)`;
   context.drawImage(regionCanvas, 0, 0);
   context.filter = "none";
   return output;

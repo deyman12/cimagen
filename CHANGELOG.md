@@ -362,6 +362,17 @@ release boundary, because no release has been cut.
   registry the HTML stubs derive from, with no build-date fields (`e5aac4e`).
 - Public asset URLs are content-hashed, so a redeploy invalidates stale caches
   instead of pinning an old model or font file (`fcb8450`).
+- **Blur Strength reads its own direction correctly (Roadmap 05, Q5-5 —
+  `reports/139`).** Dogfooding flagged "smaller value → stronger blur," and the honest move
+  was to measure rather than rename a label to match a glance. It is not inverted: the pipeline
+  maps strength straight to a `blur(${strength}px)` radius and, for pixelate, to a block size,
+  both monotonic non-decreasing in strength — a higher value blurs/pixelates *more*. The two
+  mappings are now exported pure (`blurRadiusPx`, `pixelateBlockSizePx`) so a unit sweep locks the
+  direction against a refactor quietly flipping it, and a browser leg proves it on **rendered
+  pixels**: it samples the mean horizontal detail left inside a real blurred face region and shows
+  the 36 setting smooths below the 18 baseline while the 4 setting keeps above it, so weakest
+  detail survives at the lowest strength — the opposite of an inversion. The label and mapping are
+  untouched because they were already true; only the guard is new.
 - **Sliders gain an optional −/+ step control (Roadmap 05, Q5-4 — `reports/138`).**
   Dogfooding flagged the numeric sliders as hard on touch: a UA range thumb is a ~16 px
   target and a drag lands where the finger left it, so a precise value was luck. The fix

@@ -93,6 +93,118 @@ test.describe("face blur", () => {
     expect(realErrors(errors), "no page errors while stepping").toEqual([]);
   });
 
+  test("Blur Strength is not inverted — more strength removes more detail (Q5-5)", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/face-blur"));
+    const consent = autoDownloadModels(page);
+    await uploadImage(page, FIXTURES.facePhoto);
+
+    const exportPng = page.getByRole("button", { name: "PNG", exact: true });
+    await expect(exportPng, "a face is found").toBeEnabled({ timeout: 120_000 });
+    await page.getByRole("button", { name: "Blur all faces" }).click();
+
+    const box = '[data-region-kind="detected"]';
+    await expect(page.locator(box).first()).toBeVisible();
+
+    // Sample the first detected region: its inline percentages are the box's
+    // place on the displayed image, which scales linearly onto the processed
+    // canvas's own pixel grid, so the fraction is the same at either size.
+    const rectOf = async (): Promise<{
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    }> => {
+      const pct = async (key: "left" | "top" | "width" | "height") =>
+        page.locator(box).first().evaluate((node, k) => {
+          const style = (node as HTMLElement).style as unknown as Record<string, string>;
+          const match = /(-?\d+(?:\.\d+)?)%/.exec(style[k] ?? "");
+          return match ? Number(match[1]) / 100 : NaN;
+        }, key);
+      return {
+        left: await pct("left"),
+        top: await pct("top"),
+        width: await pct("width"),
+        height: await pct("height"),
+      };
+    };
+
+    // Mean absolute horizontal luminance step inside the region: a proxy for
+    // how much fine detail survives. Blur smooths detail away, so this number
+    // must FALL as strength RISES. The 20% inset keeps the sample in the
+    // blurred interior and off the feathered mask edge.
+    const detail = (r: Awaited<ReturnType<typeof rectOf>>) =>
+      page.evaluate((region) => {
+        const canvas = [...document.querySelectorAll("canvas")].find(
+          (c) => c.parentElement?.classList.contains("overflow-hidden"),
+        );
+        if (!canvas) return -1;
+        const context = canvas.getContext("2d");
+        if (!context) return -1;
+        const w = canvas.width;
+        const h = canvas.height;
+        const x0 = Math.round(region.left * w);
+        const y0 = Math.round(region.top * h);
+        const bw = Math.round(region.width * w);
+        const bh = Math.round(region.height * h);
+        const insetX = Math.floor(bw * 0.2);
+        const insetY = Math.floor(bh * 0.2);
+        const sw = Math.max(1, bw - 2 * insetX);
+        const sh = Math.max(1, bh - 2 * insetY);
+        if (sw <= 1 || sh <= 1) return -1;
+        const { data } = context.getImageData(x0 + insetX, y0 + insetY, sw, sh);
+        const lum = (i: number) =>
+          0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;
+        let total = 0;
+        let count = 0;
+        for (let y = 0; y < sh; y += 1) {
+          for (let x = 0; x < sw - 1; x += 1) {
+            const cur = (y * sw + x) * 4;
+            const next = (y * sw + x + 1) * 4;
+            total += Math.abs(lum(cur) - lum(next));
+            count += 1;
+          }
+        }
+        return count > 0 ? total / count : -1;
+      }, r);
+
+    const r = await rectOf();
+    expect(r.width, "the region has measurable extent").toBeGreaterThan(0);
+
+    const baseline = await detail(r);
+    expect(baseline, "a region was sampled").toBeGreaterThan(0);
+
+    const strength = page.getByRole("slider", { name: "Blur Strength" });
+
+    // Max strength: the detail must be smoothed to below the default reading.
+    await strength.press("End");
+    await expect
+      .poll(() => detail(r), { message: "36px blur removes more detail than 18px" })
+      .toBeLessThan(baseline);
+    const strongest = await detail(r);
+
+    // Min strength: the detail must sit above the default reading.
+    await strength.press("Home");
+    await expect
+      .poll(() => detail(r), { message: "4px blur keeps more detail than 18px" })
+      .toBeGreaterThan(baseline);
+    const weakest = await detail(r);
+
+    // The claim in the user's terms: higher strength = less surviving detail =
+    // a STRONGER blur. If the control were inverted, weakest would be below
+    // strongest and this would fail.
+    expect(
+      weakest,
+      "min strength keeps more detail (weaker blur) than max strength",
+    ).toBeGreaterThan(strongest);
+
+    expect(await consent.drain()).toBeGreaterThan(0);
+    expect(realErrors(errors), "no page errors while blurring").toEqual([]);
+  });
+
   test("detects faces in a real photo and exports all three formats", async ({
     page,
   }) => {
