@@ -87,6 +87,7 @@ export default function HtmlViewportControls({
         min={1}
         max={2}
         step={0.25}
+        stepControls
         onChange={onScaleFactorChange}
       />
       <RangeField
@@ -95,6 +96,7 @@ export default function HtmlViewportControls({
         min={0}
         max={1000}
         step={50}
+        stepControls
         onChange={onDelayChange}
       />
       <RangeField
@@ -103,6 +105,7 @@ export default function HtmlViewportControls({
         min={0}
         max={80}
         step={4}
+        stepControls
         onChange={onPaddingChange}
       />
     </div>

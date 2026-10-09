@@ -61,6 +61,7 @@ export default function EmojiBackgroundControls({
         min={0}
         max={1.5}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("luminanceWeight", value)}
       />
       <RangeField
@@ -69,6 +70,7 @@ export default function EmojiBackgroundControls({
         min={0}
         max={1.5}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("brightnessWeight", value)}
       />
       <RangeField
@@ -77,6 +79,7 @@ export default function EmojiBackgroundControls({
         min={0}
         max={1.5}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("saturationWeight", value)}
       />
     </div>

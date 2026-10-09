@@ -133,6 +133,7 @@ export default function WatermarkTextLayerSettings({
           min={16}
           max={96}
           step={1}
+          stepControls
           value={layer.fontSize || 42}
           onChange={(value) => onChange({ fontSize: value })}
         />
@@ -141,6 +142,7 @@ export default function WatermarkTextLayerSettings({
           min={0.05}
           max={1}
           step={0.01}
+          stepControls
           value={layer.opacity ?? 1}
           onChange={(value) => onChange({ opacity: value })}
         />
@@ -203,6 +205,7 @@ export default function WatermarkTextLayerSettings({
           min={-45}
           max={45}
           step={1}
+          stepControls
           value={layer.rotation || 0}
           onChange={(value) => onChange({ rotation: value })}
         />
@@ -211,6 +214,7 @@ export default function WatermarkTextLayerSettings({
           min={48}
           max={180}
           step={2}
+          stepControls
           value={layer.spacing || 110}
           onChange={(value) => onChange({ spacing: value })}
         />

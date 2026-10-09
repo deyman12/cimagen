@@ -204,9 +204,11 @@ test.describe("shared range control — svg-converter batch", () => {
   const slider = (page: import("@playwright/test").Page, name: string) =>
     page.getByRole("slider", { name, exact: true });
 
-  /** The control's readout: the span in the label row that precedes the input. */
+  /** The control's readout: the nearest span preceding the track. A step
+   *  control flanks the input with buttons, so the label row is no longer the
+   *  input's direct sibling; the readout is still the closest span before it. */
   const readout = (page: import("@playwright/test").Page, name: string) =>
-    slider(page, name).locator("xpath=preceding-sibling::div/span");
+    slider(page, name).locator("xpath=preceding::span[1]");
 
   test("the traced sliders name themselves, and the step the markup never wrote is still one", async ({
     page,

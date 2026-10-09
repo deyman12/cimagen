@@ -28,6 +28,7 @@ export default function LineArtStyleControls({
         min={0.3}
         max={2}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("brightness", value)}
       />
       <RangeField
@@ -36,6 +37,7 @@ export default function LineArtStyleControls({
         min={0.5}
         max={2}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("contrast", value)}
       />
       <RangeField
@@ -44,6 +46,7 @@ export default function LineArtStyleControls({
         min={0}
         max={3}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("blur", value)}
       />
       <RangeField
@@ -52,6 +55,7 @@ export default function LineArtStyleControls({
         min={0}
         max={2}
         step={0.1}
+        stepControls
         onChange={(value) => onUpdateSetting("sharpen", value)}
       />
       <RangeField
@@ -60,6 +64,7 @@ export default function LineArtStyleControls({
         min={0}
         max={2}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("noiseReduction", value)}
       />
 

@@ -55,6 +55,7 @@ export default function AppIconSettingsCard({
           max={1.5}
           step={0.01}
           value={zoom}
+          stepControls
           onChange={onZoomChange}
         />
         <ColorField

@@ -116,6 +116,7 @@ export default function WatermarkBatchExportPanel({
         min={0.5}
         max={1}
         step={0.01}
+        stepControls
         value={quality}
         onChange={onQualityChange}
       />

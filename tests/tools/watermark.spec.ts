@@ -190,7 +190,10 @@ function sliderFor(page: Page, name: string): Locator {
 }
 
 function readoutOf(page: Page, name: string): Locator {
-  return sliderFor(page, name).locator("xpath=preceding-sibling::div/span");
+  // The readout is the nearest span preceding the track. On the four sliders
+  // R6-1 gave step controls, the label row is no longer the input's sibling, so
+  // this reaches it by document order rather than sibling traversal.
+  return sliderFor(page, name).locator("xpath=preceding::span[1]");
 }
 
 /**

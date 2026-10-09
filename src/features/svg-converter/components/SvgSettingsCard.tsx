@@ -84,6 +84,7 @@ export default function SvgSettingsCard({
           min={2}
           max={32}
           value={colors}
+          stepControls
           onChange={onColorsChange}
         />
         <RangeField
@@ -91,6 +92,7 @@ export default function SvgSettingsCard({
           min={0}
           max={10}
           value={smoothing}
+          stepControls
           onChange={onSmoothingChange}
         />
         <RangeField
@@ -98,6 +100,7 @@ export default function SvgSettingsCard({
           min={1}
           max={10}
           value={detail}
+          stepControls
           onChange={onDetailChange}
         />
         <label className="flex min-h-6 items-center gap-2 text-sm cursor-pointer">

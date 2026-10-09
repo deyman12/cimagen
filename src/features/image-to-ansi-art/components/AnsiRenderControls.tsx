@@ -67,6 +67,7 @@ export default function AnsiRenderControls({
         min={20}
         max={200}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("columns", value)}
       />
       <RangeField
@@ -75,6 +76,7 @@ export default function AnsiRenderControls({
         min={0.4}
         max={1.4}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("aspectCompensation", value)}
       />
       <RangeField
@@ -83,6 +85,7 @@ export default function AnsiRenderControls({
         min={10}
         max={18}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("fontSize", value)}
       />
       <RangeField
@@ -91,6 +94,7 @@ export default function AnsiRenderControls({
         min={1}
         max={1.5}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("lineHeight", value)}
       />
 

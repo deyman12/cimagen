@@ -92,6 +92,7 @@ export default function AdjustSettingsCard({
             min={slider.min}
             max={slider.max}
             step={1}
+            stepControls
             hint={slider.hint}
             format={slider.format}
             onChange={(value) => onUpdateSetting(slider.key, value)}

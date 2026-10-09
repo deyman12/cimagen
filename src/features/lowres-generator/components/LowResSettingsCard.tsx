@@ -85,6 +85,7 @@ export default function LowResSettingsCard({
           min={1}
           max={100}
           step={1}
+          stepControls
           hint="1 keeps detail mostly intact. 100 pushes the image toward a heavily degraded result."
           onChange={(value) => onUpdateSetting("level", value)}
         />

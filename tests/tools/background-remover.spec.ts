@@ -262,8 +262,12 @@ test.describe("background remover", () => {
       "deeplab-single has no colour-distance term for edgeTolerance to scale",
     ).toHaveCount(0);
     // The rest of the panel is still there — the slider is hidden by rule, not
-    // by a settings card that failed to render.
-    await expect(page.getByLabel("Mask Feather")).toBeVisible();
+    // by a settings card that failed to render. Targeted by role: R6-1 gave this
+    // slider step buttons whose labels ("Decrease/Increase Mask Feather") would
+    // make a substring getByLabel resolve to three nodes.
+    await expect(
+      page.getByRole("slider", { name: "Mask Feather", exact: true }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Quality", exact: true }).click();
     await expect(

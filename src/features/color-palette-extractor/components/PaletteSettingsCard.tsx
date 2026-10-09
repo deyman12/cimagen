@@ -74,6 +74,7 @@ export default function PaletteSettingsCard({
           max={12}
           step={1}
           value={settings.colorCount}
+          stepControls
           onChange={(value) => onUpdateSetting("colorCount", value)}
         />
         <RangeField
@@ -82,6 +83,7 @@ export default function PaletteSettingsCard({
           max={20000}
           step={1000}
           value={settings.sampleLimit}
+          stepControls
           onChange={(value) => onUpdateSetting("sampleLimit", value)}
         />
 

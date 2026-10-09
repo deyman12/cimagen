@@ -63,6 +63,7 @@ export default function BackgroundRemoverSettings({
           min={10}
           max={120}
           step={1}
+          stepControls
           onChange={(value) => onUpdateSetting("threshold", value)}
         />
         {/* QB-2: hidden on `deeplab-single`, where the parameter has no
@@ -83,6 +84,7 @@ export default function BackgroundRemoverSettings({
           min={0}
           max={32}
           step={1}
+          stepControls
           onChange={(value) => onUpdateSetting("feather", value)}
         />
         {settings.backgroundMode === "blur" && (

@@ -147,6 +147,7 @@ export default function PixelSettingsCard({
           min={0}
           max={2}
           step={0.1}
+          stepControls
           value={settings.sharpen}
           onChange={(value) => onUpdateSetting("sharpen", value)}
         />
@@ -155,6 +156,7 @@ export default function PixelSettingsCard({
           min={0}
           max={2}
           step={1}
+          stepControls
           value={settings.blur}
           onChange={(value) => onUpdateSetting("blur", value)}
         />
@@ -163,6 +165,7 @@ export default function PixelSettingsCard({
           min={0.5}
           max={2}
           step={0.1}
+          stepControls
           value={settings.contrast}
           onChange={(value) => onUpdateSetting("contrast", value)}
         />

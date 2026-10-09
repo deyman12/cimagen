@@ -42,6 +42,7 @@ export default function LineArtDetectionControls({
         min={0}
         max={255}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("threshold", value)}
       />
       <RangeField
@@ -50,6 +51,7 @@ export default function LineArtDetectionControls({
         min={0}
         max={255}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("lowThreshold", value)}
       />
       <RangeField
@@ -58,6 +60,7 @@ export default function LineArtDetectionControls({
         min={0}
         max={255}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("highThreshold", value)}
       />
       <RangeField
@@ -66,6 +69,7 @@ export default function LineArtDetectionControls({
         min={0.5}
         max={2}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("edgeStrength", value)}
       />
       <RangeField
@@ -74,6 +78,7 @@ export default function LineArtDetectionControls({
         min={0}
         max={3}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("cleanupLevel", value)}
       />
     </div>

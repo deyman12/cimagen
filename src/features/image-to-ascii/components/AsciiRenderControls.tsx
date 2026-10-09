@@ -54,6 +54,7 @@ export default function AsciiRenderControls({
         min={0.25}
         max={2}
         step={0.05}
+        stepControls
         value={settings.brightness}
         onChange={(value) => onUpdateSetting("brightness", value)}
       />
@@ -62,6 +63,7 @@ export default function AsciiRenderControls({
         min={0.25}
         max={2}
         step={0.05}
+        stepControls
         value={settings.contrast}
         onChange={(value) => onUpdateSetting("contrast", value)}
       />
@@ -70,6 +72,7 @@ export default function AsciiRenderControls({
         min={0}
         max={3}
         step={0.1}
+        stepControls
         value={settings.sharpness}
         onChange={(value) => onUpdateSetting("sharpness", value)}
       />
@@ -78,6 +81,7 @@ export default function AsciiRenderControls({
         min={8}
         max={16}
         step={1}
+        stepControls
         value={settings.fontSize}
         onChange={(value) => onUpdateSetting("fontSize", value)}
       />
@@ -86,6 +90,7 @@ export default function AsciiRenderControls({
         min={1}
         max={1.4}
         step={0.05}
+        stepControls
         value={settings.lineHeight}
         onChange={(value) => onUpdateSetting("lineHeight", value)}
       />

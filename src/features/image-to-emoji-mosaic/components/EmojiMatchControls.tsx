@@ -89,6 +89,7 @@ export default function EmojiMatchControls({
         min={10}
         max={30}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("tileSize", value)}
       />
       <RangeField
@@ -97,6 +98,7 @@ export default function EmojiMatchControls({
         min={1}
         max={6}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("samplingDensity", value)}
       />
       <RangeField
@@ -105,6 +107,7 @@ export default function EmojiMatchControls({
         min={0.8}
         max={1.4}
         step={0.02}
+        stepControls
         onChange={(value) => onUpdateSetting("lineHeight", value)}
       />
     </div>

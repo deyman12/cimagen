@@ -106,6 +106,7 @@ export default function UpscalerSettingsCard({
           min={0}
           max={1}
           step={0.05}
+          stepControls
           onChange={(value) => onUpdateSetting("detailStrength", value)}
         />
         <RangeField
@@ -114,6 +115,7 @@ export default function UpscalerSettingsCard({
           min={0}
           max={1}
           step={0.05}
+          stepControls
           onChange={(value) => onUpdateSetting("sharpenStrength", value)}
         />
         <RangeField
@@ -122,6 +124,7 @@ export default function UpscalerSettingsCard({
           min={0}
           max={0.5}
           step={0.02}
+          stepControls
           onChange={(value) => onUpdateSetting("noiseReduction", value)}
         />
 

@@ -92,9 +92,11 @@ async function waitForFact<K extends keyof SvgFacts>(
 const rangeFor = (page: import("@playwright/test").Page, name: string) =>
   page.getByRole("slider", { name, exact: true });
 
-/** The control's own readout — the span in the label row preceding the input. */
+/** The control's own readout — the nearest span preceding the track. With step
+ *  controls the label row is no longer the input's direct sibling, so this is
+ *  reached by document order rather than sibling traversal. */
 const readoutOf = (page: import("@playwright/test").Page, name: string) =>
-  rangeFor(page, name).locator("xpath=preceding-sibling::div/span");
+  rangeFor(page, name).locator("xpath=preceding::span[1]");
 
 // IN-01 batch 5 gave these two fields their labels, so the tests can name them
 // instead of counting `input[type="number"]` in DOM order — a field added above

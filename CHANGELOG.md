@@ -1634,6 +1634,34 @@ release boundary, because no release has been cut.
   **530/531**, the one failure the same `reports/131` §7.2 upscaler load race — `/image-upscaler`
   imports none of the changed modules.
 
+- **The −/+ step control reaches the sliders that need it (`R6-1`, P2).** Q5-4 shipped the
+  control on `/face-blur`; dogfooding asked for the same second door on the numeric sliders the
+  owner named across sixteen tools — `/pdf-converter` margin, `/svg-converter` colours/smoothing/
+  detail, `/app-icon-generator` image scale, `/html-to-image` scale/delay/padding, `/image-upscaler`
+  detail/sharpen/noise, `/image-adjust` all five channels, `/advanced-cropper` rotate/zoom/scale,
+  `/watermark-tool` font/opacity/rotation/spacing/position/quality, `/background-remover`
+  threshold/feather, `/color-palette-extractor` colours/sample-size, `/lowres-generator`
+  degradation, and the `/image-to-ascii`, `/image-to-pixel`, `/image-to-emoji-mosaic`,
+  `/image-to-line-art` and `/image-to-ansi-art` render controls. Fifty-five call-sites opted in
+  (image-adjust maps one control over its five channels). It stayed a pure opt-in: the shared
+  `RangeField` was not touched, so the fourteen-fixture equivalence fold and the step-controls
+  unit ledger are byte-identical and green, and no feature-local control reappeared. Each slider
+  was audited rather than blanket-covered — the switch went on where a precise touch value earns
+  it (0–255 thresholds, 0.01–0.05 fractional grids, wide integer ranges), and off the unnamed
+  neighbours (cropper polygon sides, background-remover edge-tolerance/background-blur, the
+  watermark image-layer's scale/opacity/rotation, stamp border/distress/density), so a grid
+  `grid-cols-2` row keeps both partners on the same affordance. The one real consequence is DOM:
+  once the track is flanked by buttons its value readout is no longer the input's sibling, so four
+  browser specs (`shared-range-field`, `svg-converter`, `watermark`, and the lowres hint leg) had
+  their readout locator repointed from a sibling walk to the nearest preceding span — the
+  assertion (the readout shows the value) is unchanged — and `/background-remover`'s
+  `getByLabel("Mask Feather")` became an exact `getByRole("slider", …)` because the new
+  "Decrease/Increase Mask Feather" buttons make the substring form resolve to three nodes. Gates:
+  build 34 stubs, tsc×2 = 0, lint 0e/90w, unit **838/838**, browser **530/531** — the lone failure
+  is again `reports/131` §7.2, the model-consent `fixed inset-0` overlay intercepting the Upscale
+  Method dropdown option click (it fails standalone too, and sits on a path R6-1 never touches:
+  the Detail/Sharpen/Noise sliders the diff added to that page are not part of that flow).
+
 ### Performance
 
 **Since the baseline.**

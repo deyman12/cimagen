@@ -76,6 +76,8 @@ export default function PdfSettingsCard({
           value={margin}
           min={0}
           max={50}
+          step={1}
+          stepControls
           format={(value) => `${value} mm`}
           onChange={(value) => onUpdateSetting("margin", value)}
         />

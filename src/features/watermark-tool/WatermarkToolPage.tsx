@@ -335,6 +335,7 @@ export default function WatermarkTool() {
                           min={0}
                           max={1}
                           step={0.01}
+                          stepControls
                           value={selectedLayer.x || 0.5}
                           onChange={(value) =>
                             updateLayer(selectedLayer.id, { x: value })
@@ -345,6 +346,7 @@ export default function WatermarkTool() {
                           min={0}
                           max={1}
                           step={0.01}
+                          stepControls
                           value={selectedLayer.y || 0.5}
                           onChange={(value) =>
                             updateLayer(selectedLayer.id, { y: value })

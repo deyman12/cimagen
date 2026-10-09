@@ -74,6 +74,7 @@ export default function CropSettingsCard({
         min={-45}
         max={45}
         step={1}
+        stepControls
         onChange={(value) => onUpdateSetting("rotation", value)}
       />
 
@@ -94,6 +95,7 @@ export default function CropSettingsCard({
         min={0.5}
         max={3}
         step={0.05}
+        stepControls
         onChange={(value) => onUpdateSetting("zoom", value)}
       />
 
@@ -103,6 +105,7 @@ export default function CropSettingsCard({
         min={1}
         max={4}
         step={0.5}
+        stepControls
         onChange={(value) => onUpdateSetting("scaleMultiplier", value)}
       />
 
