@@ -6,19 +6,22 @@ import ExportActionButton from "../../../shared/ui/ExportActionButton.tsx";
 export default function ExportCard({
   exportFormats,
   hasImage,
-  isExporting,
+  exportingFormats,
   onExport,
 }: ExportCardProps) {
+  const isAnyExporting = Object.values(exportingFormats).some(
+    (flag) => flag === true,
+  );
   return (
     <CreatorExportCardShell>
       <div className="flex flex-wrap gap-3">
         {exportFormats.map(([format, label]) => (
           <ExportActionButton
             key={format}
-            disabled={!hasImage || isExporting}
+            disabled={!hasImage || isAnyExporting}
             onClick={() => onExport(format)}
           >
-            {isExporting ? (
+            {exportingFormats[format] ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <Download size={16} />

@@ -51,7 +51,7 @@ export default function ResizerExportCard({
             ) : (
               <Download size={16} />
             )}
-            {isRunning ? "Resizing..." : label}
+            {exportingFormats?.[format] ? "Resizing..." : label}
           </ExportActionButton>
         ))}
       </div>

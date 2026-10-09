@@ -16,7 +16,7 @@ export default function BackgroundRemoverSettings({
   exportFormats,
   hasImage,
   inputAccept,
-  isExporting,
+  exportingFormats,
   modelState,
   result,
   resultSummary,
@@ -119,7 +119,7 @@ export default function BackgroundRemoverSettings({
           exportFormats={exportFormats}
           hasImage={hasImage}
           inputAccept={inputAccept}
-          isExporting={isExporting}
+          exportingFormats={exportingFormats}
           result={result}
           resultSummary={resultSummary}
           settings={settings}

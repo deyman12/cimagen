@@ -21,10 +21,17 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..", "..");
 const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
 
-/** The thirteen declaring sites, from the Phase 30 census (p30-census5.json). */
+/** The nineteen declaring sites: thirteen from the Phase 30 census
+ * (p30-census5.json), plus the three R6-2 Pattern-A outliers (advanced-cropper,
+ * background-remover, face-blur) that had a hand-rolled `isExporting` boolean and
+ * the two R6-2 Pattern-B tools (image-compressor, image-resizer) that were
+ * already per-format in state but swapped every sibling's label on one flag. */
 const SITES = [
+  "src/features/advanced-cropper/hooks/useAdvancedCropper.ts",
+  "src/features/background-remover/hooks/useBackgroundRemovalExport.ts",
   "src/features/blackpink-creator/hooks/useBlackpinkCreator.ts",
   "src/features/duotone-creator/hooks/useDuotoneCreator.ts",
+  "src/features/face-blur/hooks/useFaceBlurExport.ts",
   "src/features/image-adjust/hooks/useImageAdjust.ts",
   "src/features/image-compressor/hooks/useImageCompressor.ts",
   "src/features/image-resizer/hooks/useImageResizer.ts",
@@ -71,7 +78,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 describe("usePerFormatExportFlag owns the per-format export map", () => {
-  it("is used by exactly the sixteen sites the census found", () => {
+  it("is used by exactly the nineteen sites the census found", () => {
     const users = ALL
       .filter(
         ({ rel, text }) =>
@@ -134,12 +141,14 @@ describe("the B13 ordering survives the migration", () => {
       { claims: 0, releases: 0, begins: 0, ends: 0 },
     );
 
-    // 16 claims, 16 releases, 16 begins, 16 ends. The counts used to be
-    // 16/16/16/**17**: the lowres generator cleared the flag in both arms of its
-    // `canvas.toBlob` callback, and PG-37 folded those arms into one exit
-    // because the release must be the last word *and* precede `endExport` —
-    // a split pair of clear sites is how that ordering gets lost.
-    expect(totals).toEqual({ claims: 16, releases: 16, begins: 16, ends: 16 });
+    // 19 claims, 19 releases, 19 begins, 19 ends. R6-2 added three per site
+    // (advanced-cropper, background-remover, face-blur), each a single handler.
+    // The counts used to be 16/16/16/**17** at the sixteen-site census: the lowres
+    // generator cleared the flag in both arms of its `canvas.toBlob` callback, and
+    // PG-37 folded those arms into one exit because the release must be the last
+    // word *and* precede `endExport` — a split pair of clear sites is how that
+    // ordering gets lost.
+    expect(totals).toEqual({ claims: 19, releases: 19, begins: 19, ends: 19 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {
@@ -167,5 +176,95 @@ describe("the B13 ordering survives the migration", () => {
     );
 
     expect(readers.length).toBeGreaterThanOrEqual(12);
+  });
+});
+
+/**
+ * R6-2: the owner's report — "clicking one of them, such as PNG, all the other
+ * buttons also change to a loading spinner." Two shapes caused it and the fix is
+ * the same in both: the loading state belongs to the *clicked* format, not to a
+ * flag shared by the row. This is the card half of the story the census above
+ * only sees on the hook side, and it is a source arm because the unit runtime has
+ * no DOM: the browser suite drives a real export, but the spinner is a
+ * sub-second state a Playwright assert races, so the invariant is pinned where it
+ * is decidable.
+ */
+describe("R6-2: an outlier card lights the clicked format only", () => {
+  const card = (rel: string): string =>
+    readFileSync(join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+
+  // Pattern A — global EXPORT_ALL flight. A sibling may still be *disabled* via
+  // `isAnyExporting`, but only the clicked format spins, and the old single
+  // boolean `isExporting` prop is gone from these cards entirely.
+  const PATTERN_A = [
+    "src/features/face-blur/components/FaceBlurResultDetailsCard.tsx",
+    "src/features/advanced-cropper/components/ExportCard.tsx",
+    "src/features/background-remover/components/BackgroundRemoverOutputPanel.tsx",
+  ];
+  it.each(PATTERN_A)("%s spins the clicked format, never a global flag", (rel) => {
+    const t = card(rel);
+    expect(t, `${rel}: spinner keyed on the format`).toMatch(
+      /exportingFormats\[format\]\s*\?\s*\(\s*<Loader2/,
+    );
+    expect(t, `${rel}: no global boolean drives the spinner`).not.toMatch(
+      /(?:isAnyExporting|isExporting|isProcessing)\s*\?\s*\(\s*<Loader2/,
+    );
+    expect(t, `${rel}: the single-boolean export prop is gone`).not.toMatch(
+      /\bisExporting\b/,
+    );
+  });
+
+  // Pattern B — already per-format in state, but the LABEL swap still fired on
+  // one row-wide run flag, so a sibling's text changed too. The label now tracks
+  // the clicked format; the row still disables wholesale.
+  const PATTERN_B: Array<{ rel: string; label: string; stale: RegExp }> = [
+    {
+      rel: "src/features/image-compressor/components/CompressorExportCard.tsx",
+      label: "Compressing...",
+      stale: /isCompressing\s*\?\s*"Compressing/,
+    },
+    {
+      rel: "src/features/image-resizer/components/ResizerExportCard.tsx",
+      label: "Resizing...",
+      stale: /isRunning\s*\?\s*"Resizing/,
+    },
+  ];
+  it.each(PATTERN_B)(
+    "$rel swaps to '$label' on the clicked format only",
+    ({ rel, label, stale }) => {
+      const t = card(rel);
+      expect(t, `${rel}: spinner keyed on the format`).toMatch(
+        /exportingFormats\?\.\[format\]\s*\?\s*\(\s*<Loader2/,
+      );
+      expect(t, `${rel}: label keyed on the format`).toMatch(
+        new RegExp(
+          `exportingFormats\\?\\.\\[format\\]\\s*\\?\\s*"${label.replace(
+            /\./g,
+            "\\.",
+          )}"\\s*:\\s*label`,
+        ),
+      );
+      expect(t, `${rel}: the row-wide run flag no longer swaps this label`).not.toMatch(
+        stale,
+      );
+    },
+  );
+
+  it("the negative arms are detectors, not no-ops — the pre-fix shapes trip them", () => {
+    // Exactly what R6-2 deleted. Each must fire its own negative arm, so a later
+    // regression that re-widens the loading state cannot hide behind a
+    // `not.toMatch` on a pattern that could never have matched anything.
+    const preFixCard =
+      '{isExporting ? (<Loader2 size={16} className="animate-spin" />) : <Download />}';
+    expect(preFixCard).toMatch(
+      /(?:isAnyExporting|isExporting|isProcessing)\s*\?\s*\(\s*<Loader2/,
+    );
+    expect(preFixCard).toMatch(/\bisExporting\b/);
+    expect('{isCompressing ? "Compressing..." : label}').toMatch(
+      /isCompressing\s*\?\s*"Compressing/,
+    );
+    expect('{isRunning ? "Resizing..." : label}').toMatch(
+      /isRunning\s*\?\s*"Resizing/,
+    );
   });
 });

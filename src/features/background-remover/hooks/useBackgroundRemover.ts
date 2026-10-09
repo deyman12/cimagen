@@ -69,7 +69,7 @@ export default function useBackgroundRemover() {
   const reportRuntime = modelState.reportRuntime;
   const comparisonSlider = useBeforeAfterSlider(50);
 
-  const { isExporting, exportImage } = useBackgroundRemovalExport({
+  const { exportingFormats, exportImage } = useBackgroundRemovalExport({
     imageSrc,
     backgroundImageSrc,
     settings,
@@ -223,7 +223,7 @@ export default function useBackgroundRemover() {
       exportFormats: EXPORT_FORMATS,
       hasImage: Boolean(imageSrc),
       inputAccept,
-      isExporting,
+      exportingFormats,
       modelState,
       // QB-2: the control only appears on the pipelines that can honour it.
       showsEdgeTolerance:

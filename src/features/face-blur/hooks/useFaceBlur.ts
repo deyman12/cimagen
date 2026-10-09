@@ -122,7 +122,7 @@ export default function useFaceBlur() {
 
   const modelState = useFaceDetectionModels();
   const comparisonSlider = useBeforeAfterSlider(50);
-  const { isExporting, exportImage } = useFaceBlurExport({
+  const { exportingFormats, exportImage } = useFaceBlurExport({
     imageSrc,
     regions,
     settings,
@@ -453,7 +453,7 @@ export default function useFaceBlur() {
       detectionInfo,
       exportFormats: EXPORT_FORMATS,
       regions,
-      isExporting,
+      exportingFormats,
       resultSummary,
       onExport: exportImage,
     },

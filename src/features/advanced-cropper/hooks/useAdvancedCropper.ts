@@ -4,6 +4,7 @@ import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import { drawCanvasSurface } from "../../../shared/lib/canvasUtils.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import useImageFileInput from "../../../shared/hooks/useImageFileInput.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
 import {
@@ -40,7 +41,11 @@ export default function useAdvancedCropper() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [imageFilename, setImageFilename] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
+  const { exportingFormats, beginExport, endExport } =
+    usePerFormatExportFlag<ImageFormat>();
+  const isAnyExporting = Object.values(exportingFormats).some(
+    (flag) => flag === true,
+  );
   const [error, setError] = useState<string | null>(null);
   const flight = useExportSingleFlight();
   const [previewInfo, setPreviewInfo] = useState<CropPreviewResult | null>(
@@ -253,12 +258,12 @@ export default function useAdvancedCropper() {
   };
 
   const handleExport = async (format: ImageFormat): Promise<void> => {
-    if (!imageSrc || isExporting) return;
-    // `isExporting` is state; a second click in the same task still reads false
-    // and would start a second full-resolution crop (B13).
+    if (!imageSrc || isAnyExporting) return;
+    // `isAnyExporting` is state; a second click in the same task still reads
+    // false and would start a second full-resolution crop (B13).
     if (!flight.tryBegin()) return;
 
-    setIsExporting(true);
+    beginExport(format);
     setError(null);
 
     try {
@@ -292,7 +297,7 @@ export default function useAdvancedCropper() {
       );
     } finally {
       flight.end();
-      setIsExporting(false);
+      endExport(format);
     }
   };
 
@@ -349,7 +354,7 @@ export default function useAdvancedCropper() {
     exportCard: {
       exportFormats: EXPORT_FORMATS,
       hasImage: Boolean(imageSrc),
-      isExporting,
+      exportingFormats,
       onExport: handleExport,
     },
   };

@@ -51,7 +51,7 @@ export default function CompressorExportCard({
             ) : (
               <Download size={16} />
             )}
-            {isCompressing ? "Compressing..." : label}
+            {exportingFormats?.[format] ? "Compressing..." : label}
           </ExportActionButton>
         ))}
       </div>

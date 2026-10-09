@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import { renderFaceBlur } from "../lib/blurPipeline.js";
 import { getTimestamp } from "../lib/faceBlurHelpers.js";
 import type { FaceDetection } from "../lib/faceBlurHelpers.js";
@@ -28,16 +28,20 @@ export default function useFaceBlurExport({
   settings,
   onError,
 }: UseFaceBlurExportOptions) {
-  const [isExporting, setIsExporting] = useState(false);
+  const { exportingFormats, beginExport, endExport } =
+    usePerFormatExportFlag<ImageFormat>();
+  const isAnyExporting = Object.values(exportingFormats).some(
+    (flag) => flag === true,
+  );
   const flight = useExportSingleFlight();
 
   const exportImage = async (format: ImageFormat): Promise<void> => {
-    if (!imageSrc || isExporting || !regions.length) return;
-    // State-only guard: a second click inside the same task still reads
-    // `isExporting === false` (B13).
+    if (!imageSrc || isAnyExporting || !regions.length) return;
+    // The per-format state flag commits only after this handler returns, so a
+    // second click inside the same task still reads `undefined` (B13).
     if (!flight.tryBegin()) return;
 
-    setIsExporting(true);
+    beginExport(format);
     onError(null);
 
     try {
@@ -53,12 +57,12 @@ export default function useFaceBlurExport({
       onError(getErrorMessage(error) || "Failed to export processed image.");
     } finally {
       flight.end();
-      setIsExporting(false);
+      endExport(format);
     }
   };
 
   return {
-    isExporting,
+    exportingFormats,
     exportImage,
   };
 }

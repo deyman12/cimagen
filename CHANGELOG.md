@@ -1612,6 +1612,28 @@ release boundary, because no release has been cut.
   **797/69**, build 34 stubs; browser **523/524**, the one failure the same `reports/131` §7.2 upscaler load race (passes standalone,
   imports none of the changed modules).
 
+- **The export row lit every sibling, not the button you pressed (`R6-2`, P2).** Dogfooding found
+  that clicking one format (say PNG) drove the other two into their own loading state across
+  `/face-blur`, `/advanced-cropper`, `/background-remover`, `/image-compressor` and
+  `/image-resizer`, while `/wasted-creator` and `/statistic-frame-creator` already behaved
+  correctly. Two mechanisms, one symptom. The three heavy ML tools kept a hand-rolled single
+  `isExporting` boolean, so a `disabled={isExporting}` and a spinner keyed on that boolean lit the
+  whole row; the two batch tools were already per-format in *state* but swapped every sibling's
+  **label** off one run-wide flag (`isCompressing ? "Compressing..."`, `isRunning ? "Resizing..."`).
+  Both folded onto the primitive the thirteen already-correct tools use: the state half is
+  `usePerFormatExportFlag`, the ref half stays `useExportSingleFlight`, and the B13 order
+  (read the state flag → `flight.tryBegin` → `beginExport`; in the exit, `flight.end` →
+  `endExport`) is preserved. The spinner and the label now read `exportingFormats[format]`, so only
+  the clicked format lights. A deliberate delta is kept: the heavy tools still run **one** export at
+  a time on the global `EXPORT_ALL` key (their sibling disable still reads `isAnyExporting`), because
+  a second concurrent full-res segmentation is a cost those tools never took on; the batch tools keep
+  their newest-click-wins row disable. Guards: `tests/unit/per-format-export-flag.test.ts` grew from
+  sixteen to nineteen declaring sites and gained a card-side arm proving each outlier's spinner and
+  label are keyed on the clicked format — with the pre-fix shapes planted so the negative arms are
+  detectors, not vacuums. Gates: build 34 stubs; tsc×2 = 0; lint 0e/90w; unit **838/838**; browser
+  **530/531**, the one failure the same `reports/131` §7.2 upscaler load race — `/image-upscaler`
+  imports none of the changed modules.
+
 ### Performance
 
 **Since the baseline.**

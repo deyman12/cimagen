@@ -22,7 +22,7 @@ export default function BackgroundRemoverOutputPanel({
   exportFormats,
   hasImage,
   inputAccept,
-  isExporting,
+  exportingFormats,
   result,
   resultSummary,
   settings,
@@ -32,6 +32,9 @@ export default function BackgroundRemoverOutputPanel({
   onOpenBackgroundPicker,
   onUpdateSetting,
 }: BackgroundRemoverOutputPanelProps) {
+  const isAnyExporting = Object.values(exportingFormats).some(
+    (flag) => flag === true,
+  );
   // PG-36: the export row is a set of buttons, so its caption names the set
   // through the group association rather than a bare `<label>`.
   const exportGroupId = useId();
@@ -172,10 +175,10 @@ export default function BackgroundRemoverOutputPanel({
           {exportFormats.map(([format, label]) => (
             <ExportActionButton
               key={format}
-              disabled={!hasImage || isExporting}
+              disabled={!hasImage || isAnyExporting}
               onClick={() => onExport(format)}
             >
-              {isExporting ? (
+              {exportingFormats[format] ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : (
                 <Download size={16} />

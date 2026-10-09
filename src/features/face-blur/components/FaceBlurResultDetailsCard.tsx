@@ -8,10 +8,13 @@ export default function FaceBlurResultDetailsCard({
   detectionInfo,
   exportFormats,
   regions,
-  isExporting,
+  exportingFormats,
   resultSummary,
   onExport,
 }: FaceBlurResultDetailsCardProps) {
+  const isAnyExporting = Object.values(exportingFormats).some(
+    (flag) => flag === true,
+  );
   return (
     <CreatorExportCardShell title="Result Details" metadata={resultSummary}>
       <p className="text-xs m-0" style={{ color: "var(--text-tertiary)" }}>
@@ -43,9 +46,9 @@ export default function FaceBlurResultDetailsCard({
             onClick={() => {
               void onExport(format);
             }}
-            disabled={isExporting || !regions.length}
+            disabled={isAnyExporting || !regions.length}
           >
-            {isExporting ? (
+            {exportingFormats[format] ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <Download size={16} />

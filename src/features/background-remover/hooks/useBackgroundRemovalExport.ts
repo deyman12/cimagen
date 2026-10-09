@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import type { ImageFormat } from "../../../shared/lib/exportTypes.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import usePerFormatExportFlag from "../../../shared/hooks/usePerFormatExportFlag.js";
 import {
   getTimestamp,
   loadImageElement,
@@ -24,16 +24,20 @@ export default function useBackgroundRemovalExport({
   selectedModelId,
   onError,
 }: BackgroundRemovalExportParams) {
-  const [isExporting, setIsExporting] = useState(false);
+  const { exportingFormats, beginExport, endExport } =
+    usePerFormatExportFlag<ImageFormat>();
+  const isAnyExporting = Object.values(exportingFormats).some(
+    (flag) => flag === true,
+  );
   const flight = useExportSingleFlight();
 
   const exportImage = async (format: ImageFormat): Promise<void> => {
-    if (!imageSrc || isExporting) return;
-    // `isExporting` is state and only commits after this handler returns, so a
+    if (!imageSrc || isAnyExporting) return;
+    // The per-format state flag commits only after this handler returns, so a
     // second click in the same task passes this check too (B13).
     if (!flight.tryBegin()) return;
 
-    setIsExporting(true);
+    beginExport(format);
     onError(null);
 
     try {
@@ -64,12 +68,12 @@ export default function useBackgroundRemovalExport({
       onError((error as Error).message || "Failed to export background removal.");
     } finally {
       flight.end();
-      setIsExporting(false);
+      endExport(format);
     }
   };
 
   return {
-    isExporting,
+    exportingFormats,
     exportImage,
   };
 }
