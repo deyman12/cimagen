@@ -37,6 +37,7 @@ import {
   writeShufflePreference,
 } from "./homeShuffle.js";
 import {
+  QUICK_ACCESS_LIMIT,
   readRecentTools,
   recordRecentTool,
   togglePinnedTool,
@@ -191,7 +192,7 @@ function QuickAccess({
       (tool): tool is ToolDefinition =>
         tool !== undefined && !pinnedIds.has(tool.id),
     );
-  const chips = [...pinned, ...recents].slice(0, 8);
+  const chips = [...pinned, ...recents].slice(0, QUICK_ACCESS_LIMIT);
   const isPinned = (id: string): boolean => state.pinned.includes(id);
 
   return (
@@ -205,13 +206,20 @@ function QuickAccess({
           Recently Used / Pinned
         </span>
 
+        {/*
+          The chip row wraps, never scrolls sideways: a horizontal scroller
+          paints a grey scrollbar under the chips, and on a phone that bar is
+          the widest one on the page. Three chips fit, and they wrap rather
+          than hiding a chip past the right edge.
+        */}
+
         {chips.length === 0 ? (
           <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
             Tools you open or pin appear here.
           </span>
         ) : (
           <div
-            className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full"
+            className="flex flex-wrap items-center justify-center gap-2 max-w-full"
             role="list"
             aria-label="Recently used and pinned tools"
           >

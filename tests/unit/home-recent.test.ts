@@ -12,13 +12,25 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMPTY_RECENT,
+  MAX_PINNED,
   MAX_RECENT,
+  QUICK_ACCESS_LIMIT,
   mergePinned,
   mergeRecent,
 } from "../../src/app/homeRecent.js";
 
 const ids = (count: number): string[] =>
   Array.from({ length: count }, (_, index) => `tool-${index}`);
+
+describe("the strip's width", () => {
+  it("is three chips, and the stored lists cannot outgrow it", () => {
+    expect(QUICK_ACCESS_LIMIT).toBe(3);
+    // A stored entry the strip cannot paint is a hidden eviction: a fourth
+    // recent is never shown, and a fourth pin would push out a visible one.
+    expect(MAX_RECENT).toBe(QUICK_ACCESS_LIMIT);
+    expect(MAX_PINNED).toBe(QUICK_ACCESS_LIMIT);
+  });
+});
 
 describe("recently used tools", () => {
   it("puts the most recently opened tool first and stores it once", () => {
@@ -59,5 +71,12 @@ describe("pinned tools", () => {
   it("keeps pins in the order they were pinned", () => {
     const state = mergePinned(mergePinned(EMPTY_RECENT, "a"), "b");
     expect(state.pinned).toEqual(["b", "a"]);
+  });
+
+  it("keeps at most the declared number of pins, dropping the oldest", () => {
+    const state = ids(MAX_PINNED + 2).reduce(mergePinned, EMPTY_RECENT);
+    expect(state.pinned).toHaveLength(MAX_PINNED);
+    expect(state.pinned[0]).toBe(`tool-${MAX_PINNED + 1}`);
+    expect(state.pinned).not.toContain("tool-0");
   });
 });

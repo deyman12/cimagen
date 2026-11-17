@@ -32,6 +32,67 @@ async function openToolAndReturn(
 }
 
 test.describe("home quick access", () => {
+  test("shows three chips and never scrolls sideways on a phone", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "home-recent-tools",
+        JSON.stringify({
+          recent: [
+            "face-blur",
+            "image-to-ascii",
+            "background-remover",
+            "image-resizer",
+            "watermark-tool",
+          ],
+          pinned: ["watermark-tool", "image-resizer"],
+        }),
+      );
+    });
+    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
+
+    // Pins first, then the newest recent the pins do not already cover: three
+    // chips is the whole strip, so a longer history is not painted at all.
+    const chips = strip(page).getByRole("listitem");
+    await expect(chips).toHaveCount(3);
+    await expect(chips.nth(0)).toContainText("Watermark Tool");
+    await expect(chips.nth(1)).toContainText("Image Resizer");
+    await expect(chips.nth(2)).toContainText("Face Blur Tool");
+
+    const geometry = await page.evaluate(() => {
+      const list = document.querySelector<HTMLElement>(
+        '[role="list"][aria-label="Recently used and pinned tools"]',
+      );
+      return list === null
+        ? null
+        : {
+            scrollWidth: list.scrollWidth,
+            clientWidth: list.clientWidth,
+            overflowX: getComputedStyle(list).overflowX,
+            pageScrollWidth: document.documentElement.scrollWidth,
+          };
+    });
+    expect(geometry, "the strip is on the page").not.toBeNull();
+    // Wrapping, not a scroller: `overflow-x: auto` here is what painted the grey
+    // horizontal bar under the chips, and a scroller would hide a chip.
+    expect(geometry!.overflowX, "no horizontal scroll container").toBe(
+      "visible",
+    );
+    expect(
+      geometry!.scrollWidth,
+      "the chips fit their box",
+    ).toBeLessThanOrEqual(geometry!.clientWidth + 1);
+    expect(
+      geometry!.pageScrollWidth,
+      "no page-level horizontal scrollbar either",
+    ).toBeLessThanOrEqual(390);
+
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test("Ctrl+K focuses the search box", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });

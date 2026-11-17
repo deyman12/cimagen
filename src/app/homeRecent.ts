@@ -14,8 +14,14 @@
 
 const STORAGE_KEY = "home-recent-tools";
 
-/** Recent entries kept; the strip shows at most this many plus the pins. */
-export const MAX_RECENT = 6;
+/**
+ * The strip is three chips wide, so it stores three entries per list: a fourth
+ * recent could never be shown, and a fourth pin would silently evict one you
+ * cannot see. Pins come first, so a full pin list leaves no room for recents.
+ */
+export const QUICK_ACCESS_LIMIT = 3;
+export const MAX_RECENT = QUICK_ACCESS_LIMIT;
+export const MAX_PINNED = QUICK_ACCESS_LIMIT;
 
 export interface RecentToolState {
   /** Most recently opened first. */
@@ -62,7 +68,7 @@ export function mergePinned(
     recent: state.recent,
     pinned: state.pinned.includes(id)
       ? state.pinned.filter((entry) => entry !== id)
-      : [id, ...state.pinned],
+      : [id, ...state.pinned].slice(0, MAX_PINNED),
   };
 }
 
@@ -75,7 +81,7 @@ export function readRecentTools(): RecentToolState {
     const record = parsed as { recent?: unknown; pinned?: unknown };
     return {
       recent: sanitize(record.recent, MAX_RECENT),
-      pinned: sanitize(record.pinned),
+      pinned: sanitize(record.pinned, MAX_PINNED),
     };
   } catch {
     // Corrupt or unavailable storage: an empty strip is the honest fallback.

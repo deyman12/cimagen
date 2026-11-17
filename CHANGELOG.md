@@ -509,11 +509,14 @@ release boundary, because no release has been cut.
   section, and the `All tools (32)` region name is unchanged.
 - **Recently used / pinned tools and a Ctrl+K search shortcut (owner redesign, 2026-11-17 — `reports/142`).**
   The hero carries a compact strip under the search box: every tool link on the page is recorded through
-  one capture-phase handler (so a new surface cannot forget to), the last six opened tools become chips,
-  and any chip can be pinned. It is stored in `home-recent-tools` as `{ recent, pinned }` with ids
-  validated against the catalogue, so a corrupt or foreign value renders an empty strip rather than a
-  broken one. Ctrl+K (Cmd+K) focuses and selects the search input from anywhere; the listener lives in
-  `ToolSearch`, which owns the input, and the browser's own address-bar search is suppressed for the chord.
+  one capture-phase handler (so a new surface cannot forget to), the last three opened tools become chips,
+  and any chip can be pinned. The strip is three chips wide — three stored recents, three stored pins,
+  pins first — so nothing is kept that the strip cannot show, and it wraps instead of scrolling sideways
+  (a horizontal scroller painted a full-width grey bar under the chips on a phone). It is stored in
+  `home-recent-tools` as `{ recent, pinned }` with ids validated against the catalogue, so a corrupt or
+  foreign value renders an empty strip rather than a broken one. Ctrl+K (Cmd+K) focuses and selects the
+  search input from anywhere; the listener lives in `ToolSearch`, which owns the input, and the browser's
+  own address-bar search is suppressed for the chord.
 - **The shuffle switch is gone; the arrow carries the state (owner redesign, 2026-11-17 — `reports/142`).** The
   toggle pill inside the Shuffle button was a second control saying what the button already said. The
   arrow now points right in grey when the authored order is showing and rotates 180° to a green
@@ -1911,8 +1914,8 @@ release boundary, because no release has been cut.
   page's shuffle seed, or the string `"off"` once the visitor opts out. It is
   display state only — clearing it costs nothing but the chosen order.
 - The owner redesign added a second display-only key: `home-recent-tools` holds
-  `{ recent, pinned }` tool ids for the homepage quick-access strip (at most six
-  recent ids, pins in the order they were set). Clearing it empties the strip and
+  `{ recent, pinned }` tool ids for the homepage quick-access strip (at most three
+  recent ids and three pins, pins in the order they were set). Clearing it empties the strip and
   nothing else; no image, history entry or model byte lives there.
 - Two keys back the model vault now (`bb677a6`), and neither holds anything a user could lose
   that the app cannot rebuild: `cimagen-models-v1` (Cache Storage) keeps the confirmed model files
