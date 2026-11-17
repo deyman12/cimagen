@@ -62,9 +62,10 @@ function watchModelWire(page: Page): Wire {
         // Not every served asset carries a `content-length` (the preview server
         // streams some of them), and a byte claim that quietly counted one as
         // zero would be worse than no measurement at all. The body is the size.
-        total += await response
-          .body()
-          .then((body) => body.length, () => 0);
+        total += await response.body().then(
+          (body) => body.length,
+          () => 0,
+        );
       })(),
     );
   });
@@ -78,10 +79,14 @@ function watchModelWire(page: Page): Wire {
   };
 }
 
-/** The `<li>` whose own heading is this capability — file rows nest inside it. */
+/**
+ * The `<li>` whose own heading is this capability — file rows nest inside it.
+ * The owner redesign put the model name at h4 (h2 "Models and Runtimes" -> h3 column
+ * heading -> h4 card), so the level is the layout's, not the row's contract.
+ */
 const rowOf = (page: Page, heading: RegExp) =>
   page.locator("li").filter({
-    has: page.getByRole("heading", { level: 3, name: heading }),
+    has: page.getByRole("heading", { level: 4, name: heading }),
   });
 
 /** `bytesLabel` inverted, so a button's text can be compared with the wire. */
@@ -134,7 +139,9 @@ test.describe("/storage-model", () => {
     // to consent to, and prompting for it would be the silent fetch wearing a hat.
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.waitForTimeout(1_000);
-    expect(wire.urls(), `model requests caused by opening the page`).toEqual([]);
+    expect(wire.urls(), `model requests caused by opening the page`).toEqual(
+      [],
+    );
 
     const stored = await page.evaluate(async (name) => {
       const cache = await caches.open(name);
@@ -169,10 +176,10 @@ test.describe("/storage-model", () => {
     await expect(face).toContainText(/also pulls/);
 
     await button.click();
-    await expect(face, "the row flips once the vault holds the weights").toContainText(
-      "On this device",
-      { timeout: 180_000 },
-    );
+    await expect(
+      face,
+      "the row flips once the vault holds the weights",
+    ).toContainText("On this device", { timeout: 180_000 });
 
     const moved = await wire.bytes();
     expect(moved, "bytes that crossed the wire").toBeGreaterThan(0);
@@ -184,19 +191,19 @@ test.describe("/storage-model", () => {
     const keys = await vaultKeys(page);
     expect(
       keys.filter((url) => url.endsWith(".tflite")).length,
-      "the weights landed in the vault"
+      "the weights landed in the vault",
     ).toBe(1);
     expect(
       keys.some((url) => url.endsWith("vision_wasm_internal.wasm")),
-      "the runtime landed too, because the button paid for it"
+      "the runtime landed too, because the button paid for it",
     ).toBe(true);
     expect(
       keys.some((url) => url.endsWith("vision_wasm_internal.js")),
-      "the loader is a `<script src>` this page neither stores nor claims to"
+      "the loader is a `<script src>` this page neither stores nor claims to",
     ).toBe(false);
     expect(
       keys.every((url) => isModelUrl(url)),
-      "the click fetched model bytes and nothing else into the vault"
+      "the click fetched model bytes and nothing else into the vault",
     ).toBe(true);
 
     // The qualified sentence, at the surface: every file the app *can* see is
@@ -209,7 +216,9 @@ test.describe("/storage-model", () => {
     );
 
     // A row whose every file landed has no download left to offer.
-    await expect(face.getByRole("button", { name: /^Download / })).toHaveCount(0);
+    await expect(face.getByRole("button", { name: /^Download / })).toHaveCount(
+      0,
+    );
 
     // And the shared runtime is now the *other* tool's cost that no longer rides
     // along — background-removal still needs its own 2.78 MB, nothing more.
@@ -217,8 +226,9 @@ test.describe("/storage-model", () => {
     await expect(segmenter).toContainText("Not downloaded");
     await expect(segmenter).not.toContainText(/also pulls/);
     const segmenterBytes = parseLabel(
-      (await segmenter.getByRole("button", { name: /^Download / }).textContent()) ??
-        "",
+      (await segmenter
+        .getByRole("button", { name: /^Download / })
+        .textContent()) ?? "",
     );
     expect(segmenterBytes).toBeLessThan(4_000_000);
 
@@ -248,32 +258,36 @@ test.describe("/storage-model", () => {
     const after = await vaultKeys(page);
     expect(
       after.filter((url) => url.endsWith(".tflite")),
-      "the tool's own weights went away"
+      "the tool's own weights went away",
     ).toEqual([]);
     expect(
       after.some((url) => url.endsWith("vision_wasm_internal.wasm")),
-      "the runtime background-remover is also using stayed"
+      "the runtime background-remover is also using stayed",
     ).toBe(true);
 
     // The button that comes back quotes only what is missing now — the runtime is
     // still on the device, so the row's own 229,746 B is the whole cost again.
     const relabelled = parseLabel(
-      (await face.getByRole("button", { name: /^Download / }).textContent()) ?? "",
+      (await face.getByRole("button", { name: /^Download / }).textContent()) ??
+        "",
     );
     expect(relabelled).toBeLessThan(1_000_000);
     await expect(face).not.toContainText(/also pulls/);
 
     // Deleting is not downloading: the only model bytes on this wire were the
     // agreed ones, and the Remove path added none.
-    expect(wire.urls().length, "requests: two downloads, zero deletions").toBe(2);
+    expect(wire.urls().length, "requests: two downloads, zero deletions").toBe(
+      2,
+    );
 
     const ledger = await page.evaluate(
       (key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"),
       LEDGER_KEY,
     );
-    expect(Object.keys(ledger).length, "the size ledger drops what the vault dropped").toBe(
-      after.length,
-    );
+    expect(
+      Object.keys(ledger).length,
+      "the size ledger drops what the vault dropped",
+    ).toBe(after.length);
 
     expect(realErrors(errors)).toEqual([]);
   });
@@ -291,7 +305,10 @@ test.describe("/storage-model", () => {
     // proves the beat reaches the real surface (the /storage-model download uses
     // the same gate and dialog a tool triggers), not only the unit state machine.
     await page.evaluate(() => {
-      const w = window as unknown as { __readySeen: boolean; __readyNote: string };
+      const w = window as unknown as {
+        __readySeen: boolean;
+        __readyNote: string;
+      };
       w.__readySeen = false;
       w.__readyNote = "";
       const observer = new MutationObserver(() => {
@@ -300,7 +317,10 @@ test.describe("/storage-model", () => {
         const text = note?.textContent ?? "";
         // Keyed on the ready-only sentence: the `downloading` note also says
         // "...are stored on this device", so that phrase alone cannot name ready.
-        if (dialog && /^All of these files are stored on this device/.test(text)) {
+        if (
+          dialog &&
+          /^All of these files are stored on this device/.test(text)
+        ) {
           w.__readySeen = true;
           w.__readyNote = text;
         }
@@ -314,16 +334,23 @@ test.describe("/storage-model", () => {
 
     const face = rowOf(page, /Face detection model/);
     await face.getByRole("button", { name: /^Download / }).click();
-    await expect(face, "the row flips once the vault holds the weights").toContainText(
-      "On this device",
-      { timeout: 180_000 },
-    );
+    await expect(
+      face,
+      "the row flips once the vault holds the weights",
+    ).toContainText("On this device", { timeout: 180_000 });
 
     await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __readySeen: boolean }).__readySeen), {
-        message: "the dialog surfaced an honest stored/ready beat before closing",
-        timeout: 30_000,
-      })
+      .poll(
+        () =>
+          page.evaluate(
+            () => (window as unknown as { __readySeen: boolean }).__readySeen,
+          ),
+        {
+          message:
+            "the dialog surfaced an honest stored/ready beat before closing",
+          timeout: 30_000,
+        },
+      )
       .toBe(true);
 
     // The beat names a fact about the vault, never a transfer: the byte-count
@@ -372,7 +399,9 @@ test.describe("/storage-model", () => {
     );
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    const section = page.getByRole("region", { name: "Files from an older version" });
+    const section = page.getByRole("region", {
+      name: "Files from an older version",
+    });
     await expect(section).toBeVisible();
     await expect(section).toContainText("old_variant.wasm");
     await expect(section).toContainText("488.3 KB");
@@ -399,7 +428,10 @@ test.describe("/storage-model", () => {
       /^0 B in CimaGen's storage/,
     );
     expect(await vaultKeys(page), seeded).toEqual([]);
-    expect(wire.urls(), "reading and clearing the vault is not a download").toEqual([]);
+    expect(
+      wire.urls(),
+      "reading and clearing the vault is not a download",
+    ).toEqual([]);
 
     expect(realErrors(errors)).toEqual([]);
   });
@@ -414,7 +446,9 @@ test.describe("/storage-model", () => {
       .locator("li")
       .filter({ hasText: "CimaGen cannot see these files" });
     const count = await unseeable.count();
-    expect(count, "the OCR capabilities are all worker-scoped").toBeGreaterThan(0);
+    expect(count, "the OCR capabilities are all worker-scoped").toBeGreaterThan(
+      0,
+    );
 
     for (let index = 0; index < count; index += 1) {
       const r = unseeable.nth(index);
@@ -426,12 +460,104 @@ test.describe("/storage-model", () => {
         r.getByRole("button", { name: /^Remove$/ }),
         "and cannot delete what it cannot see",
       ).toHaveCount(0);
-      await expect(r.getByRole("link", { name: /Fetch from the tool/ })).toBeVisible();
+      await expect(
+        r.getByRole("link", { name: /Fetch from the tool/ }),
+      ).toBeVisible();
     }
 
     // The other half of the same honesty: a row that reports a size never claims
     // to have measured a file it could not check.
-    await expect(page.getByText(/fetched outside CimaGen/).first()).toBeVisible();
+    await expect(
+      page.getByText(/fetched outside CimaGen/).first(),
+    ).toBeVisible();
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("the overview reports browser storage and clears the cache on confirmation", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+    const wire = watchModelWire(page);
+
+    await openReport(page);
+
+    // The redesign's top-level status: a named landmark, a real meter and a
+    // measured sentence beneath it. It is a meter, not a progressbar — storage
+    // usage has no "done", and the shared JobProgress surface keeps ownership of
+    // job progress (`tests/unit/job-progress-single-source.test.ts`). The bar's
+    // denominator is the browser's estimate (`navigator.storage.estimate`), so it
+    // is asserted as a shape — "used of ..." — not as a fixed number another
+    // browser would break.
+    const overview = page.getByRole("region", { name: "OS & Browser Storage" });
+    await expect(overview).toBeVisible();
+    await expect(overview.getByRole("meter")).toBeVisible();
+    await expect(overview).toContainText(/used of/);
+    await expect(
+      overview.getByText(/in CimaGen's storage/),
+      "the measured sentence stays inside the overview",
+    ).toHaveText(/^0 B in CimaGen's storage/);
+
+    // "Why is this here?" opens the notes panel it points at, rather than
+    // jumping to a folded <details> whose content is not readable once there.
+    await page.getByRole("link", { name: "Why is this here?" }).click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "What this page can and cannot tell you" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Removing a model deletes CimaGen's copy/),
+    ).toBeVisible();
+
+    // Seed an older build's leftover file, the same way the app writes it, so
+    // there are bytes for clear-cache to free.
+    await page.evaluate(
+      async ({ name, ledgerKey }) => {
+        const url = `${location.origin}/cimagen/models/legacy/old_variant.wasm`;
+        const bytes = 500_000;
+        const cache = await caches.open(name);
+        await cache.put(
+          url,
+          new Response(new Uint8Array(bytes), {
+            headers: { "content-length": String(bytes) },
+          }),
+        );
+        window.localStorage.setItem(
+          ledgerKey,
+          JSON.stringify({ [url]: { bytes, storedAt: Date.now() } }),
+        );
+      },
+      { name: VAULT_NAME, ledgerKey: LEDGER_KEY },
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/in CimaGen's storage/)).toHaveText(
+      /^488\.3 KB in CimaGen's storage/,
+    );
+
+    // One click states the cost, the second deletes: a whole-vault delete must
+    // not share the single-click affordance a row's Remove has.
+    await page
+      .getByRole("button", { name: /^Clear cache to free space$/ })
+      .click();
+    const confirm = page.getByRole("button", { name: /^Confirm clear/ });
+    await expect(confirm).toBeVisible();
+    expect(await vaultKeys(page), "the first click frees nothing").toHaveLength(
+      1,
+    );
+
+    await confirm.click();
+    await expect(page.getByText(/in CimaGen's storage/)).toHaveText(
+      /^0 B in CimaGen's storage/,
+    );
+    expect(await vaultKeys(page), "the confirmed click frees every file").toEqual(
+      [],
+    );
+    await expect(
+      page.getByRole("button", { name: /^Clear cache to free space$/ }),
+      "with nothing stored there is nothing to clear",
+    ).toBeDisabled();
+
+    // Reading and clearing the vault is not a download.
+    expect(wire.urls(), "no model request was caused by the page").toEqual([]);
     expect(realErrors(errors)).toEqual([]);
   });
 
@@ -457,10 +583,15 @@ test.describe("/storage-model", () => {
     // above still holds. A named header link is the thing that makes "reachable"
     // true without typing, so it is pinned here rather than trusted to `.first()`.
     const headerLink = page.locator('header a[href="/cimagen/storage-model"]');
-    await expect(headerLink, "the header exposes the storage report").toHaveCount(1);
+    await expect(
+      headerLink,
+      "the header exposes the storage report",
+    ).toHaveCount(1);
     await expect(headerLink).toHaveAccessibleName("Model storage");
 
-    const link = page.locator('a[href="/cimagen/storage-model"]:visible').first();
+    const link = page
+      .locator('a[href="/cimagen/storage-model"]:visible')
+      .first();
     await expect(link).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/cimagen\/storage-model/);

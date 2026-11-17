@@ -242,6 +242,26 @@ export default function ToolSearch({ tools }: { tools: ToolDefinition[] }) {
     return () => window.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
+  // Ctrl+K (Cmd+K on a Mac) focuses the search box from anywhere on the page.
+  // The listener lives in the component that owns the input, so the shortcut
+  // cannot point at a stale element or a second, competing search box. The
+  // default is prevented because the browser would otherwise jump to its own
+  // address-bar search on the same chord.
+  useEffect(() => {
+    const handleShortcut = (event: globalThis.KeyboardEvent) => {
+      if (event.altKey || event.shiftKey) return;
+      if (!(event.ctrlKey || event.metaKey)) return;
+      if (event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      setIsFocused(true);
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!showPanel || results.length === 0) {
       if (event.key === "Escape") {

@@ -47,7 +47,7 @@ tests/
   fixtures/              # deterministic input images + invalid.txt
   helpers/               # app.ts, artifact.ts, controls.ts, downloads.ts,
                          # upload.ts, global-setup.ts, distFreshness.ts
-  smoke/                 # every registered route renders (6 specs)
+  smoke/                 # every registered route renders (7 specs)
   tools/                 # one owning spec per tool, plus the surfaces (59 specs)
   security/              # SEC-004 / SEC-005 / SEC-006 regressions
   reliability/           # export single-flight, output serialization, model-load recovery

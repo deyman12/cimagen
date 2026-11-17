@@ -499,6 +499,47 @@ release boundary, because no release has been cut.
   rule still wins over `transition-*`). `reports/135` records why the magic-ui animated-toggler was read
   and not copied — it is built on `next-themes`, which this app's own `ThemeContext` already replaces — so
   adopting it verbatim would have added a dependency for a two-icon fade the existing stack gives for free.
+- **The homepage trades an "Explore tools" button for a filter (owner redesign, 2026-11-17 — `reports/142`).**
+  The button scrolled to a section that is already the next thing on the page, so it was removed rather
+  than restyled. The five stacked category sections became one sticky pill row — `All 32`, `Create 9`,
+  `Convert 5`, `Edit 8`, `Read 3`, `Encode 7`, counts derived from the catalogue — filtering a single
+  grid in place. The pills wrap instead of scrolling sideways, because the mobile floor refuses a
+  control that sits mostly off-screen; at 390 px that costs a second row and no gesture. The catalogue
+  heading tree is now `h2` ("All tools") over one `h3` per card, since a filter is a control and not a
+  section, and the `All tools (32)` region name is unchanged.
+- **Recently used / pinned tools and a Ctrl+K search shortcut (owner redesign, 2026-11-17 — `reports/142`).**
+  The hero carries a compact strip under the search box: every tool link on the page is recorded through
+  one capture-phase handler (so a new surface cannot forget to), the last six opened tools become chips,
+  and any chip can be pinned. It is stored in `home-recent-tools` as `{ recent, pinned }` with ids
+  validated against the catalogue, so a corrupt or foreign value renders an empty strip rather than a
+  broken one. Ctrl+K (Cmd+K) focuses and selects the search input from anywhere; the listener lives in
+  `ToolSearch`, which owns the input, and the browser's own address-bar search is suppressed for the chord.
+- **The shuffle switch is gone; the arrow carries the state (owner redesign, 2026-11-17 — `reports/142`).** The
+  toggle pill inside the Shuffle button was a second control saying what the button already said. The
+  arrow now points right in grey when the authored order is showing and rotates 180° to a green
+  left-pointing arrow when the seeded shuffle is on, with the rotation transitioned (and neutralised by
+  the existing `prefers-reduced-motion` floor). `aria-pressed` still reports the state, so the control's
+  contract did not move with its appearance.
+- **The fifth catalogue label is `Encode`, not `Stylize` (owner redesign, 2026-11-17 — `reports/142`).** The seven
+  tools in that group all turn an image into another encoding — ASCII, ANSI, pixel, emoji, line art,
+  duotone, low-resolution — and the new pill row says so. The rename is data-wide (`ToolCategory` and
+  `TOOL_CATEGORY_ORDER`, all seven catalogue entries, the category ledger and the related-tools rows),
+  not a label painted over a stale value, so search for "encode" answers with the group. One measured
+  consequence: `Image Compressor`'s description says *encoder quality*, so "encode" now returns eight
+  results, with the category's seven ranked first — the search guard asserts that ordering rather than
+  an exact set, and says why.
+- **`/storage-model` reads as a dashboard, not a list (owner redesign, 2026-11-17 — `reports/142`).** The main content is
+  now a back link and a brand heading, a full-width **OS & Browser Storage** card (a `role="meter"` bar
+  against `navigator.storage.estimate()`, the measured "X in CimaGen's storage" sentence, a two-step
+  `Clear cache to free space`, the persistence request and a `Why is this here?` link that opens the
+  notes), then **Models and Runtimes** as two columns — runtimes/detectors beside the eight upscalers —
+  and **Utilities & Language** as a three-card row (OCR runtime, English, Indonesian). The notes are a
+  collapsed disclosure. Structural contract kept: each capability is still an `li` with its name as a
+  heading and the "also pulls", "fetched outside CimaGen" and state sentences on the visible row, so
+  download-byte honesty, delete-leaves-shared-runtime, orphan accounting and unseeable rows behave as
+  before. Two deliberate deviations are recorded in the report: the bar is a **meter** (storage usage
+  has no "done", and `JobProgress` keeps ownership of job progress), and there is no **Update** button
+  (the vault holds one version per file, so "update" would re-download identical bytes).
 
 ### Changed
 
@@ -1869,6 +1910,10 @@ release boundary, because no release has been cut.
 - One new localStorage key since the baseline: `home-shuffle` holds the home
   page's shuffle seed, or the string `"off"` once the visitor opts out. It is
   display state only — clearing it costs nothing but the chosen order.
+- The owner redesign added a second display-only key: `home-recent-tools` holds
+  `{ recent, pinned }` tool ids for the homepage quick-access strip (at most six
+  recent ids, pins in the order they were set). Clearing it empties the strip and
+  nothing else; no image, history entry or model byte lives there.
 - Two keys back the model vault now (`bb677a6`), and neither holds anything a user could lose
   that the app cannot rebuild: `cimagen-models-v1` (Cache Storage) keeps the confirmed model files
   keyed by absolute URL, and `cimagen-model-vault-v1` (localStorage) is the ledger that records which

@@ -38,7 +38,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "duotone",
-    category: "Stylize",
+    category: "Encode",
     title: "Duotone Generator",
     description:
       "Convert images into a Pink x Green duotone effect. Choose from multiple filter modes including Classic, Reverse, and combined variants.",
@@ -159,7 +159,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "lowres-generator",
-    category: "Stylize",
+    category: "Encode",
     title: "Low-Res Generator",
     description:
       "Simulate realistic low-quality degraded images with JPEG artifacts, blur, and color reduction. Compare before/after.",
@@ -206,7 +206,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-ascii",
-    category: "Stylize",
+    category: "Encode",
     title: "Image to ASCII",
     description:
       "Convert uploaded images into ASCII art with live preview, brightness and contrast controls, custom charsets, and TXT or image export.",
@@ -217,7 +217,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-pixel",
-    category: "Stylize",
+    category: "Encode",
     title: "Image to Pixel",
     description:
       "Turn photos into pixel art with palette presets, dithering, outlines, grid overlay, nearest-neighbor scaling, and PNG or SVG export.",
@@ -246,7 +246,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-emoji-mosaic",
-    category: "Stylize",
+    category: "Encode",
     title: "Image to Emoji Mosaic",
     description:
       "Convert images into emoji mosaics with preset libraries, custom emoji sets, grid controls, text export, and rendered image downloads.",
@@ -257,7 +257,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-line-art",
-    category: "Stylize",
+    category: "Encode",
     title: "Image to Line Art",
     description:
       "Extract clean edges, sketch-like contours, or stencil-style line art with live threshold tuning, cleanup controls, and high-resolution export.",
@@ -268,7 +268,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     id: "image-to-ansi-art",
-    category: "Stylize",
+    category: "Encode",
     title: "Image to ANSI Art",
     description:
       "Render images into terminal-ready ANSI blocks with truecolor, 256-color, grayscale, or monochrome modes plus copyable console output.",

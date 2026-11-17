@@ -231,7 +231,10 @@ describe("the byte-spelling family has one owner and two named divergences", () 
       if (/import\s*\{[^}]*\bbytesLabel\b[^}]*\}\s*from/.test(text)) importers.add(rel(file));
       callSites += (text.match(/\bbytesLabel\(/g) ?? []).length;
     }
-    expect(callSites).toBe(20);
+    // 26 measured after the storage-page redesign: that page is still
+    // the same one importer, it just spells more byte labels now (the overview,
+    // the estimate line, status text, download buttons and the file list).
+    expect(callSites).toBe(26);
     expect(importers.size).toBe(5);
     expect([...importers].sort()).toEqual([
       "src/app/StorageModelPage.tsx",

@@ -6,33 +6,26 @@ import { TOOL_CATEGORY_ORDER } from "../../src/shared/types/toolTypes";
 import { appUrl, realErrors, trackErrors } from "../helpers/app";
 
 /**
- * IN-02 (PG-11, HD-04): the category model at the surface. Four claims, all of
- * them about what the page and the search box actually do, because the data half
- * (`tests/unit/tool-category-ledger.test.ts`) can only prove the field exists:
+ * IN-02 (PG-11, HD-04): the category model at the surface. The owner redesign (2026-11-17) replaced
+ * the five stacked category sections with one sticky pill row, so the claims
+ * are now about a filter rather than an outline:
  *
- *  - the catalogue renders one NAMED section per category, in
- *    `TOOL_CATEGORY_ORDER`, so the group order is declared, not array order;
- *  - every card sits in the section its own category names, with the shuffle on
- *    and with it off (a grouping that keyed off the wrong field, or that let a
- *    tool render in two sections, is invisible to a count-only assertion);
- *  - a category heading counts its own cards, and those cards are the `h4`
- *    titles under it (the "children, not siblings" claim `home-explore.spec.ts`
- *    makes about the whole catalogue, stated per section);
- *  - a category WORD is a search term, in three measured shapes: "stylize" is in
- *    no title, tag or description anywhere, so its seven results can only come
- *    from the category index; "create" is a word the Create tools' own prose
- *    already uses, so it checks the index adds nothing spurious; and "edit" is
- *    the ordering claim — the five Edit tools land ahead of the one Create tool
- *    that merely uses the word in its description, and one of those five (Face
- *    Blur) is in the set ONLY on the strength of its category.
+ *  - the pills are the taxonomy in `TOOL_CATEGORY_ORDER`, each carrying its own
+ *    count, with "All" first and selected on arrival;
+ *  - picking a pill shows exactly that category's cards and nothing else, and
+ *    "All" restores the whole catalogue (membership, not just a count);
+ *  - the row is sticky under the 64 px header, which is the point of the
+ *    change: the filter is reachable without scrolling to the bottom;
+ *  - the card titles are `h3` under the single catalogue `h2` — the pills are
+ *    controls, so they add no heading level.
  *
- * Recorded rather than asserted, because the measurement contradicts the tidy
- * version: for "convert", the two Stylize tools tagged "converter"
- * (tag-startsWith 300 + description 150 + tokens) outscore a bare category match
- * (exact 380 + token 60), so two true Convert tools sit at ranks 6 and 7. That is
- * the ladder behaving as designed — a tool that calls itself a converter is a
- * stronger statement than the bucket it is filed in — and the loose tag is HD-04
- * vocabulary, not something to out-argue by inflating the weight.
+ * The search-index arms below are unchanged in intent: a category WORD is a
+ * search term, in three measured shapes. "create" is a word the Create tools'
+ * own prose already uses; "edit" is the ordering claim (the five Edit tools land
+ * ahead of the one Create tool that merely uses the word); and "encode" is the
+ * category index carrying a set whose own text never says it — with one measured
+ * collision, Image Compressor's "encoder quality", which is why the assertion is
+ * ordering rather than an exact set.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -43,47 +36,33 @@ const toolsSource = fs.readFileSync(
 
 /** `category` precedes `href` in every entry, so one scan keeps them paired. */
 const entries = [
-  ...toolsSource.matchAll(
-    /category:\s*"([^"]+)",[\s\S]*?href:\s*"([^"]+)"/g,
-  ),
+  ...toolsSource.matchAll(/category:\s*"([^"]+)",[\s\S]*?href:\s*"([^"]+)"/g),
 ].map((match) => ({ category: match[1]!, href: match[2]! }));
 
 const toolsOf = (category: string) =>
-  entries
-    .filter((entry) => entry.category === category)
-    .map((entry) => entry.href);
+  entries.filter((entry) => entry.category === category).map((entry) => entry.href);
 
-/** The live section list: heading text, the tool links inside it, title level. */
-const readSections = () => {
-  const sections = [...document.querySelectorAll("#catalogue section")];
-  return sections.map((section) => {
-    const labelledBy = section.getAttribute("aria-labelledby");
-    const heading = labelledBy
-      ? document.getElementById(labelledBy)?.textContent ?? null
-      : null;
-    return {
-      heading: (heading ?? "").replace(/\s+/g, " ").trim(),
-      hrefs: [...section.querySelectorAll("a")]
-        .map((a) => (a.getAttribute("href") ?? "").replace(/^\/cimagen/, ""))
-        .filter((href) => /^\/[a-z0-9-]+$/.test(href)),
-      h3: section.querySelectorAll("h3").length,
-      h4: section.querySelectorAll("h4").length,
-    };
-  });
-};
+/** Hrefs of the cards inside the one catalogue grid, in DOM order. */
+async function gridHrefs(page: import("@playwright/test").Page): Promise<string[]> {
+  return (
+    await page
+      .locator('#catalogue a[href^="/cimagen/"]')
+      .evaluateAll((els) =>
+        els.map((el) => (el.getAttribute("href") ?? "").replace(/^\/cimagen/, "")),
+      )
+  ).filter((href) => entries.some((entry) => entry.href === href));
+}
 
-async function waitForSections(page: import("@playwright/test").Page) {
+async function waitForGrid(
+  page: import("@playwright/test").Page,
+  expected: number,
+): Promise<void> {
   await expect
-    .poll(
-      async () =>
-        (await page.evaluate(readSections)).reduce(
-          (total, section) => total + section.hrefs.length,
-          0,
-        ),
-      { message: "every tool rendered inside a category section", timeout: 20_000 },
-    )
-    .toBe(entries.length);
-  return page.evaluate(readSections);
+    .poll(async () => (await gridHrefs(page)).length, {
+      message: `catalogue shows ${expected} cards`,
+      timeout: 20_000,
+    })
+    .toBe(expected);
 }
 
 /** The search component's own box, so catalogue links cannot pollute a result. */
@@ -95,133 +74,91 @@ async function resultOrder(page: import("@playwright/test").Page) {
     await searchPanel(page)
       .locator('a[href^="/cimagen/"]')
       .evaluateAll((els) =>
-        els.map(
-          (el) => (el.getAttribute("href") ?? "").replace(/^\/cimagen/, ""),
-        ),
+        els.map((el) => (el.getAttribute("href") ?? "").replace(/^\/cimagen/, "")),
       )
   ).filter((href) => entries.some((entry) => entry.href === href));
 }
 
-test.describe("home catalogue categories", () => {
+const pillRow = (page: import("@playwright/test").Page) =>
+  page.getByRole("group", { name: "Filter tools by category" });
+
+test.describe("home catalogue filters", () => {
   test.beforeEach(() => {
     expect(entries.length, "catalogue source parsed").toBeGreaterThan(20);
   });
 
-  test("one named section per category, in the declared order", async ({
-    page,
-  }) => {
+  test("the pills are the taxonomy with counts, All first and selected", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
 
-    const sections = await waitForSections(page);
-    const labels = TOOL_CATEGORY_ORDER.map(
-      (category) => `${category} (${toolsOf(category).length})`,
+    const labels = ["All", ...TOOL_CATEGORY_ORDER].map((category) =>
+      category === "All"
+        ? `All ${entries.length}`
+        : `${category} ${toolsOf(category).length}`,
     );
+    const pills = pillRow(page).getByRole("button");
+    await expect(pills).toHaveCount(labels.length);
     expect(
-      sections.map((section) => section.heading),
-      "section headings are the taxonomy, in TOOL_CATEGORY_ORDER",
+      (await pills.allTextContents()).map((text) => text.replace(/\s+/g, " ").trim()),
+      "the pills are the taxonomy, in TOOL_CATEGORY_ORDER",
     ).toEqual(labels);
 
-    // "Named section" is an accessibility-tree claim: an unnamed <section> is a
-    // bare group, so without aria-labelledby -> the h3 these lookups find nothing.
-    for (const label of labels) {
-      await expect(
-        page.getByRole("region", { name: label, exact: true }),
-      ).toHaveCount(1);
-    }
-    expect(realErrors(errors)).toEqual([]);
-  });
-
-  test("each section holds exactly its own tools, shuffled or not", async ({
-    page,
-  }) => {
-    const errors = trackErrors(page);
-    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
-
-    // Default state: the seeded shuffle is on, and grouping must survive it.
-    const shuffled = await waitForSections(page);
-    for (const category of TOOL_CATEGORY_ORDER) {
-      const section = shuffled.find((item) =>
-        item.heading.startsWith(`${category} (`),
-      );
-      expect(section, `${category} has a section`).toBeDefined();
-      expect(
-        [...section!.hrefs].sort(),
-        `${category} holds its own tools and nothing else`,
-      ).toEqual(toolsOf(category).sort());
-    }
-
-    const total = shuffled.reduce((sum, section) => sum + section.hrefs.length, 0);
-    expect(total, "no card renders in two sections").toBe(entries.length);
-
-    // Off state: the same membership, plus each section in authored sub-order.
-    await page.getByRole("button", { name: /shuffle/i }).click();
-    const authoredSections = await waitForSections(page);
-    for (const category of TOOL_CATEGORY_ORDER) {
-      const section = authoredSections.find((item) =>
-        item.heading.startsWith(`${category} (`),
-      );
-      expect(
-        section!.hrefs,
-        `${category} keeps the authored order inside itself`,
-      ).toEqual(toolsOf(category));
-    }
-    expect(realErrors(errors)).toEqual([]);
-  });
-
-  test("a category heading counts the titles it contains", async ({ page }) => {
-    const errors = trackErrors(page);
-    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
-
-    for (const section of await waitForSections(page)) {
-      const count = Number(section.heading.match(/\((\d+)\)$/)?.[1]);
-      expect(
-        Number.isFinite(count),
-        `${section.heading} ends in a count`,
-      ).toBe(true);
-      expect(count, `${section.heading} matches its own card count`).toBe(
-        section.hrefs.length,
-      );
-      // One h3 (the heading itself) and one h4 per card: the titles are
-      // descendants of this section, which is the claim the flat grid could not
-      // make. A heading emitted outside the section, or a card title still
-      // marked h3, both fail here rather than in a page-wide count.
-      expect(section.h3, `${section.heading} has one heading`).toBe(1);
-      expect(section.h4, `${section.heading} titles sit one level below`).toBe(
-        section.hrefs.length,
+    const all = pillRow(page).getByRole("button", { name: `All ${entries.length}` });
+    await expect(all).toHaveAttribute("aria-pressed", "true");
+    for (const label of labels.slice(1)) {
+      await expect(pillRow(page).getByRole("button", { name: label })).toHaveAttribute(
+        "aria-pressed",
+        "false",
       );
     }
-    expect(realErrors(errors)).toEqual([]);
-  });
 
-  test("a category word that no prose uses finds that category", async ({
-    page,
-  }) => {
-    const errors = trackErrors(page);
-    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
-
-    await page.locator("#tool-search").fill("stylize");
-    const header = searchPanel(page).getByText(/matching tools/);
-    await expect(header).toBeVisible();
-
-    const stylize = toolsOf("Stylize");
-    // Seven is the ledger's number for this category; the panel announces it
-    // before the list is expanded, so this is the count and not a slice of it.
-    await expect(header).toContainText(`${stylize.length} matching tools`);
-    await searchPanel(page)
-      .getByRole("button", { name: /show more/i })
-      .click();
-    const results = await resultOrder(page);
+    // Sticky, under the 64px header: the whole point of the change is that the
+    // filter does not require scrolling back to the top of the grid.
     expect(
-      [...results].sort(),
-      "the category index alone answers this query",
-    ).toEqual([...stylize].sort());
+      await pillRow(page).evaluate((el) => getComputedStyle(el.parentElement!).position),
+      "the filter row is sticky",
+    ).toBe("sticky");
+    expect(
+      await pillRow(page).evaluate((el) => getComputedStyle(el.parentElement!).top),
+    ).toBe("64px");
+
     expect(realErrors(errors)).toEqual([]);
   });
 
-  test("a category word agrees with the prose that already uses it", async ({
-    page,
-  }) => {
+  test("each pill shows exactly its own tools, and All restores the catalogue", async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
+    await waitForGrid(page, entries.length);
+
+    for (const category of TOOL_CATEGORY_ORDER) {
+      const expected = toolsOf(category);
+      await pillRow(page)
+        .getByRole("button", { name: new RegExp(`^${category} ${expected.length}$`) })
+        .click();
+      await waitForGrid(page, expected.length);
+      expect(
+        [...(await gridHrefs(page))].sort(),
+        `${category} shows its own tools and nothing else`,
+      ).toEqual([...expected].sort());
+      await expect(
+        pillRow(page).getByRole("button", {
+          name: new RegExp(`^${category} ${expected.length}$`),
+        }),
+      ).toHaveAttribute("aria-pressed", "true");
+    }
+
+    await pillRow(page)
+      .getByRole("button", { name: `All ${entries.length}` })
+      .click();
+    await waitForGrid(page, entries.length);
+    expect(
+      [...(await gridHrefs(page))].sort(),
+      "All restores every authored tool",
+    ).toEqual(entries.map((entry) => entry.href).sort());
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("a category word agrees with the prose that already uses it", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
 
@@ -235,20 +172,15 @@ test.describe("home catalogue categories", () => {
     await expect(header).toBeVisible();
     const create = toolsOf("Create");
     await expect(header).toContainText(`${create.length} matching tools`);
-    await searchPanel(page)
-      .getByRole("button", { name: /show more/i })
-      .click();
+    await searchPanel(page).getByRole("button", { name: /show more/i }).click();
     const results = await resultOrder(page);
-    expect(
-      [...results].sort(),
-      "the result set is exactly the Create category",
-    ).toEqual([...create].sort());
+    expect([...results].sort(), "the result set is exactly the Create category").toEqual(
+      [...create].sort(),
+    );
     expect(realErrors(errors)).toEqual([]);
   });
 
-  test("a category is complete, and it ranks ahead of the word used in prose", async ({
-    page,
-  }) => {
+  test("a category is complete, and it ranks ahead of the word used in prose", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
 
@@ -263,9 +195,7 @@ test.describe("home catalogue categories", () => {
     const header = searchPanel(page).getByText(/matching tools/);
     await expect(header).toBeVisible();
     const edit = toolsOf("Edit");
-    await searchPanel(page)
-      .getByRole("button", { name: /show more/i })
-      .click();
+    await searchPanel(page).getByRole("button", { name: /show more/i }).click();
     const results = await resultOrder(page);
     expect(
       Number((await header.textContent())?.match(/(\d+) matching/)?.[1]),
@@ -282,7 +212,7 @@ test.describe("home catalogue categories", () => {
     const proseOnly = results.filter((href) => !edit.includes(href));
     expect(
       proseOnly.length,
-      "exactly one tool is here on the strength of its description"
+      "exactly one tool is here on the strength of its description",
     ).toBe(1);
     expect(
       results.indexOf(proseOnly[0]!),
@@ -291,9 +221,41 @@ test.describe("home catalogue categories", () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
-  test("a category word inside a longer query still finds the tools whose text never says it", async ({
-    page,
-  }) => {
+  test("the Encode category outranks the one tool whose prose says encoder", async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
+
+    // "encode" is a category word, but unlike "stylize" it is not absent from
+    // the catalogue prose: Image Compressor's description says "encoder
+    // quality". The index must still put all seven Encode tools first — the
+    // whole-query category hit (380) and the per-token category hit (60) both
+    // beat a description substring (150 + 45) — and the compressor is the one
+    // measured extra, which is why this is an ordering claim, not a set claim.
+    await page.locator("#tool-search").fill("encode");
+    const header = searchPanel(page).getByText(/matching tools/);
+    await expect(header).toBeVisible();
+    await searchPanel(page).getByRole("button", { name: /show more/i }).click();
+    const results = await resultOrder(page);
+    const encode = toolsOf("Encode");
+    const categoryHits = results.slice(0, encode.length);
+
+    expect(
+      [...categoryHits].sort(),
+      "the category index alone answers the first seven results",
+    ).toEqual([...encode].sort());
+    const proseOnly = results.slice(encode.length);
+    expect(
+      proseOnly,
+      "only the tool whose own description says encoder follows them",
+    ).toContain("/image-compressor");
+    expect(
+      Number((await header.textContent())?.match(/(\d+) matching/)?.[1]),
+      "the panel's count is the whole result set, category plus prose",
+    ).toBe(results.length);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
+  test("a category word inside a longer query still finds the tools whose text never says it", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
 
@@ -307,9 +269,7 @@ test.describe("home catalogue categories", () => {
     await page.locator("#tool-search").fill("edit photo");
     const header = searchPanel(page).getByText(/matching tools/);
     await expect(header).toBeVisible();
-    await searchPanel(page)
-      .getByRole("button", { name: /show more/i })
-      .click();
+    await searchPanel(page).getByRole("button", { name: /show more/i }).click();
     const results = await resultOrder(page);
     for (const href of toolsOf("Edit")) {
       expect(

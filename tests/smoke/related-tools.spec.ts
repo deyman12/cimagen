@@ -85,13 +85,13 @@ const ADOPTING: {
   {
     route: "/image-to-ascii",
     relatedTitle: "Image to ANSI Art",
-    relatedCategory: "Stylize",
+    relatedCategory: "Encode",
     relatedRoute: "/image-to-ansi-art",
   },
   {
     route: "/image-to-ansi-art",
     relatedTitle: "Image to ASCII",
-    relatedCategory: "Stylize",
+    relatedCategory: "Encode",
     relatedRoute: "/image-to-ascii",
   },
 ];

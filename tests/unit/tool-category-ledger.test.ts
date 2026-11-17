@@ -3,7 +3,7 @@
 // The measured starting point: `ToolDefinition` had seven keys and no category,
 // so the catalogue was 29 flat cards and the only grouping signal a reader had
 // was the tag list. The labels themselves are the owner's (HD-04: Create /
-// Convert / Edit / Read / Stylize), which is why they are pinned here as *data*
+// Convert / Edit / Read / Encode), which is why they are pinned here as *data*
 // rather than derived from anything: this ledger is the record of which tool the
 // taxonomy puts where, and the failure a future tool hits if it is added without
 // a decision.
@@ -12,9 +12,15 @@
 // is one of the five labels for every entry, covers every label, and was added
 // without disturbing the array order (the authored order is what the shuffle
 // replays, so an accidental reorder here would silently change the homepage). It
-// cannot prove the page RENDERS one section per category in
+// cannot prove the page RENDERS one sticky filter pill per category in
 // `TOOL_CATEGORY_ORDER`, or that a category word ranks its own tools — those are
-// DOM-order and score-order claims, so they live in tests/smoke/home-categories.spec.ts.
+// DOM-order and score-order claims, so they live in
+// tests/smoke/home-categories.spec.ts.
+//
+// The owner redesign renamed the fifth label from "Stylize" to "Encode" (owner call):
+// the seven tools under it all turn an image into another encoding (ASCII,
+// ANSI, pixel, emoji, line art, duotone, low-res), and the homepage filter now
+// says so. The assignments below are otherwise untouched.
 import { describe, expect, it } from "vitest";
 
 import { tools } from "../../src/content/tools.js";
@@ -27,7 +33,7 @@ import {
 const TAXONOMY: [string, ToolCategory][] = [
   ["thumbnail", "Create"],
   ["statistic-frame", "Create"],
-  ["duotone", "Stylize"],
+  ["duotone", "Encode"],
   ["metadata", "Read"],
   ["blackpink", "Create"],
   ["wasted", "Create"],
@@ -38,15 +44,15 @@ const TAXONOMY: [string, ToolCategory][] = [
   ["ico-converter", "Convert"],
   ["pdf-converter", "Convert"],
   ["svg-converter", "Convert"],
-  ["lowres-generator", "Stylize"],
+  ["lowres-generator", "Encode"],
   ["ocr-reader", "Read"],
   ["app-icon-generator", "Convert"],
-  ["image-to-ascii", "Stylize"],
-  ["image-to-pixel", "Stylize"],
+  ["image-to-ascii", "Encode"],
+  ["image-to-pixel", "Encode"],
   ["color-palette-extractor", "Read"],
-  ["image-to-emoji-mosaic", "Stylize"],
-  ["image-to-line-art", "Stylize"],
-  ["image-to-ansi-art", "Stylize"],
+  ["image-to-emoji-mosaic", "Encode"],
+  ["image-to-line-art", "Encode"],
+  ["image-to-ansi-art", "Encode"],
   ["image-upscaler", "Edit"],
   ["image-compressor", "Edit"],
   ["image-resizer", "Edit"],
@@ -98,7 +104,7 @@ describe("tool category ledger", () => {
       Convert: 5,
       Edit: 8,
       Read: 3,
-      Stylize: 7,
+      Encode: 7,
     });
   });
 

@@ -18,7 +18,7 @@
  */
 
 /** The five approved catalogue categories. The strings are the display labels. */
-export type ToolCategory = "Create" | "Convert" | "Edit" | "Read" | "Stylize";
+export type ToolCategory = "Create" | "Convert" | "Edit" | "Read" | "Encode";
 
 /** Group order on the page. Fixed here so the render is not array-order-dependent. */
 export const TOOL_CATEGORY_ORDER: readonly ToolCategory[] = [
@@ -26,7 +26,7 @@ export const TOOL_CATEGORY_ORDER: readonly ToolCategory[] = [
   "Convert",
   "Edit",
   "Read",
-  "Stylize",
+  "Encode",
 ];
 
 export interface ToolDefinition {
