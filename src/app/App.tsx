@@ -8,6 +8,20 @@ import ModelConsentDialog from "../shared/ui/ModelConsentDialog.tsx";
 import { loadAllFonts } from "../shared/lib/fontLoader.js";
 import { appRoutes } from "./routes.js";
 
+// A route chunk whose fetch was refused is remembered as failed by the browser:
+// re-importing the same specifier rejects again without touching the network, so
+// the only recovery is a fresh document. Bounded by path — a second consecutive
+// failure on the same route is a real outage and must not reload-loop.
+const CHUNK_RELOAD_STAMP = "cimagen:chunk-reload";
+
+function recoverFromChunkFailure(error: unknown): never {
+  const path = window.location.pathname;
+  if (window.sessionStorage.getItem(CHUNK_RELOAD_STAMP) === path) throw error;
+  window.sessionStorage.setItem(CHUNK_RELOAD_STAMP, path);
+  window.location.reload();
+  throw error;
+}
+
 // One lazy component per route loader; import.meta-like dynamic chunks are
 // preserved exactly as before (lazy() at module scope, memoized by path).
 // NOTE (type-level only): routes.ts types loaders as `() => Promise<{ default:
@@ -15,7 +29,13 @@ import { appRoutes } from "./routes.js";
 // its expected component default without changing runtime behavior.
 const routedComponents = appRoutes.map((route) => ({
   path: route.path,
-  Component: lazy(route.loader as () => Promise<{ default: ComponentType<Record<string, never>> }>),
+  Component: lazy(() =>
+    (
+      route.loader as () => Promise<{
+        default: ComponentType<Record<string, never>>;
+      }>
+    )().catch(recoverFromChunkFailure),
+  ),
 }));
 
 function NotFound() {

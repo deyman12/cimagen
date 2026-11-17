@@ -39,16 +39,36 @@ test.describe("image upscaler", () => {
     // PG-36 folded the caption into the trigger's accessible name, so the panel
     // opens by label; the option is still reached inside [role="listbox"].
     //
-    // It is opened only after the consented run finishes, because the tier click
-    // above is what starts that job: DEC-Q4-1's dialog can open at any moment in
-    // the next seconds, and `autoDownloadModels` answers it by pressing a button
-    // outside this select — an outside mousedown, which closes an open dropdown.
-    // Measured as a 240 s timeout on the option click, with the panel inert and
-    // the model-detail card intercepting the pointer. Waiting for the preview is
-    // also the observable end of the transfer, so nothing here races the modal.
+    // The panel may only be opened once the consented transfer is *observably*
+    // over. The export button is not that signal — the card renders it as
+    // `disabled={!hasImage || isAnyExporting}`, so it enables the moment an image
+    // is uploaded, while DEC-Q4-1's dialog is still up. Opening the panel inside
+    // that window lets `autoDownloadModels` press its Download button, which is
+    // an outside mousedown and closes the panel (CreatorSelect); Playwright then
+    // keeps clicking the option's `opacity-0` layout box against the
+    // model-detail card until the 240 s timeout. The finished preview pass is the
+    // real end of the transfer — the weights are in the vault by then, so no
+    // further ask is possible and the watcher has nothing left to click.
     const exportPng = page.getByRole("button", { name: "PNG", exact: true });
     await expect(exportPng, "the consented preview run completes and export enables")
       .toBeEnabled({ timeout: 180_000 });
+
+    const previewTime = page
+      .locator("p", { hasText: /^Preview time$/ })
+      .locator("xpath=following-sibling::p[1]");
+    await expect
+      .poll(() => previewTime.innerText(), {
+        message: "the consented preview pass ran to completion",
+        timeout: 180_000,
+      })
+      .not.toBe("-");
+
+    // The invariant the dropdown interaction rests on, asserted rather than
+    // assumed: nothing is pending that could press a button outside the panel.
+    await expect(
+      page.getByRole("dialog", { name: /model files/i }),
+      "no consent dialog is pending when the method dropdown opens",
+    ).toBeHidden();
 
     const methodTrigger = page.getByLabel("Upscale Method", { exact: true });
     await expect(methodTrigger).toHaveAttribute("aria-expanded", "false");

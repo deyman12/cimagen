@@ -65,17 +65,23 @@ export default function useHtmlToImage() {
   useEffect(() => {
     let active = true;
 
+    const seed = (sample: string) => {
+      setSampleMarkup(sample);
+      // Only seed a field the visitor has not touched. The fetch is still in
+      // flight while the textarea is already editable, and an unconditional
+      // setMarkup() here replaced whatever they typed when it resolved.
+      setMarkup((current) => current || sample);
+    };
+
     loadSampleMarkup(SAMPLE_HTML_PATH)
       .then((sample) => {
         if (!active) return;
-        setSampleMarkup(sample.trim());
-        setMarkup(sample.trim());
+        seed(sample.trim());
       })
       .catch((error) => {
         console.error(error);
         if (!active) return;
-        setSampleMarkup(FALLBACK_SAMPLE);
-        setMarkup(FALLBACK_SAMPLE);
+        seed(FALLBACK_SAMPLE);
       });
 
     return () => {
