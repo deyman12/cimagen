@@ -10,7 +10,7 @@ import { createHash } from "crypto";
  * unhashed URL. This build-only plugin version-urls everything `public/`
  * ships, in three steps:
  *
- *   1. buildStart  — hash `public/` into units (a file is a unit; the seven
+ *   1. buildStart  — hash `public/` into units (a file is a unit; the eight
  *      runtime-composed or internally-referenced families are directory
  *      units) and turn the table into fragment replacements;
  *   2. transform (enforce "pre") — rewrite those fragments inside every
@@ -39,6 +39,7 @@ export const DIR_UNITS = [
   "images/memes_template",
   "images/pocard",
   "models/mediapipe/wasm",
+  "models/tesseract/lang",
 ];
 
 // Unreferenced dev tool; kept unversioned and recorded in the manifest. Any
