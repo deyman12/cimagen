@@ -4,8 +4,9 @@ import { uploadImage } from "../helpers/upload";
 import { expectDownload } from "../helpers/downloads";
 import { FIXTURES } from "../helpers/app";
 
-// OCR needs the tesseract worker + core and the English traineddata from CDN —
-// every one of them inside the worker's own scope, where the page-side
+// OCR needs the tesseract worker + core and the English traineddata, all
+// shipped with the site under models/tesseract/ — every one of them fetched
+// inside the worker's own scope, where the page-side
 // interceptor cannot see them. That makes the DEC-Q4-1 dialog the gate for this
 // channel, so the spec agrees to it before it expects a result. Fixture
 // text-image.png is a rendered image of the known words "HELLO CIMA 2026" —

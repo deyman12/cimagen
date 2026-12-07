@@ -123,8 +123,8 @@ test.describe("model loading recovery (A5)", () => {
     for (const url of traineddataRequests) {
       expect(
         url,
-        "language data is fetched from a version-pinned path",
-      ).toMatch(/@tesseract\.js-data\/eng@1\.0\.0\/4\.0\.0_best_int\/eng\.traineddata\.gz$/);
+        "language data is fetched from the shipped, content-hashed path",
+      ).toMatch(/\/models\/tesseract\/lang\.[0-9a-f]{8}\/eng\.traineddata\.gz$/);
     }
 
     // One ask covered both attempts: the retry after Remove is the same

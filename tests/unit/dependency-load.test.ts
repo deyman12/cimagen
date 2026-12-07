@@ -127,8 +127,8 @@ const FONT_BYTES = 2_246_612;
 // QL-6: `vision_wasm_module_internal.{js,wasm}` (11,834,288 bytes) left the
 // tree — the fileset resolver is called with one argument, so the
 // module-loading name is never formed.
-const MODEL_BYTES = 25_874_529;
-const MODEL_FILES = 6;
+const MODEL_BYTES = 37_928_847;
+const MODEL_FILES = 11;
 
 const comma = (n: number): string =>
   n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
