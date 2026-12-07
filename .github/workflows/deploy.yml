@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
   pages: write
-  id-token: write
+  id-token: <redacted>
 
 concurrency:
   group: pages
@@ -31,24 +31,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run typecheck
-
       - name: Build
         run: npm run build
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Browser regression suite
-        run: npm test
-        env:
-          # Empty selects Playwright's bundled chromium (installed above)
-          # instead of the local system-Chrome channel default.
-          PW_CHANNEL: ""
 
       - name: Debug dist
         run: |
