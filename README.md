@@ -120,8 +120,7 @@ npm run lint       # eslint src tests
 npm test           # Playwright suite against the production build
 ```
 
-Four gates (typecheck, build, lint, browser suite) pass on `main` and are
-enforced by the GitHub Pages workflow. See [docs/development.md](docs/development.md)
+Four gates (typecheck, build, lint, browser suite) run in the CI workflow on every pull request and push to `main`; the GitHub Pages workflow itself only builds and publishes. See [docs/development.md](docs/development.md)
 for conventions and how to add a tool, and
 [docs/deployment.md](docs/deployment.md) for the Pages pipeline.
 

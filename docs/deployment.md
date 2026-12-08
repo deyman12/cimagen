@@ -7,23 +7,25 @@ There is no application server; the deployed artifact is `dist/`.
 
 ## Pipeline
 
-`.github/workflows/deploy.yml` runs on push to `main` (and via manual
-dispatch):
+Two workflows divide the work:
 
-1. `npm ci` on Node 22
-2. `npm run lint`
-3. `npm run typecheck`
-4. `npm run build` — Vite production bundle, then `scripts/generateSEO.js`
-   rewrites each route into a prerendered HTML stub (34 total: home + 32 tools
-   + 1 surface) so crawlers and link-preview bots see static meta tags without
-   executing the SPA
-5. `npx playwright install --with-deps chromium`, then `npm test` — the browser
-   suite against that `dist/`, with `PW_CHANNEL=""` so CI uses the bundled
-   Chromium instead of a local system Chrome
-6. `actions/upload-pages-artifact` from `./dist`, then `actions/deploy-pages`
+- `.github/workflows/ci.yml` runs on every pull request and every push to
+  `main` (and via manual dispatch): `npm ci` on Node 22, `npm run lint`,
+  `npm run typecheck`, `npm run build`, then the browser suite —
+  `npx playwright install --with-deps chromium`, then `npm test` against the
+  built `dist/`, with `PW_CHANNEL=""` so CI uses the bundled Chromium instead
+  of a local system Chrome. A red CI run is a visible failed check on the
+  commit or pull request; it does not block a deployment.
+- `.github/workflows/deploy.yml` runs on push to `main` (and via manual
+  dispatch) and only publishes: `npm ci` on Node 22, `npm run build` — the
+  Vite production bundle, then `scripts/generateSEO.js` rewrites each route
+  into a prerendered HTML stub (34 total: home + 32 tools + 1 surface) so
+  crawlers and link-preview bots see static meta tags without executing the
+  SPA — then `actions/upload-pages-artifact` from `./dist` and
+  `actions/deploy-pages`.
 
-A failing lint, typecheck, build or browser-suite step blocks deployment; the
-artifact is never uploaded past a red gate.
+Because the deploy workflow carries no quality gates, what lands on `main`
+is what gets published; the CI workflow is where a red gate is seen.
 
 ## Static-hosting properties
 
