@@ -35,7 +35,7 @@ message, in this order:
 
 1. **Does it enter the shell?** The shell is the static-import closure of
    `src/app/main.tsx`. It is 7 files and 5 packages today, and every one of the
-   34 routes pays for it. A dependency that lands there is bought 34 times.
+   38 routes pays for it. A dependency that lands there is bought 38 times.
 2. **Does it add bytes to every visit rather than to one job?** The cost
    measured on every route is the font set and the shell chunks; the cost of a
    job is measured only when a job runs. Anything that can live in a route
@@ -48,12 +48,12 @@ The guard enforces the *current* answers, so the questions get asked at the
 moment the answer changes. It does not enforce a budget, because a budget
 without a measurement owner is a number somebody guessed.
 
-## 2. Direct dependencies: 38 counted, 23 that can reach a browser
+## 2. Direct dependencies: 41 counted, 25 that can reach a browser
 
-The row's "38 direct" is `dependencies` + `devDependencies`: 15 of those 38 are
+The row's "38 direct" is `dependencies` + `devDependencies`: 16 of those 41 are
 build, lint and test tooling (`vite`, `typescript`, `playwright`, `vitest`,
 `eslint`, `tailwindcss` and friends) that never reaches a visitor. The
-inventory below is the 23 that can.
+inventory below is the 25 that can.
 
 | Package | Version | Imported by | Load class |
 |---------|---------|-------------|------------|
@@ -78,6 +78,8 @@ inventory below is the 23 that can.
 | html2canvas | ^1.4.1 | `src/features/html-to-image/lib/htmlToCanvas.ts` | route-local |
 | jspdf | ^4.2.1 | `src/features/pdf-converter/lib/pdfConverter.ts` | route-local |
 | jszip | ^3.10.1 | `src/features/app-icon-generator/lib/appIconGenerator.ts` (3 sites) | route-local |
+| jsqr | ^1.4.0 | `src/features/qr-code-studio/lib/qrStudio.ts` | route-local |
+| qrcode | ^1.5.4 | `src/features/qr-code-studio/lib/qrStudio.ts` | route-local |
 | konva | ^10.2.3 | `src/shared/ui/WatermarkSelectionOverlay.tsx` | route-local |
 | react-konva | ^19.2.3 | `src/shared/ui/WatermarkSelectionOverlay.tsx` | route-local |
 

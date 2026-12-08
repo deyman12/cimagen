@@ -201,6 +201,39 @@ release boundary, because no release has been cut.
   15→16, error sites 31→32, reset panels 14→15, paste features 23→24, `Edit` 7→8 …); no discovery edge, because
   `adjust`/`brightness`/`hue` are not tags another tool carries, so it joins the 22 honestly unlinked. Its thumbnail is
   a screenshot of its own built page (`reports/106`).
+- **Image Splitter (`/image-splitter`)** — the 33rd tool. One image in, a grid of tiles out: five presets
+  (1×3 carousel, 3×1 story strip, 2×2, 2×3, 3×3), each tile downloadable on its own as a PNG or all of them
+  as one ZIP in the chosen format, named in reading order. Tile boundaries are cumulative-rounded, so the
+  tiles exactly cover the source with no seam and no overlap — the middle tile of a 128 px image under a
+  three-way cut is 42 px, not 43 or 44. The ZIP export consumes the tile geometry the debounced render
+  produced, so its export gate is a real PG-35 gate on `isRendering`; the per-tile download re-derives its
+  one tile inside the handler and flies on the single-flight ref alone, with no format map to set.
+- **Redact Brush (`/redact-brush`)** — the 34th tool. Drag rectangles over the parts of an image that must
+  not be shared — faces, plates, names — and hide each region with pixelate, blur, or a solid fill, at a
+  strength the user sets. Blur is two smooth resamples (down, then back up) rather than `ctx.filter`, so the
+  preview and the export are one engine and the downloaded file is the frame the preview showed by
+  construction. The region outlines and their index labels are painted on a separate overlay canvas and are
+  never exported; the export re-applies every region at full resolution inside the handler, which is the
+  structural exemption the render-gate census names. The overlay's labels also make this renderer a canvas
+  text drawer, and the PG-18 census was re-pinned to say so rather than argued around.
+- **Collage Maker (`/collage-maker`)** — the 35th tool. Two to nine images combined into one board: a
+  grid, a single row, or a single column of square cells, each cover-cropped to its cell, with the gap and
+  the background colour set by the user. The multi-image queue reads its files with its own `FileReader`
+  promise — the watermark batch queue's named pattern, which the file-input census already exempts by name —
+  and the export re-renders every cell at the full canvas size inside the handler instead of downloading
+  the scaled preview.
+- **QR Code Studio (`/qr-code-studio`)** — the 36th tool, and the batch's only new runtime dependencies:
+  `qrcode` for generation and `jsqr` for decoding, both route-local to this tool and inventoried in
+  `docs/dependency-load.md`. Two tabs: Create turns any text or link into a QR code with the error-correction
+  level, size, and both colours under the user's control, and Scan decodes a code from an uploaded or pasted
+  image, offering the result as copyable text and, when it is a URL, as a link. A paste that arrives while
+  the Create tab is showing is held until the Scan tab mounts its canvas, so the door the paste census
+  proves open never opens onto nothing. The Create export downloads the painted canvas itself, so it is
+  gated on the render like the other PG-35 sites. All four tools in this batch join the honestly unlinked —
+  no authored discovery edges — and their catalogue thumbnails are generated compositions rather than
+  screenshots of the built pages. The census ledgers were re-pinned by measurement throughout (catalogue
+  32→36, registry locs 34→38, export cards 27→31, paste features 24→27, per-format flag sites 19→22,
+  tryBegin sites 29→34, unlinked tools 22→26, among others).
 - **Watermark layer visibility (`/watermark-tool`)** — the renderer has honoured `WatermarkLayer.hidden` since the
   migration: a hidden layer returns no bound, so it paints no ink and gains no drag handles. **Nothing in the app could
   ever set that flag.** This ships the surface, not the behaviour — the layer list's existing icon-button shape (the row

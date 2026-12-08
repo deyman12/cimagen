@@ -48,7 +48,7 @@ tests/
   helpers/               # app.ts, artifact.ts, controls.ts, downloads.ts,
                          # upload.ts, global-setup.ts, distFreshness.ts
   smoke/                 # every registered route renders (7 specs)
-  tools/                 # one owning spec per tool, plus the surfaces (59 specs)
+  tools/                 # one owning spec per tool, plus the surfaces (63 specs)
   security/              # SEC-004 / SEC-005 / SEC-006 regressions
   reliability/           # export single-flight, output serialization, model-load recovery
   workers/               # SEC-010 worker crash -> recovery
@@ -121,7 +121,7 @@ Two `CreatorSelect` behaviours the suite depends on:
 
 ## Coverage
 
-**Every tool has one spec whose subject is that tool** — 32 of 32, at
+**Every tool has one spec whose subject is that tool** — 36 of 36, at
 `tests/tools/<feature>.spec.ts`, pinned by
 `tests/unit/tool-spec-coverage.test.ts`, which refuses a `src/features/<slug>`
 that ships without an owner and an owner that never drives its own route. That

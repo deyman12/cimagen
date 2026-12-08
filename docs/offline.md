@@ -35,7 +35,7 @@ the network depends on whether the app can see the bytes:
 
 ## Per-tool network needs
 
-Most tools (28 of 32) make zero third-party requests: all libraries, fonts,
+Most tools (32 of 36) make zero third-party requests: all libraries, fonts,
 and same-origin assets ship with the site or are bundled by Vite. The two
 MediaPipe tools are not exceptions either — their WASM runtime and their
 weights are same-origin files that enter the vault when you confirm them. Only
