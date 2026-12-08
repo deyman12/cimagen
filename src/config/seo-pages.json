@@ -215,6 +215,14 @@
       "image": "/cimagen/images/sample_image_resizer.webp"
     },
     {
+      "path": "image-splitter",
+      "pageKey": "imageSplitter",
+      "title": "Image Splitter - Carousel and Grid Tile Cutter | CimaGen",
+      "description": "Split one image into tiles in the browser: a seamless 1 x 3 carousel, a story strip, or a 2 x 2, 2 x 3 or 3 x 3 profile grid. Download tiles one by one or as a ZIP.",
+      "keywords": "image splitter, carousel maker, instagram grid, split image into tiles, panorama carousel, profile grid",
+      "image": "/cimagen/images/sample_image_splitter.webp"
+    },
+    {
       "path": "image-adjust",
       "pageKey": "image-adjust",
       "title": "Image Adjust - Brightness, Contrast and White Balance | CimaGen",

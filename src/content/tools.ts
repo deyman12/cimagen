@@ -318,6 +318,17 @@ export const tools: ToolDefinition[] = [
     tags: ["resize", "resizer", "dimensions", "scale", "downscale", "preset"],
   },
   {
+    id: "image-splitter",
+    category: "Edit",
+    title: "Image Splitter",
+    description:
+      "Split one image into tiles for carousels and profile grids: a seamless 1 × 3 panorama, a story strip, or a 2 × 2, 2 × 3 or 3 × 3 grid, as single tiles or one ZIP.",
+    thumbnail: `${BASE}images/sample_image_splitter.webp`,
+    href: "/image-splitter",
+    icon: "scissors",
+    tags: ["split", "tiles", "carousel", "grid", "instagram", "panorama"],
+  },
+  {
     id: "image-adjust",
     category: "Edit",
     title: "Image Adjust",
