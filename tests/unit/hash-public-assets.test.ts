@@ -80,7 +80,7 @@ function freshPlugin() {
 const publicFiles = walk(join(ROOT, "public"));
 
 describe("hashPublicAssets unit policy", () => {
-  it("pins the seven directory-unit families", () => {
+  it("pins the eight directory-unit families", () => {
     expect(core.DIR_UNITS).toEqual([
       "fonts/bluearchive/RoGSans",
       "fonts/bluearchive/GlowSans",
@@ -89,6 +89,7 @@ describe("hashPublicAssets unit policy", () => {
       "images/memes_template",
       "images/pocard",
       "models/mediapipe/wasm",
+      "models/tesseract/lang",
     ]);
   });
 

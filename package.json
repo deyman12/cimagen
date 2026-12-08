@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "dev:force": "vite --force",
-    "build": "vite build && node scripts/generateSEO.js",
+    "build": "vite build && node scripts/generateSEO.js && node scripts/generateServiceWorker.js",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "lint": "eslint src tests",

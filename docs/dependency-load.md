@@ -176,7 +176,7 @@ Delta over the settled page load, same accounting:
 |-------|-----------|---------------------|
 | `/face-blur` | 11,914 | first-party `/models/mediapipe/` — 11,241 KiB wasm + 316 KiB loader + 224 KiB tflite |
 | `/image-upscaler` | 3,598 | `cdn.jsdelivr.net` — 2,504 KiB `esrgan-medium` x2 weights + 2 KiB `model.json`, plus the 1,077 KiB tfjs chunk |
-| `/ocr-reader` | 4,272 | `cdn.jsdelivr.net` — 2,884 KiB `eng.traineddata.gz` + 1,342 KiB tesseract core + 31 KiB worker |
+| `/ocr-reader` | 4,272 | first-party `/models/tesseract/` — 2,884 KiB `eng.traineddata.gz` + 1,342 KiB tesseract core + 31 KiB worker |
 | `/color-palette-extractor` | 2 | its own worker chunk (first-party) |
 | `/background-remover` | 0 | default model is `quickmatte-worker`, `localAssetPath: null` — a heuristic worker with no ML asset |
 | `/metadata-viewer` | 0 | parsing is in the route chunk it already downloaded |
@@ -204,7 +204,7 @@ Literal CDN hosts in `src/` — **one owner**:
 
 | Site | What it pins |
 |------|--------------|
-| `src/shared/model/modelAssets.ts` | every third-party model byte: 8 `@upscalerjs/esrgan-*` `model.json` URLs, the tesseract worker, the core file pinned to this device's SIMD answer (`ocrCoreUrl`) with its counterpart held back, and the `@1.0.0`-pinned `eng`/`ind` language packs, each with its measured size |
+| `src/shared/model/modelAssets.ts` | every model byte the app can name: 8 `@upscalerjs/esrgan-*` `model.json` URLs (the remaining third-party ones), and the first-party tesseract files — the worker, the core file pinned to this device's SIMD answer (`ocrCoreUrl`) with its counterpart held back, and the `eng`/`ind` language packs shipped under `models/tesseract/` — each with its measured size |
 
 One further host, consent-gated:
 
@@ -223,7 +223,7 @@ no CDN at all.
 
 ## 7. The local model ledger
 
-`public/models/` — **6 files, 25,874,529 bytes**, all under `mediapipe/`:
+`public/models/` — **11 files, 37,928,847 bytes**, under `mediapipe/` and `tesseract/`:
 
 | File | KiB | Fetched by |
 |------|-----|-----------|
@@ -233,6 +233,11 @@ no CDN at all.
 | `mediapipe/wasm/vision_wasm_internal.js` | 316 | loader for the SIMD wasm |
 | `mediapipe/wasm/vision_wasm_nosimd_internal.js` | 316 | loader for the no-SIMD fallback |
 | `mediapipe/face/blaze_face_short_range.tflite` | 224 | `/face-blur` (measured) |
+| `tesseract/tesseract-core-simd-lstm.wasm.js` | 3,808 | `/ocr-reader` core — the SIMD answer |
+| `tesseract/tesseract-core-lstm.wasm.js` | 3,805 | `/ocr-reader` core — no-SIMD fallback |
+| `tesseract/lang/eng.traineddata.gz` | 2,884 | `/ocr-reader` English language data |
+| `tesseract/lang/ind.traineddata.gz` | 1,166 | `/ocr-reader` Indonesian language data |
+| `tesseract/worker.min.js` | 109 | `/ocr-reader` worker script |
 
 The directory used to hold a third wasm variant. QL-6 removed
 `vision_wasm_module_internal.{js,wasm}` — 11,834,288 bytes — because nothing in
@@ -316,15 +321,17 @@ and none of them is IN-09's mandate, so they are named rather than taken
    name, and QL-2 made the manifest disclose the pair this device can actually
    run; the other pair's 10,772 KiB still ships to everyone (§7), which only a
    declared browser floor can drop.
-4. Serve OCR/upscaler weights as first-party lazily-cached files, which is the
-   roadmap's own offline item in `docs/offline.md` §Roadmap and removes the CDN
-   from §6.
+4. Serve the upscaler weights as first-party lazily-cached files. The OCR
+   half of this item has landed — tesseract's worker, core and language
+   packs ship under `public/models/tesseract/` — but the ESRGAN weights
+   still come from the CDN in §6; that remainder is the roadmap's own
+   offline item in `docs/offline.md` §Roadmap.
 
 ## 11. How to update this document
 
 `npm run test:unit` re-derives: the 23/15/38 counts, the shell's 7 files and 5
 packages, the single-owner EXIF fact, the two CDN-literal owners plus the tile
-host, the 6 faces and their 2,246,612 bytes, the 6-file / 25,874,529-byte model
+host, the 6 faces and their 2,246,612 bytes, the 11-file / 37,928,847-byte model
 ledger, the route-registry count, and the absence of `manualChunks`. A new
 dependency, a new `@font-face`, a new CDN literal, a new model file or a doc
 table that stops matching its own numbers fails that gate with the offending

@@ -4,7 +4,11 @@ import {
   type ImageSource,
 } from "../../../shared/lib/canvasUtils.js";
 import { requireModels } from "../../../shared/model/modelGate.js";
-import { ocrCoreUrl, ocrLangPath } from "../../../shared/model/modelAssets.js";
+import {
+  ocrCoreUrl,
+  ocrLangPath,
+  ocrWorkerUrl,
+} from "../../../shared/model/modelAssets.js";
 
 // Minimal local view of the tesseract.js surface this slice actually calls
 // (createWorker -> recognize/terminate + the logger progress shape). Keeping it
@@ -26,6 +30,7 @@ type CreateOcrWorker = (
     logger: (message: OcrLoggerMessage) => void;
     langPath?: string;
     corePath?: string;
+    workerPath?: string;
   },
 ) => Promise<OcrWorkerLike>;
 
@@ -118,10 +123,14 @@ export async function recognizeImageText({
         status: message.status,
       });
     },
-    // The library's own default floats the npm version of the language pack
-    // (`@tesseract.js-data/<lang>/4.0.0_best_int`, mutable 7-day cache); the
-    // manifest's `@1.0.0` pin serves byte-identical content immutably.
+    // The library's own default fetches the language pack from its CDN at a
+    // floating version; the copy that ships with the site is byte-identical
+    // to the size the manifest discloses.
     langPath: ocrLangPath(language),
+    // The library's own default likewise boots its worker script from a CDN;
+    // the shipped copy is the measured file in the manifest, so no
+    // third-party script executes in the OCR path.
+    workerPath: ocrWorkerUrl(),
     // A `.js` path is loaded verbatim, which is the only way the disclosed core
     // and the fetched core are the same file on every device — left to choose,
     // tesseract would name a variant this manifest does not measure (see

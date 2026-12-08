@@ -108,7 +108,7 @@ There is no server-side image pipeline. The only required network activity is th
 ## Performance and Offline Notes
 
 - Images are processed in memory inside the browser process. The app does not upload user files to an external service. This privacy property holds completely.
-- Offline is **not** a guarantee for the page itself: there is no service worker or manifest, so the app shell still relies on browser HTTP-cache luck. Model bytes are the exception — a download you confirmed is stored by the app in Cache Storage and served from there with no request at all, and `/storage-model` lists, deletes and re-downloads what is held. A few tools do reach a third-party CDN, and none of them does it silently: the upscaler's model weights and OCR's trained data arrive only after a dialog names the file and its size, and the location map is consent-gated. The full breakdown lives in [docs/offline.md](docs/offline.md).
+- The page itself works offline after a first visit: a service worker precaches the app shell (every route's entry document, the bundle and the shell fonts) in its own cache, and navigations are network-first, so a new deployment is picked up on the next online visit; there is still no web app manifest, so the site is not installable. Model bytes are the other half — a download you confirmed is stored by the app in Cache Storage and served from there with no request at all, and `/storage-model` lists, deletes and re-downloads what is held. One tool still reaches a third-party CDN, and it does not do it silently: the upscaler's model weights arrive only after a dialog names the file, its size and its host. OCR's bytes ship with the site and are named by the same dialog before they move, and the location map is consent-gated. The full breakdown lives in [docs/offline.md](docs/offline.md).
 - Heavier tools use route-level lazy loading, so large dependencies are not loaded on every page visit.
 - Export speed and memory usage depend on image dimensions, number of layers or pages, model weight, and the selected route.
 
@@ -124,8 +124,7 @@ npm run lint       # eslint src tests
 npm test           # Playwright suite against the production build
 ```
 
-Four gates (typecheck, build, lint, browser suite) pass on `main` and are
-enforced by the GitHub Pages workflow. See [docs/development.md](docs/development.md)
+Four gates (typecheck, build, lint, browser suite) run in the CI workflow on every pull request and push to `main`; the GitHub Pages workflow itself only builds and publishes. See [docs/development.md](docs/development.md)
 for conventions and how to add a tool, and
 [docs/deployment.md](docs/deployment.md) for the Pages pipeline.
 

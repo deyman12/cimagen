@@ -10,8 +10,8 @@ import { uploadImage } from "../helpers/upload";
 // tests inject deterministic network failures (route interception) and prove
 // the failure is surfaced AND a later retry succeeds without a reload. The
 // success halves intentionally use the real CDN, matching tools/upscaler.spec
-// and tools/ocr.spec; OCR also asserts language data is now fetched from a
-// version-pinned (@1.0.0) immutable path.
+// and tools/ocr.spec; OCR also asserts language data is fetched from the
+// shipped, content-hashed path under models/tesseract/.
 //
 // QL-2 changed the *shape* of the upscaler failure, not its honesty: the ESRGAN
 // weights are now fetched by the consent gate rather than by tfjs, so the banner
@@ -123,8 +123,8 @@ test.describe("model loading recovery (A5)", () => {
     for (const url of traineddataRequests) {
       expect(
         url,
-        "language data is fetched from a version-pinned path",
-      ).toMatch(/@tesseract\.js-data\/eng@1\.0\.0\/4\.0\.0_best_int\/eng\.traineddata\.gz$/);
+        "language data is fetched from the shipped, content-hashed path",
+      ).toMatch(/\/models\/tesseract\/lang\.[0-9a-f]{8}\/eng\.traineddata\.gz$/);
     }
 
     // One ask covered both attempts: the retry after Remove is the same

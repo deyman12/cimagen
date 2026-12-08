@@ -11,6 +11,21 @@ import "../index.css";
 // without the consent gate seeing it first.
 installModelFetchGate();
 
+// The app-shell service worker exists only in a production build —
+// scripts/generateServiceWorker.js writes it into dist/ after the build —
+// and its cache is its own namespace, separate from the model vault's.
+// Registration failing (an old browser, a blocked worker) must never break
+// the app, so the promise is caught and dropped.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, {
+        updateViaCache: "none",
+      })
+      .catch(() => {});
+  });
+}
+
 // NOTE: `!` — the legacy JS passed `document.getElementById("root")`
 // (possibly null) straight to createRoot; index.html always ships the node,
 // so runtime behavior is unchanged.
