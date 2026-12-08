@@ -6,7 +6,7 @@ import useAnnounceStatus from "../../../shared/hooks/useAnnounceStatus.js";
 export default function QrStudioCard({
   fileInputRef,
   inputAccept,
-  isRendering,
+  isBusy,
   isScanning,
   mode,
   onImageInputChange,
@@ -19,7 +19,7 @@ export default function QrStudioCard({
   scanResult,
   text,
 }: QrStudioCardProps) {
-  useAnnounceStatus(isRendering || isScanning, "Processing...");
+  useAnnounceStatus(isBusy, "Processing...");
   const tabStyle = (active: boolean) =>
     ({
       backgroundColor: active ? "var(--color-primary-600)" : "var(--bg-tertiary)",
@@ -103,7 +103,7 @@ export default function QrStudioCard({
             value={text}
             onChange={(event) => onTextChange(event.target.value)}
             rows={3}
-            placeholder="https://example.com or any text…"
+            placeholder="https://example.com or any text..."
             className="w-full rounded-lg border px-3 py-2 text-sm"
             style={{
               borderColor: "var(--border-color)",

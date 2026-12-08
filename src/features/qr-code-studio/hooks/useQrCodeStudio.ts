@@ -4,7 +4,7 @@ import { downloadCanvas } from "../../../shared/lib/exportImage.js";
 import { loadImageElement } from "../../../shared/lib/canvasUtils.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
 import { getImageAcceptAttribute } from "../../../shared/lib/fileValidation.js";
-import { copyTextToClipboard } from "../../../shared/lib/clipboard.js";
+import useClipboardCopy from "../../../shared/hooks/useClipboardCopy.js";
 import {
   QR_ERROR_LEVELS,
   decodeQrCode,
@@ -43,7 +43,10 @@ export default function useQrCodeStudio() {
   const [scanImageName, setScanImageName] = useState("");
   const [scanResult, setScanResult] = useState<ScanResult>({ status: "idle" });
   const [isScanning, setIsScanning] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copiedKey, copyText } = useClipboardCopy<"result">({
+    onError: setError,
+  });
+  const copied = copiedKey !== null;
 
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scanCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -112,7 +115,7 @@ export default function useQrCodeStudio() {
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("Canvas is not available in this browser.");
+      if (!context) throw new Error("Unable to acquire 2D canvas context.");
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
       const decoded = decodeQrCode(imageData);
@@ -127,26 +130,45 @@ export default function useQrCodeStudio() {
     }
   }, []);
 
+  // A paste can arrive while the Create tab is showing (the intake is
+  // mounted either way); the scan canvas only exists in Scan mode, so the
+  // image is held until the tab — and the canvas — arrive.
+  const [pendingScanSrc, setPendingScanSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (mode === "scan" && pendingScanSrc && scanCanvasRef.current) {
+      void runScan(pendingScanSrc);
+      setPendingScanSrc(null);
+    }
+  }, [mode, pendingScanSrc, runScan]);
+
   const fileInput = useImageFileInput({
+    acceptPaste: true,
     onError: setError,
     onFileAccepted: (file) => setScanImageName(file.name),
     onImage: (_file, src) => {
-      setCopied(false);
-      if (src) void runScan(src);
+      if (!src) return;
+      if (mode === "scan") {
+        void runScan(src);
+      } else {
+        setPendingScanSrc(src);
+        setMode("scan");
+      }
     },
   });
 
   const handleCopyResult = async (): Promise<void> => {
     if (scanResult.status !== "found") return;
-    const outcome = await copyTextToClipboard(scanResult.text);
-    setCopied(outcome === "copied");
+    await copyText("result", scanResult.text);
   };
 
   return {
     exportCard: {
-      disabled: mode !== "create" || !text.trim() || isRendering,
+      // The card only mounts in Create mode (the page swaps the column), so
+      // the gate is the text and the paint, nothing else.
+      disabled: !text.trim() || isRendering,
       exportMetadata: [
-        ["Content", text.trim() ? `${text.trim().slice(0, 42)}${text.length > 42 ? "…" : ""}` : "-"],
+        ["Content", text.trim() ? `${text.trim().slice(0, 42)}${text.length > 42 ? "..." : ""}` : "-"],
         ["Size", `${size} × ${size}`],
         ["Error correction", errorLevel],
       ] as Array<[string, string]>,
@@ -174,6 +196,7 @@ export default function useQrCodeStudio() {
     studioCard: {
       fileInputRef: fileInput.inputRef,
       inputAccept: getImageAcceptAttribute(),
+      isBusy: isRendering || isScanning,
       isRendering,
       isScanning,
       mode,

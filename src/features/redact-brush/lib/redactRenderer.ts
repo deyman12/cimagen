@@ -143,7 +143,7 @@ export async function renderRedacted(
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas is not available in this browser.");
+  if (!context) throw new Error("Unable to acquire 2D canvas context.");
   context.drawImage(image, 0, 0);
   for (const region of regions) {
     applyRegion(context, image, region, options);

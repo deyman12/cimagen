@@ -9,7 +9,6 @@ import {
   getImageAcceptAttribute,
   validateImageFiles,
 } from "../../../shared/lib/fileValidation.js";
-import { readFileAsDataUrl } from "../../../shared/lib/readFileAsDataUrl.js";
 import {
   COLLAGE_LAYOUTS,
   MAX_COLLAGE_IMAGES,
@@ -76,9 +75,21 @@ export default function useCollageMaker() {
           return;
         }
         const accepted = list.slice(0, room);
+        // Like the watermark tool's multi-file queue, this picker reads by
+        // hand: the shared reader serves the single-file hook, which has no
+        // shape for an appending multi-file queue.
         const items: CollageImageItem[] = [];
         for (const file of accepted) {
-          const src = await readFileAsDataUrl(file);
+          const src = await new Promise<string | null>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              const result = event.target?.result;
+              resolve(typeof result === "string" ? result : null);
+            };
+            reader.onerror = () =>
+              reject(new Error(`Failed to read ${file.name}`));
+            reader.readAsDataURL(file);
+          });
           if (!src) continue;
           items.push({ id: nextIdRef.current, src, filename: file.name });
           nextIdRef.current += 1;
@@ -104,7 +115,6 @@ export default function useCollageMaker() {
   const clearImages = (): void => {
     setImages([]);
     setError(null);
-    if (inputRef.current) inputRef.current.value = "";
   };
 
   const renderPreview = useCallback(

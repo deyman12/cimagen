@@ -10,7 +10,7 @@ export default function QrScanCard({
 }: QrScanCardProps) {
   return (
     <div
-      className="rounded-xl border p-5 space-y-4"
+      className="rounded-xl border p-5 space-y-5"
       style={{
         borderColor: "var(--border-color)",
         backgroundColor: "var(--card-bg)",
@@ -35,7 +35,7 @@ export default function QrScanCard({
         )}
         {isScanning && (
           <p className="text-sm m-0" style={{ color: "var(--text-tertiary)" }}>
-            Looking for a QR code…
+            Looking for a QR code...
           </p>
         )}
         {result.status === "not-found" && !isScanning && (

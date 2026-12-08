@@ -90,7 +90,7 @@ export async function renderCollage(
   canvas.width = size.width;
   canvas.height = size.height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas is not available in this browser.");
+  if (!context) throw new Error("Unable to acquire 2D canvas context.");
   context.fillStyle = options.background;
   context.fillRect(0, 0, size.width, size.height);
 

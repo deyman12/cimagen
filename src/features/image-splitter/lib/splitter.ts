@@ -100,7 +100,7 @@ export async function drawSplitPreview(
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas is not available in this browser.");
+  if (!context) throw new Error("Unable to acquire 2D canvas context.");
   context.drawImage(image, 0, 0);
 
   const tiles = computeTiles(
@@ -138,7 +138,7 @@ export async function renderTileCanvas(
   const image = await loadImageElement(imageSrc);
   const canvas = createCanvas(tile.width, tile.height);
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas is not available in this browser.");
+  if (!context) throw new Error("Unable to acquire 2D canvas context.");
   context.drawImage(
     image,
     tile.x,
@@ -167,7 +167,7 @@ export async function renderTilePreviewUrl(
     Math.max(1, Math.round(tile.height * scale)),
   );
   const context = small.getContext("2d");
-  if (!context) throw new Error("Canvas is not available in this browser.");
+  if (!context) throw new Error("Unable to acquire 2D canvas context.");
   context.drawImage(full, 0, 0, small.width, small.height);
   return small.toDataURL("image/webp", 0.7);
 }
