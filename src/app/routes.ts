@@ -110,6 +110,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/image-splitter/index.js"),
   },
   {
+    path: "/redact-brush",
+    loader: () => import("../features/redact-brush/index.js"),
+  },
+  {
     path: "/image-adjust",
     loader: () => import("../features/image-adjust/index.js"),
   },

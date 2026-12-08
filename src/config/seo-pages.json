@@ -223,6 +223,14 @@
       "image": "/cimagen/images/sample_image_splitter.webp"
     },
     {
+      "path": "redact-brush",
+      "pageKey": "redactBrush",
+      "title": "Redact Brush - Blur, Pixelate and Cover Image Regions | CimaGen",
+      "description": "Redact screenshots and photos in the browser: drag regions over names, faces and secrets and cover them with pixelation, blur or a solid fill. Nothing is uploaded.",
+      "keywords": "redact image, blur screenshot, pixelate region, censor photo, hide text in image, privacy redaction",
+      "image": "/cimagen/images/sample_redact_brush.webp"
+    },
+    {
       "path": "image-adjust",
       "pageKey": "image-adjust",
       "title": "Image Adjust - Brightness, Contrast and White Balance | CimaGen",

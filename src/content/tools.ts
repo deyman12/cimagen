@@ -329,6 +329,17 @@ export const tools: ToolDefinition[] = [
     tags: ["split", "tiles", "carousel", "grid", "instagram", "panorama"],
   },
   {
+    id: "redact-brush",
+    category: "Edit",
+    title: "Redact Brush",
+    description:
+      "Drag regions over names, faces, plates and secrets in a screenshot or photo and cover them with pixelation, blur or a solid fill before sharing.",
+    thumbnail: `${BASE}images/sample_redact_brush.webp`,
+    href: "/redact-brush",
+    icon: "eyeOff",
+    tags: ["redact", "blur", "pixelate", "censor", "privacy", "screenshot"],
+  },
+  {
     id: "image-adjust",
     category: "Edit",
     title: "Image Adjust",
