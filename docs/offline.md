@@ -15,11 +15,16 @@ rendering, export — everything happens in the browser tab.
   model. What is there, what it weighs and what you can delete is on
   `/storage-model`. The app also never asks the browser to keep those bytes
   on its own; that is a button on the same page.
-- **The app shell is still cache luck.** There is no service worker and no
-  web app manifest, so the HTML, JS, CSS and fonts a visit needs are present
-  only because the HTTP cache has not evicted them. A cache-bypassing reload
-  breaks the *page* even on a device holding every model file. Treat the
-  shell as accidental, not guaranteed.
+- **The app shell is precached by a service worker.** A generated worker
+  (`scripts/generateServiceWorker.js`, written into the build) stores every
+  route's entry document, the whole JS/CSS bundle and the fonts the shell
+  uses in its own Cache Storage namespace (`cimagen-shell-…`) — separate
+  from the model vault's, and the two never evict each other. A repeat visit
+  therefore loads with the network off. Navigations are network-first, so
+  an online visit always gets the current deployment and the cache is only
+  the offline fallback; a new deployment's cache replaces the old one
+  whole. What is still missing is a web app manifest: the site is not
+  installable, and nothing here changes that.
 
 ## Consent, and what it costs an offline run
 
@@ -62,14 +67,14 @@ the privacy claim above is unaffected by every row of this table.
 
 ## Roadmap
 
-Real offline support for the shell — a service worker that precaches it, so a
-visit works with the network off — is a known, tracked improvement and is not
-part of the v2.x guarantee today. Three of the parts that used to be on that
-list have landed: model bytes are now acquired lazily and kept in Cache
-Storage instead of being pulled into the JavaScript bundle, the upscaler's
-weights arrive through an app-controlled, consented channel rather than a
-hidden one, and tesseract's worker, core and language packs are re-hosted
-same-origin — which took third-party script execution out of the OCR path
-(the worker still fetches those bytes inside its own scope, so their
-presence stays unseeable and their consent stays per session). What is left:
-the service worker itself.
+Real offline support for the shell has landed: a generated service worker
+precaches it, so a repeat visit works with the network off (see the first
+section). Four of the parts that used to be on that list are now in: model
+bytes are acquired lazily and kept in Cache Storage instead of being pulled
+into the JavaScript bundle, the upscaler's weights arrive through an
+app-controlled, consented channel rather than a hidden one, tesseract's
+worker, core and language packs are re-hosted same-origin — which took
+third-party script execution out of the OCR path (the worker still fetches
+those bytes inside its own scope, so their presence stays unseeable and
+their consent stays per session) — and the shell itself is precached. What
+is left: a web app manifest, if installability is ever wanted.
