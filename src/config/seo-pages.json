@@ -239,6 +239,14 @@
       "image": "/cimagen/images/sample_collage_maker.webp"
     },
     {
+      "path": "qr-code-studio",
+      "pageKey": "qrCodeStudio",
+      "title": "QR Code Studio - Create and Scan QR Codes in the Browser | CimaGen",
+      "description": "Create a QR code from any text or link with custom size, colors and error correction, or scan a QR code from an image. Everything runs in the browser; nothing is uploaded.",
+      "keywords": "qr code generator, qr code scanner, create qr code, decode qr from image, qr maker, browser qr",
+      "image": "/cimagen/images/sample_qr_code_studio.webp"
+    },
+    {
       "path": "image-adjust",
       "pageKey": "image-adjust",
       "title": "Image Adjust - Brightness, Contrast and White Balance | CimaGen",

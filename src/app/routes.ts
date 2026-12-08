@@ -118,6 +118,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/collage-maker/index.js"),
   },
   {
+    path: "/qr-code-studio",
+    loader: () => import("../features/qr-code-studio/index.js"),
+  },
+  {
     path: "/image-adjust",
     loader: () => import("../features/image-adjust/index.js"),
   },

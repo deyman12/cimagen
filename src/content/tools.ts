@@ -351,6 +351,17 @@ export const tools: ToolDefinition[] = [
     tags: ["collage", "grid", "combine photos", "photo board", "layout"],
   },
   {
+    id: "qr-code-studio",
+    category: "Encode",
+    title: "QR Code Studio",
+    description:
+      "Create a QR code from any text or link with custom size, colors and error correction, or scan a QR code from an image — all in the browser.",
+    thumbnail: `${BASE}images/sample_qr_code_studio.webp`,
+    href: "/qr-code-studio",
+    icon: "qrCode",
+    tags: ["qr code", "qr generator", "qr scanner", "barcode", "link"],
+  },
+  {
     id: "image-adjust",
     category: "Edit",
     title: "Image Adjust",
