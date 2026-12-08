@@ -144,6 +144,7 @@ describe("file-input fold: what may still read a File by hand", () => {
       "FileReader is a shared-lib primitive or a recorded non-picker",
     ).toEqual(
       [
+        "src/features/collage-maker/hooks/useCollageMaker.ts",
         "src/features/metadata-viewer/lib/metadataExtractor.ts",
         "src/features/watermark-tool/hooks/useWatermarkEditor.ts",
         "src/shared/lib/readFileAsDataUrl.ts",
@@ -282,10 +283,13 @@ describe("file-input fold: what may still read a File by hand", () => {
     // cannot serve (they need `multiple`, and the queue replaces or appends by
     // intent — `reports/72`). `useImageResizer` joined that second group in EX-02:
     // its picker appends to a batch queue the same way the watermark queue does,
-    // so the shared hook still has no shape for it. background-remover's entry
+    // so the shared hook still has no shape for it. `useCollageMaker` belongs to
+    // the same group for the same reason — an appending multi-image queue.
+    // background-remover's entry
     // was item 2b's clone and is gone. If any remaining entry drops off, this
     // list is stale rather than the behaviour.
     expect(containing('event.target.value = ""').sort()).toEqual([
+      "src/features/collage-maker/hooks/useCollageMaker.ts",
       "src/features/image-resizer/hooks/useImageResizer.ts",
       "src/features/pdf-converter/hooks/usePdfConverter.ts",
       WM_PAGE,

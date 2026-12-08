@@ -387,17 +387,20 @@ describe("PG-18 arms 2–3: the fold has one owner and the consumers use it", ()
     // the owner as one of them. Before the fold 16 files held a `fillText` call;
     // two of them were this capability, and they are now one owner plus two
     // consumers. A future edit that changes either number has to change this one
-    // deliberately.
+    // deliberately. The redact-brush renderer joined the drawers with the
+    // four-tool batch: it paints each region's index label on the preview
+    // overlay — single short labels, never wrapped, so the wrap arm below
+    // still measures zero.
     const drawers = filesMatching((source) => /\.fillText\(/.test(source));
     expect(
       drawers.length,
       `files drawing canvas text (owner included):\n  ${drawers.join("\n  ")}`,
-    ).toBe(15);
+    ).toBe(16);
     expect(drawers).toContain(OWNER);
     expect(
       filesMatching((source) => /\.fillText\(/.test(source), "src/features/").length,
       "features still drawing text of their own",
-    ).toBe(14);
+    ).toBe(15);
     expect(
       filesMatching(WRAPS_TO_MEASURED_WIDTH, "src/features/").length,
       "no feature may re-open the wrap the owner now holds",

@@ -60,7 +60,8 @@ const manifest = JSON.parse(read("package.json")) as {
 const RUNTIME_DEPS = Object.keys(manifest.dependencies).sort();
 const DEV_DEPS = Object.keys(manifest.devDependencies).sort();
 
-/** 23 + 15: the row's "38 direct", counted the way the row counted it. */
+/** 25 + 16 = 41 direct, counted the way the row counted it (the row
+ * itself said 38, when the split was 23 + 15). */
 const DIRECT_TOTAL = RUNTIME_DEPS.length + DEV_DEPS.length;
 
 /**
@@ -338,17 +339,17 @@ const MODEL_ROWS = ["File", "KiB", "Fetched by"] as const;
 
 describe("IN-09: dependency load", () => {
   it("measures the population it is about to judge", () => {
-    expect(RUNTIME_DEPS.length, "runtime dependencies").toBe(23);
-    expect(DEV_DEPS.length, "devDependencies").toBe(15);
-    expect(DIRECT_TOTAL, "the row's 38 direct").toBe(38);
-    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(34);
+    expect(RUNTIME_DEPS.length, "runtime dependencies").toBe(25);
+    expect(DEV_DEPS.length, "devDependencies").toBe(16);
+    expect(DIRECT_TOTAL, "the row's 38 direct").toBe(41);
+    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(38);
     expect(
       tableRows(DOC_TEXT, ["Package", "Version", "Imported by", "Load class"]).length,
       "rows in the docs/dependency-load.md dependency table",
     ).toBe(RUNTIME_DEPS.length);
   });
 
-  it("keeps the page shell to the five packages all 34 routes pay for", () => {
+  it("keeps the page shell to the five packages all 38 routes pay for", () => {
     expect(CLOSURE.files, "the shell's file set moved").toEqual(SHELL_FILES);
     expect(
       CLOSURE.packages,

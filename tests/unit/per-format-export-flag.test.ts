@@ -21,11 +21,13 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..", "..");
 const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
 
-/** The nineteen declaring sites: thirteen from the Phase 30 census
+/** The twenty-two declaring sites: thirteen from the Phase 30 census
  * (p30-census5.json), plus the three R6-2 Pattern-A outliers (advanced-cropper,
  * background-remover, face-blur) that had a hand-rolled `isExporting` boolean and
  * the two R6-2 Pattern-B tools (image-compressor, image-resizer) that were
- * already per-format in state but swapped every sibling's label on one flag. */
+ * already per-format in state but swapped every sibling's label on one flag,
+ * plus the three tools added with the four-tool batch (collage-maker,
+ * image-splitter, redact-brush). */
 const SITES = [
   "src/features/advanced-cropper/hooks/useAdvancedCropper.ts",
   "src/features/background-remover/hooks/useBackgroundRemovalExport.ts",
@@ -46,6 +48,9 @@ const SITES = [
   "src/features/statistic-frame-creator/hooks/useStatisticFrameCreator.ts",
   "src/features/thumbnail-creator/hooks/useThumbnailCreator.ts",
   "src/features/wasted-creator/hooks/useWastedCreator.ts",
+  "src/features/collage-maker/hooks/useCollageMaker.ts",
+  "src/features/image-splitter/hooks/useImageSplitter.ts",
+  "src/features/redact-brush/hooks/useRedactBrush.ts",
 ].sort();
 
 function sourceFiles(dir: string): string[] {
@@ -78,7 +83,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 describe("usePerFormatExportFlag owns the per-format export map", () => {
-  it("is used by exactly the nineteen sites the census found", () => {
+  it("is used by exactly the twenty-two sites the census found", () => {
     const users = ALL
       .filter(
         ({ rel, text }) =>
@@ -141,14 +146,17 @@ describe("the B13 ordering survives the migration", () => {
       { claims: 0, releases: 0, begins: 0, ends: 0 },
     );
 
-    // 19 claims, 19 releases, 19 begins, 19 ends. R6-2 added three per site
+    // 23 claims, 23 releases, 22 begins, 22 ends: the image-splitter claims
+    // the ref twice — its per-tile PNG download flies on the ref alone, with
+    // no format map to set — so claims and releases run one ahead of the
+    // flag pair. Before that, 19 claims, 19 releases, 19 begins, 19 ends. R6-2 added three per site
     // (advanced-cropper, background-remover, face-blur), each a single handler.
     // The counts used to be 16/16/16/**17** at the sixteen-site census: the lowres
     // generator cleared the flag in both arms of its `canvas.toBlob` callback, and
     // PG-37 folded those arms into one exit because the release must be the last
     // word *and* precede `endExport` — a split pair of clear sites is how that
     // ordering gets lost.
-    expect(totals).toEqual({ claims: 19, releases: 19, begins: 19, ends: 19 });
+    expect(totals).toEqual({ claims: 23, releases: 23, begins: 22, ends: 22 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {

@@ -148,7 +148,7 @@ const MEME = "src/features/meme-generator/components/MemeTextControls.tsx";
 const WATERMARK =
   "src/features/watermark-tool/components/WatermarkTextLayerSettings.tsx";
 
-/** The 18 folded sites, in the document order of the files that hold them. */
+/** The 22 folded sites, in the document order of the files that hold them. */
 const SITES: Site[] = [
   {
     file: CROPPER,
@@ -266,6 +266,30 @@ const SITES: Site[] = [
     value: "layer.accentColor || layer.borderColor || layer.stampColor",
     writes: ["accentColor: value, borderColor: value, stampColor: value"],
   },
+  {
+    file: "src/features/collage-maker/components/CollageSettingsCard.tsx",
+    label: "Background",
+    value: "background",
+    writes: ["onChange={onBackgroundChange}"],
+  },
+  {
+    file: "src/features/qr-code-studio/components/QrSettingsCard.tsx",
+    label: "Code color",
+    value: "dark",
+    writes: ["onChange={onDarkChange}"],
+  },
+  {
+    file: "src/features/qr-code-studio/components/QrSettingsCard.tsx",
+    label: "Background color",
+    value: "light",
+    writes: ["onChange={onLightChange}"],
+  },
+  {
+    file: "src/features/redact-brush/components/RedactSettingsCard.tsx",
+    label: "Fill color",
+    value: "solidColor",
+    writes: ["onChange={onSolidColorChange}"],
+  },
 ];
 
 const H11_FILES = SITES.filter((s) => s.wasH11)
@@ -290,8 +314,8 @@ describe("ColorField — census: what may still write a colour input by hand", (
       100,
     );
     expect(read(OWNER)).toContain("export default function ColorField");
-    expect(SITES.length).toBe(18);
-    expect(new Set(SITES.map((s) => s.file)).size).toBe(11);
+    expect(SITES.length).toBe(22);
+    expect(new Set(SITES.map((s) => s.file)).size).toBe(14);
     // The extractor is what the per-site arms are built on; if it silently
     // matched nothing, every wiring arm below would pass on an empty list.
     expect(colorFieldBlocks(read(WATERMARK))).toHaveLength(4);
@@ -337,7 +361,7 @@ describe("ColorField — census: what may still write a colour input by hand", (
     expect(
       live.reduce((total, [, n]) => total + n, 0),
       "total folded sites",
-    ).toBe(18);
+    ).toBe(22);
   });
 
   it("keeps each site's caption, state expression and write target", () => {

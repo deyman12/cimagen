@@ -43,8 +43,10 @@ const ALIASES: Record<string, string> = {
   "watermark-tool": "watermark",
 };
 
-/** The pinned census: the roadmap's Stage 3 closed at 32 tools. */
-const TOOL_COUNT = 32;
+/** The pinned census: the roadmap's Stage 3 closed at 32 tools; the
+ * four-tool batch (image-splitter, redact-brush, collage-maker,
+ * qr-code-studio) raised it to 36. */
+const TOOL_COUNT = 36;
 
 function featureSlugs(): string[] {
   return readdirSync(FEATURES_DIR, { withFileTypes: true })
