@@ -166,7 +166,7 @@ type Card = {
 const card = (feature: string, name: string): string =>
   `${FOLDER}/${feature}/components/${name}`;
 
-/** The 27 export cards, in path order (24 folded + the three born in the shell). */
+/** The 31 export cards, in path order (24 folded + the seven born in the shell). */
 const CARDS: Card[] = [
   {
     file: card("advanced-cropper", "ExportCard.tsx"),
@@ -194,6 +194,13 @@ const CARDS: Card[] = [
     title: null,
     description:
       "Preview updates automatically. Download the current composition or copy a PNG to the clipboard.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("collage-maker", "CollageExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once at least one image is uploaded. The export renders at the full canvas size shown in the metadata, not the scaled preview.",
     metadata: "exportMetadata",
   },
   {
@@ -251,6 +258,13 @@ const CARDS: Card[] = [
     title: null,
     description:
       "Resize every queued file with one setting and download a single ZIP.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("image-splitter", "SplitterExportCard.tsx"),
+    title: null,
+    description:
+      "Downloads a ZIP archive with every tile in the chosen format, named in reading order. Export is enabled once an image is uploaded and split.",
     metadata: "exportMetadata",
   },
   {
@@ -315,6 +329,13 @@ const CARDS: Card[] = [
     metadata: "exportMetadata",
   },
   {
+    file: card("qr-code-studio", "QrExportCard.tsx"),
+    title: null,
+    description:
+      "Downloads the QR code as a PNG at the size set in Settings, with a quiet zone around it so scanners can lock on. Enabled once there is text to encode.",
+    metadata: "exportMetadata",
+  },
+  {
     file: card("paperwriter-creator", "PaperWriterExportCard.tsx"),
     title: null,
     description:
@@ -340,6 +361,13 @@ const CARDS: Card[] = [
     title: null,
     description:
       "Export becomes available once title, description, and image are provided.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("redact-brush", "RedactExportCard.tsx"),
+    title: null,
+    description:
+      "Exports the image at full resolution with every region applied — the outlines in the preview are guides and are never exported. Export is enabled once an image is uploaded.",
     metadata: "exportMetadata",
   },
   {
@@ -401,9 +429,9 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
       "feature sources",
     ).toBeGreaterThan(100);
     expect(read(OWNER)).toContain("export default function CreatorExportCardShell");
-    expect(CARDS.length).toBe(27);
-    expect(new Set(CARDS.map((c) => c.file)).size).toBe(27);
-    expect(new Set(CARDS.map((c) => c.file.split("/")[2])).size).toBe(27);
+    expect(CARDS.length).toBe(31);
+    expect(new Set(CARDS.map((c) => c.file)).size).toBe(31);
+    expect(new Set(CARDS.map((c) => c.file.split("/")[2])).size).toBe(31);
     expect(FOLDED).toHaveLength(8);
     // The extractor the per-site arms are built on; if it matched nothing, every
     // wiring arm below would pass on an empty list.
@@ -443,12 +471,12 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     expect(carriers, "files writing the shell's own box class").toEqual([OWNER]);
   });
 
-  it("sees exactly the 27 measured export cards, so a 28th cannot appear quietly", () => {
+  it("sees exactly the 31 measured export cards, so a 32nd cannot appear quietly", () => {
     const live = ALL.filter((f) => /components\/\w*ExportCard\.tsx$/.test(f.rel))
       .map((f) => f.rel)
       .sort();
     expect(live).toEqual(CARD_FILES);
-    expect(live).toHaveLength(27);
+    expect(live).toHaveLength(31);
   });
 
   it("counts one shell per card, so none can be deleted instead of migrated", () => {
@@ -520,13 +548,13 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
   });
 
   it("matches the prop adoption the rendered census measured", () => {
-    // title: 1 of 27 (html-to-image). description: 26 of 27 (advanced-cropper has
-    // never had one). metadata: 26 of 27 (advanced-cropper renders no grid).
+    // title: 1 of 31 (html-to-image). description: 30 of 31 (advanced-cropper has
+    // never had one). metadata: 30 of 31 (advanced-cropper renders no grid).
     expect(CARDS.filter((c) => c.title !== null).map((c) => c.file)).toEqual([
       card("html-to-image", "HtmlExportCard.tsx"),
     ]);
-    expect(CARDS.filter((c) => c.description !== null)).toHaveLength(26);
-    expect(CARDS.filter((c) => c.metadata !== null)).toHaveLength(26);
+    expect(CARDS.filter((c) => c.description !== null)).toHaveLength(30);
+    expect(CARDS.filter((c) => c.metadata !== null)).toHaveLength(30);
     const byExpression = new Map<string, number>();
     CARDS.forEach((c) => {
       const key = c.metadata ?? "(none)";
@@ -534,7 +562,7 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     });
     expect([...byExpression.entries()].sort()).toEqual([
       ["(none)", 1],
-      ["exportMetadata", 22],
+      ["exportMetadata", 26],
       ["metadata", 3],
       ["statRows", 1],
     ]);

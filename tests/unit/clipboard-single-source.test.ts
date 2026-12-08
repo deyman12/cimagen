@@ -29,7 +29,7 @@ const ROOT = join(__dirname, "..", "..");
 const OWNER = "src/shared/lib/clipboard.ts";
 const HOOK = "src/shared/hooks/useClipboardCopy.ts";
 
-/** The eight measured call sites, in seven features (two palette hooks). */
+/** The nine measured call sites, in eight features (two palette hooks). */
 const ADOPTERS = [
   "src/features/bluearchive-logo/hooks/useBlueArchiveLogo.ts",
   "src/features/color-palette-extractor/hooks/useColorPaletteExtractor.ts",
@@ -39,6 +39,7 @@ const ADOPTERS = [
   "src/features/image-to-emoji-mosaic/hooks/useEmojiMosaicExport.ts",
   "src/features/metadata-viewer/hooks/useMetadataViewer.ts",
   "src/features/ocr-reader/hooks/useOcrReader.ts",
+  "src/features/qr-code-studio/hooks/useQrCodeStudio.ts",
 ];
 
 /** The two owner files — the API call and the React wrapper. */
@@ -117,8 +118,8 @@ describe("the clipboard API is reached from exactly one file", () => {
     expect([...HOOK_FILES].sort(), "files calling useClipboardCopy").toEqual(
       [...ADOPTERS].sort(),
     );
-    expect(ADOPTER_FEATURES.size, "seven features").toBe(7);
-    expect(ADOPTERS.length, "eight sites").toBe(8);
+    expect(ADOPTER_FEATURES.size, "eight features").toBe(8);
+    expect(ADOPTERS.length, "nine sites").toBe(9);
   });
 });
 

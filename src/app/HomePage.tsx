@@ -5,6 +5,7 @@ import {
   ArrowUp,
   BarChart3,
   CreditCard,
+  EyeOff,
   FileImage,
   FileText,
   FileType,
@@ -12,9 +13,12 @@ import {
   Image,
   Info,
   Layers,
+  LayoutGrid,
   Palette,
   Pin,
+  QrCode,
   ScanText,
+  Scissors,
   Sliders,
   Smartphone,
   Sparkles,
@@ -60,6 +64,10 @@ const ICONS: Record<string, LucideIcon> = {
   sliders: Sliders,
   scanText: ScanText,
   smartphone: Smartphone,
+  scissors: Scissors,
+  qrCode: QrCode,
+  eyeOff: EyeOff,
+  layoutGrid: LayoutGrid,
 };
 
 /** The pill row is the taxonomy plus one "everything" view. */

@@ -1,6 +1,6 @@
 # CimaGen
 
-Static client-side image processing toolkit of 32 browser tools built with
+Static client-side image processing toolkit of 36 browser tools built with
 React 19, TypeScript and Vite 7, deployed to GitHub Pages. Each route exposes a
 focused browser tool for image transformation, export, inspection, or
 generation. All image data is processed entirely in the browser — files are
@@ -73,7 +73,11 @@ The project is intentionally designed around static hosting. It does not depend 
 | 29 | <img src="public/images/sample_background_remover.webp" alt="Background Remover" width="120"> | Background Remover | Remove image backgrounds offline with a worker-based segmentation pipeline, then export transparent or replaced-background versions. | [Open](https://motebaya.github.io/cimagen/background-remover) |
 | 30 | <img src="public/images/sample_image_compressor.webp" alt="Image Compressor" width="120"> | Image Compressor | Compress an image toward a target file size by searching encoder quality and, when needed, image dimensions. Download as JPG, WebP, or PNG. | [Open](https://motebaya.github.io/cimagen/image-compressor) |
 | 31 | <img src="public/images/sample_image_resizer.webp" alt="Image Resizer" width="120"> | Image Resizer | Resize a batch of images to exact pixels or a shared percentage, keep each file's own shape, and download one ZIP as PNG, JPG, or WebP. | [Open](https://motebaya.github.io/cimagen/image-resizer) |
-| 32 | <img src="public/images/sample_image_adjust.webp" alt="Image Adjust" width="120"> | Image Adjust | Adjust white balance, brightness, contrast, saturation, and hue in one pass, then download the result at its original size as PNG, JPG, or WebP. | [Open](https://motebaya.github.io/cimagen/image-adjust) |
+| 32 | <img src="public/images/sample_image_splitter.webp" alt="Image Splitter" width="120"> | Image Splitter | Split an image into a grid of tiles — carousel rows, story strips, or up to 3×3 — preview each tile, download tiles one by one, or grab the whole set as a ZIP. | [Open](https://motebaya.github.io/cimagen/image-splitter) |
+| 33 | <img src="public/images/sample_redact_brush.webp" alt="Redact Brush" width="120"> | Redact Brush | Drag rectangles over faces, plates, or text and hide them with pixelate, blur, or a solid fill. Exports at full resolution; the guide outlines are never exported. | [Open](https://motebaya.github.io/cimagen/redact-brush) |
+| 34 | <img src="public/images/sample_collage_maker.webp" alt="Collage Maker" width="120"> | Collage Maker | Combine up to nine images into a grid, row, or column collage with adjustable gaps and background color, exported as one image. | [Open](https://motebaya.github.io/cimagen/collage-maker) |
+| 35 | <img src="public/images/sample_qr_code_studio.webp" alt="QR Code Studio" width="120"> | QR Code Studio | Create QR codes from any text or link with custom colors and sizes, and scan QR codes from uploaded or pasted images — all on the device. | [Open](https://motebaya.github.io/cimagen/qr-code-studio) |
+| 36 | <img src="public/images/sample_image_adjust.webp" alt="Image Adjust" width="120"> | Image Adjust | Adjust white balance, brightness, contrast, saturation, and hue in one pass, then download the result at its original size as PNG, JPG, or WebP. | [Open](https://motebaya.github.io/cimagen/image-adjust) |
 
 ## How It Works
 

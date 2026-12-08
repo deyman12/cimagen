@@ -215,6 +215,38 @@
       "image": "/cimagen/images/sample_image_resizer.webp"
     },
     {
+      "path": "image-splitter",
+      "pageKey": "imageSplitter",
+      "title": "Image Splitter - Carousel and Grid Tile Cutter | CimaGen",
+      "description": "Split one image into tiles in the browser: a seamless 1 x 3 carousel, a story strip, or a 2 x 2, 2 x 3 or 3 x 3 profile grid. Download tiles one by one or as a ZIP.",
+      "keywords": "image splitter, carousel maker, instagram grid, split image into tiles, panorama carousel, profile grid",
+      "image": "/cimagen/images/sample_image_splitter.webp"
+    },
+    {
+      "path": "redact-brush",
+      "pageKey": "redactBrush",
+      "title": "Redact Brush - Blur, Pixelate and Cover Image Regions | CimaGen",
+      "description": "Redact screenshots and photos in the browser: drag regions over names, faces and secrets and cover them with pixelation, blur or a solid fill. Nothing is uploaded.",
+      "keywords": "redact image, blur screenshot, pixelate region, censor photo, hide text in image, privacy redaction",
+      "image": "/cimagen/images/sample_redact_brush.webp"
+    },
+    {
+      "path": "collage-maker",
+      "pageKey": "collageMaker",
+      "title": "Collage Maker - Combine Photos into a Grid, Row or Column | CimaGen",
+      "description": "Combine up to nine photos into one collage in the browser: a grid, a single row or a single column, with a custom gap and background color. Nothing is uploaded.",
+      "keywords": "collage maker, photo grid, combine photos, photo collage, grid maker, browser collage",
+      "image": "/cimagen/images/sample_collage_maker.webp"
+    },
+    {
+      "path": "qr-code-studio",
+      "pageKey": "qrCodeStudio",
+      "title": "QR Code Studio - Create and Scan QR Codes in the Browser | CimaGen",
+      "description": "Create a QR code from any text or link with custom size, colors and error correction, or scan a QR code from an image. Everything runs in the browser; nothing is uploaded.",
+      "keywords": "qr code generator, qr code scanner, create qr code, decode qr from image, qr maker, browser qr",
+      "image": "/cimagen/images/sample_qr_code_studio.webp"
+    },
+    {
       "path": "image-adjust",
       "pageKey": "image-adjust",
       "title": "Image Adjust - Brightness, Contrast and White Balance | CimaGen",

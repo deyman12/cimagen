@@ -318,6 +318,50 @@ export const tools: ToolDefinition[] = [
     tags: ["resize", "resizer", "dimensions", "scale", "downscale", "preset"],
   },
   {
+    id: "image-splitter",
+    category: "Edit",
+    title: "Image Splitter",
+    description:
+      "Split one image into tiles for carousels and profile grids: a seamless 1 × 3 panorama, a story strip, or a 2 × 2, 2 × 3 or 3 × 3 grid, as single tiles or one ZIP.",
+    thumbnail: `${BASE}images/sample_image_splitter.webp`,
+    href: "/image-splitter",
+    icon: "scissors",
+    tags: ["split", "tiles", "carousel", "grid", "instagram", "panorama"],
+  },
+  {
+    id: "redact-brush",
+    category: "Edit",
+    title: "Redact Brush",
+    description:
+      "Drag regions over names, faces, plates and secrets in a screenshot or photo and cover them with pixelation, blur or a solid fill before sharing.",
+    thumbnail: `${BASE}images/sample_redact_brush.webp`,
+    href: "/redact-brush",
+    icon: "eyeOff",
+    tags: ["redact", "blur", "pixelate", "censor", "privacy", "screenshot"],
+  },
+  {
+    id: "collage-maker",
+    category: "Create",
+    title: "Collage Maker",
+    description:
+      "Combine up to nine photos into one collage: a grid, a single row or a single column, with a custom gap and background color.",
+    thumbnail: `${BASE}images/sample_collage_maker.webp`,
+    href: "/collage-maker",
+    icon: "layoutGrid",
+    tags: ["collage", "grid", "combine photos", "photo board", "layout"],
+  },
+  {
+    id: "qr-code-studio",
+    category: "Encode",
+    title: "QR Code Studio",
+    description:
+      "Generate a QR code from any text or link with custom size, colors and error correction, or scan a QR code from an image — all in the browser.",
+    thumbnail: `${BASE}images/sample_qr_code_studio.webp`,
+    href: "/qr-code-studio",
+    icon: "qrCode",
+    tags: ["qr code", "qr generator", "qr scanner", "barcode", "link"],
+  },
+  {
     id: "image-adjust",
     category: "Edit",
     title: "Image Adjust",

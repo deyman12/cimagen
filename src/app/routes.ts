@@ -106,6 +106,22 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/image-resizer/index.js"),
   },
   {
+    path: "/image-splitter",
+    loader: () => import("../features/image-splitter/index.js"),
+  },
+  {
+    path: "/redact-brush",
+    loader: () => import("../features/redact-brush/index.js"),
+  },
+  {
+    path: "/collage-maker",
+    loader: () => import("../features/collage-maker/index.js"),
+  },
+  {
+    path: "/qr-code-studio",
+    loader: () => import("../features/qr-code-studio/index.js"),
+  },
+  {
     path: "/image-adjust",
     loader: () => import("../features/image-adjust/index.js"),
   },

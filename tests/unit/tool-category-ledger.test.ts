@@ -56,6 +56,10 @@ const TAXONOMY: [string, ToolCategory][] = [
   ["image-upscaler", "Edit"],
   ["image-compressor", "Edit"],
   ["image-resizer", "Edit"],
+  ["image-splitter", "Edit"],
+  ["redact-brush", "Edit"],
+  ["collage-maker", "Create"],
+  ["qr-code-studio", "Encode"],
   ["image-adjust", "Edit"],
   ["html-to-image", "Convert"],
   ["face-blur", "Edit"],
@@ -100,11 +104,11 @@ describe("tool category ledger", () => {
         [category, tools.filter((tool) => tool.category === category).length] as const,
     );
     expect(Object.fromEntries(counts)).toEqual({
-      Create: 9,
+      Create: 10,
       Convert: 5,
-      Edit: 8,
+      Edit: 10,
       Read: 3,
-      Encode: 7,
+      Encode: 8,
     });
   });
 

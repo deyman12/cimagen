@@ -121,7 +121,9 @@ describe("filename strip has one owner (PG-32)", () => {
 
   /**
    * Pinning the population is what turns "folded" from a vibe into a claim: 13
-   * sites existed, 12 features now call the owner, the owner calls it once for
+   * sites existed, 12 features called the owner at the fold; the four-tool
+   * batch added two more consumers (image-splitter, redact-brush), so 14
+   * features now call the owner, and the owner calls it once for
    * its own filename. A half-folded tree moves one of these numbers.
    */
   it("has every folded feature reaching the one owner", () => {
@@ -133,10 +135,12 @@ describe("filename strip has one owner (PG-32)", () => {
       "src/features/ico-converter/hooks/useIcoConverter.ts",
       "src/features/image-compressor/hooks/useImageCompressor.ts",
       "src/features/image-resizer/lib/resizeBatch.ts",
+      "src/features/image-splitter/hooks/useImageSplitter.ts",
       "src/features/lowres-generator/hooks/useLowResGenerator.ts",
       "src/features/meme-generator/lib/editorHelpers.ts",
       "src/features/metadata-viewer/lib/metadataExport.ts",
       "src/features/ocr-reader/lib/ocrExport.ts",
+      "src/features/redact-brush/hooks/useRedactBrush.ts",
       "src/features/statistic-frame-creator/hooks/useStatisticFrameCreator.ts",
       "src/features/svg-converter/hooks/useSvgConverter.ts",
       "src/features/wasted-creator/hooks/useWastedCreator.ts",
@@ -146,12 +150,12 @@ describe("filename strip has one owner (PG-32)", () => {
     const featureSites = CONSUMER_FILES.map((f) =>
       stripCallSites(join(ROOT, f)),
     );
-    // 10 files strip once; metadata-viewer and ocr-reader name two artifacts
+    // 12 files strip once; metadata-viewer and ocr-reader name two artifacts
     // each (json + txt / txt + json), which is why sites > files.
     expect(
       featureSites.reduce((a, b) => a + b, 0),
       "feature call sites",
-    ).toBe(14);
+    ).toBe(16);
     expect(
       stripCallSites(join(ROOT, OWNER)),
       "the owner's own downloadCanvas name",

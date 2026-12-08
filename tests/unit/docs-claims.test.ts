@@ -284,7 +284,7 @@ describe("documentation claims (PG-19)", () => {
     // Two independent registries must agree before a document is allowed to
     // count them, or the guard would be pinning one hand-written number to
     // another.
-    expect(TOOL_COUNT, "tool routes in src/app/routes.ts").toBe(32);
+    expect(TOOL_COUNT, "tool routes in src/app/routes.ts").toBe(36);
     expect(
       tools
         .map((tool) => tool.href.slice(1))
@@ -436,7 +436,7 @@ describe("the docs detector refuses the pre-fix document", () => {
       'docs/offline.md: "25 of 29" (line 1)',
     ]);
     // And it still refuses the pre-fix shape after the catalogue grew past it.
-    const resynced = "Most tools (28 of 32) make zero third-party requests";
+    const resynced = "Most tools (32 of 36) make zero third-party requests";
     expect(staleToolClaims("docs/offline.md", resynced, 4)).toEqual([]);
   });
 
