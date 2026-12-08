@@ -262,11 +262,43 @@ function ocrCorePair(): {
 const { primary: OCR_CORE, other: OCR_CORE_FALLBACK } = ocrCorePair();
 
 /**
+ * The shipped core files, spelled in full: the build versions public assets
+ * by rewriting literal path references, so a core URL composed from parts
+ * would point at a file the artifact does not contain under that name.
+ */
+const OCR_CORE_URLS: Record<string, string> = {
+  "tesseract-core-simd-lstm.wasm.js": appAsset(
+    "models/tesseract/tesseract-core-simd-lstm.wasm.js",
+  ),
+  "tesseract-core-lstm.wasm.js": appAsset(
+    "models/tesseract/tesseract-core-lstm.wasm.js",
+  ),
+};
+
+function ocrCoreFileUrl(
+  variant: (typeof OCR_CORE_VARIANTS)[keyof typeof OCR_CORE_VARIANTS],
+): string {
+  return OCR_CORE_URLS[variant.name]!;
+}
+
+/**
  * The one core file tesseract is allowed to load. Ends in `js`, which is how
  * `getCore.js` decides to use the path verbatim instead of naming a variant.
+ * The file ships with the site under `public/models/tesseract/` — the same
+ * measured bytes the manifest discloses, served same-origin instead of from
+ * the tesseract.js CDN default.
  */
 export function ocrCoreUrl(): string {
-  return `${CDN}tesseract.js-core@7.0.0/${OCR_CORE.name}`;
+  return ocrCoreFileUrl(OCR_CORE);
+}
+
+/**
+ * The worker script tesseract is allowed to boot. Left to its default,
+ * tesseract.js loads `worker.min.js` from its own CDN; the shipped copy under
+ * `public/models/tesseract/` is the measured file this manifest discloses.
+ */
+export function ocrWorkerUrl(): string {
+  return appAsset("models/tesseract/worker.min.js");
 }
 
 const OCR_RUNTIME: ModelFileAsset[] = [
@@ -274,7 +306,7 @@ const OCR_RUNTIME: ModelFileAsset[] = [
     // tesseract.js fetches the worker script, the core and the traineddata
     // inside its own worker scope; a page-side interceptor cannot see those
     // requests, so the OCR call site is the gate for this channel.
-    url: `${CDN}tesseract.js@7.0.0/dist/worker.min.js`,
+    url: ocrWorkerUrl(),
     bytes: 111_307,
     label: "OCR worker",
     kind: "runtime",
@@ -288,7 +320,7 @@ const OCR_RUNTIME: ModelFileAsset[] = [
     storage: "remote",
   },
   {
-    url: `${CDN}tesseract.js-core@7.0.0/${OCR_CORE_FALLBACK.name}`,
+    url: ocrCoreFileUrl(OCR_CORE_FALLBACK),
     bytes: OCR_CORE_FALLBACK.bytes,
     label: `OCR runtime (${OCR_CORE_FALLBACK.word})`,
     kind: "runtime",
@@ -307,7 +339,7 @@ function ocrCapability(
     label,
     files: [
       {
-        url: `${CDN}@tesseract.js-data/${language}@1.0.0/4.0.0_best_int/${language}.traineddata.gz`,
+        url: appAsset(`models/tesseract/lang/${language}.traineddata.gz`),
         bytes: traineddataBytes,
         label: `${label} language data`,
         kind: "weights",

@@ -371,7 +371,9 @@ describe("the manifest is the one owner of a model URL", () => {
     expect(ocrLangPath("eng")).toBe(
       fileFor("ocr-eng", "English language data").url.replace(/\/eng\.traineddata\.gz$/, ""),
     );
-    expect(ocrLangPath("ind")).toContain("@tesseract.js-data/ind@1.0.0");
+    expect(ocrLangPath("ind")).toBe(
+      fileFor("ocr-ind", "Indonesian language data").url.replace(/\/ind\.traineddata\.gz$/, ""),
+    );
     expect(ocrLangPath("fra"), "unmeasured: the library default, and the gate refuses").toBeUndefined();
   });
 });
