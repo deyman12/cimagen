@@ -103,7 +103,12 @@ export async function storeModel(
   try {
     await vault.put(url, response.clone());
     const headerBytes = Number(response.headers.get("content-length"));
-    writeLedger(url, Number.isFinite(headerBytes) ? headerBytes : 0);
+    // No Content-Length means the size is unknown, not zero: leave the
+    // ledger without an entry, so listVaultEntries reports null (unknown)
+    // instead of a measured-looking 0.
+    if (Number.isFinite(headerBytes) && headerBytes > 0) {
+      writeLedger(url, headerBytes);
+    }
     return true;
   } catch {
     // Quota or an opaque response: serve this one from the network and say so
