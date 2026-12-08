@@ -114,6 +114,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/redact-brush/index.js"),
   },
   {
+    path: "/collage-maker",
+    loader: () => import("../features/collage-maker/index.js"),
+  },
+  {
     path: "/image-adjust",
     loader: () => import("../features/image-adjust/index.js"),
   },

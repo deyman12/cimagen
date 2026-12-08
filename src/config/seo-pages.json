@@ -231,6 +231,14 @@
       "image": "/cimagen/images/sample_redact_brush.webp"
     },
     {
+      "path": "collage-maker",
+      "pageKey": "collageMaker",
+      "title": "Collage Maker - Combine Photos into a Grid, Row or Column | CimaGen",
+      "description": "Combine up to nine photos into one collage in the browser: a grid, a single row or a single column, with a custom gap and background color. Nothing is uploaded.",
+      "keywords": "collage maker, photo grid, combine photos, photo collage, grid maker, browser collage",
+      "image": "/cimagen/images/sample_collage_maker.webp"
+    },
+    {
       "path": "image-adjust",
       "pageKey": "image-adjust",
       "title": "Image Adjust - Brightness, Contrast and White Balance | CimaGen",

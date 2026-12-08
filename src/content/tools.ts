@@ -340,6 +340,17 @@ export const tools: ToolDefinition[] = [
     tags: ["redact", "blur", "pixelate", "censor", "privacy", "screenshot"],
   },
   {
+    id: "collage-maker",
+    category: "Create",
+    title: "Collage Maker",
+    description:
+      "Combine up to nine photos into one collage: a grid, a single row or a single column, with a custom gap and background color.",
+    thumbnail: `${BASE}images/sample_collage_maker.webp`,
+    href: "/collage-maker",
+    icon: "layoutGrid",
+    tags: ["collage", "grid", "combine photos", "photo board", "layout"],
+  },
+  {
     id: "image-adjust",
     category: "Edit",
     title: "Image Adjust",
