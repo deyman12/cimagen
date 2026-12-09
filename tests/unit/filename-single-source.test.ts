@@ -123,7 +123,10 @@ describe("filename strip has one owner (PG-32)", () => {
    * Pinning the population is what turns "folded" from a vibe into a claim: 13
    * sites existed, 12 features called the owner at the fold; the four-tool
    * batch added two more consumers (image-splitter, redact-brush), so 14
-   * features now call the owner, and the owner calls it once for
+   * files called the owner; the converter wave added five more (the
+   * pdf-to-image, gif-maker and video-frame-extractor hooks, and both the
+   * lib and the hook of heic-to-jpg), so 19 files now call the owner, and
+   * the owner calls it once for
    * its own filename. A half-folded tree moves one of these numbers.
    */
   it("has every folded feature reaching the one owner", () => {
@@ -132,6 +135,9 @@ describe("filename strip has one owner (PG-32)", () => {
       "features importing stripExtension",
     ).toEqual([
       "src/features/duotone-creator/hooks/useDuotoneCreator.ts",
+      "src/features/gif-maker/hooks/useGifMaker.ts",
+      "src/features/heic-to-jpg/hooks/useHeicToJpg.ts",
+      "src/features/heic-to-jpg/lib/heicToJpg.ts",
       "src/features/ico-converter/hooks/useIcoConverter.ts",
       "src/features/image-compressor/hooks/useImageCompressor.ts",
       "src/features/image-resizer/lib/resizeBatch.ts",
@@ -140,9 +146,11 @@ describe("filename strip has one owner (PG-32)", () => {
       "src/features/meme-generator/lib/editorHelpers.ts",
       "src/features/metadata-viewer/lib/metadataExport.ts",
       "src/features/ocr-reader/lib/ocrExport.ts",
+      "src/features/pdf-to-image/hooks/usePdfToImage.ts",
       "src/features/redact-brush/hooks/useRedactBrush.ts",
       "src/features/statistic-frame-creator/hooks/useStatisticFrameCreator.ts",
       "src/features/svg-converter/hooks/useSvgConverter.ts",
+      "src/features/video-frame-extractor/hooks/useVideoFrameExtractor.ts",
       "src/features/wasted-creator/hooks/useWastedCreator.ts",
       "src/features/watermark-tool/lib/batchWatermark.ts",
     ]);
@@ -150,12 +158,12 @@ describe("filename strip has one owner (PG-32)", () => {
     const featureSites = CONSUMER_FILES.map((f) =>
       stripCallSites(join(ROOT, f)),
     );
-    // 12 files strip once; metadata-viewer and ocr-reader name two artifacts
+    // 17 files strip once; metadata-viewer and ocr-reader name two artifacts
     // each (json + txt / txt + json), which is why sites > files.
     expect(
       featureSites.reduce((a, b) => a + b, 0),
       "feature call sites",
-    ).toBe(16);
+    ).toBe(21);
     expect(
       stripCallSites(join(ROOT, OWNER)),
       "the owner's own downloadCanvas name",

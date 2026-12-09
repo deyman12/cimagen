@@ -339,10 +339,10 @@ const MODEL_ROWS = ["File", "KiB", "Fetched by"] as const;
 
 describe("IN-09: dependency load", () => {
   it("measures the population it is about to judge", () => {
-    expect(RUNTIME_DEPS.length, "runtime dependencies").toBe(25);
+    expect(RUNTIME_DEPS.length, "runtime dependencies").toBe(28);
     expect(DEV_DEPS.length, "devDependencies").toBe(16);
-    expect(DIRECT_TOTAL, "the row's 38 direct").toBe(41);
-    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(38);
+    expect(DIRECT_TOTAL, "the row's 38 direct").toBe(44);
+    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(42);
     expect(
       tableRows(DOC_TEXT, ["Package", "Version", "Imported by", "Load class"]).length,
       "rows in the docs/dependency-load.md dependency table",

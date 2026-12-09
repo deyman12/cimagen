@@ -166,7 +166,7 @@ type Card = {
 const card = (feature: string, name: string): string =>
   `${FOLDER}/${feature}/components/${name}`;
 
-/** The 31 export cards, in path order (24 folded + the seven born in the shell). */
+/** The 35 export cards, in path order (24 folded + the eleven born in the shell). */
 const CARDS: Card[] = [
   {
     file: card("advanced-cropper", "ExportCard.tsx"),
@@ -216,6 +216,20 @@ const CARDS: Card[] = [
     title: null,
     description:
       "Export is enabled once an image is uploaded. Preview updates live as you switch between duotone modes.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("gif-maker", "GifExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once at least one frame is uploaded. Every frame is encoded at the output size shown in the metadata, with its own 256-color palette.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("heic-to-jpg", "HeicExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once a photo is decoded. The export renders at the photo's full decoded size, not the scaled preview.",
     metadata: "exportMetadata",
   },
   {
@@ -350,6 +364,13 @@ const CARDS: Card[] = [
     metadata: "exportMetadata",
   },
   {
+    file: card("pdf-to-image", "PdfToImageExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once a PDF is loaded. Each page renders at the chosen scale; download pages one by one from the preview, or take them all in one ZIP.",
+    metadata: "exportMetadata",
+  },
+  {
     file: card("phlogo-creator", "PhLogoExportCard.tsx"),
     title: null,
     description:
@@ -394,6 +415,13 @@ const CARDS: Card[] = [
     metadata: "exportMetadata",
   },
   {
+    file: card("video-frame-extractor", "VideoExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once at least one frame is captured. Download frames one by one from the preview, or take them all in one ZIP.",
+    metadata: "exportMetadata",
+  },
+  {
     file: card("wasted-creator", "WastedExportCard.tsx"),
     title: null,
     description: "Export stays enabled only after you upload an image.",
@@ -429,9 +457,9 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
       "feature sources",
     ).toBeGreaterThan(100);
     expect(read(OWNER)).toContain("export default function CreatorExportCardShell");
-    expect(CARDS.length).toBe(31);
-    expect(new Set(CARDS.map((c) => c.file)).size).toBe(31);
-    expect(new Set(CARDS.map((c) => c.file.split("/")[2])).size).toBe(31);
+    expect(CARDS.length).toBe(35);
+    expect(new Set(CARDS.map((c) => c.file)).size).toBe(35);
+    expect(new Set(CARDS.map((c) => c.file.split("/")[2])).size).toBe(35);
     expect(FOLDED).toHaveLength(8);
     // The extractor the per-site arms are built on; if it matched nothing, every
     // wiring arm below would pass on an empty list.
@@ -471,12 +499,12 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     expect(carriers, "files writing the shell's own box class").toEqual([OWNER]);
   });
 
-  it("sees exactly the 31 measured export cards, so a 32nd cannot appear quietly", () => {
+  it("sees exactly the 35 measured export cards, so a 36th cannot appear quietly", () => {
     const live = ALL.filter((f) => /components\/\w*ExportCard\.tsx$/.test(f.rel))
       .map((f) => f.rel)
       .sort();
     expect(live).toEqual(CARD_FILES);
-    expect(live).toHaveLength(31);
+    expect(live).toHaveLength(35);
   });
 
   it("counts one shell per card, so none can be deleted instead of migrated", () => {
@@ -549,12 +577,12 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
 
   it("matches the prop adoption the rendered census measured", () => {
     // title: 1 of 31 (html-to-image). description: 30 of 31 (advanced-cropper has
-    // never had one). metadata: 30 of 31 (advanced-cropper renders no grid).
+    // never had one). metadata: 34 of 35 (advanced-cropper renders no grid).
     expect(CARDS.filter((c) => c.title !== null).map((c) => c.file)).toEqual([
       card("html-to-image", "HtmlExportCard.tsx"),
     ]);
-    expect(CARDS.filter((c) => c.description !== null)).toHaveLength(30);
-    expect(CARDS.filter((c) => c.metadata !== null)).toHaveLength(30);
+    expect(CARDS.filter((c) => c.description !== null)).toHaveLength(34);
+    expect(CARDS.filter((c) => c.metadata !== null)).toHaveLength(34);
     const byExpression = new Map<string, number>();
     CARDS.forEach((c) => {
       const key = c.metadata ?? "(none)";
@@ -562,7 +590,7 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     });
     expect([...byExpression.entries()].sort()).toEqual([
       ["(none)", 1],
-      ["exportMetadata", 26],
+      ["exportMetadata", 30],
       ["metadata", 3],
       ["statRows", 1],
     ]);

@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
  * guard keyed on file names or on the word "Export" goes blind the moment someone
  * names a file well. A site joins by shape: a `useState(false)` busy flag whose setter
  * is written **inside a `useEffect` that contains a `setTimeout`**, in a feature that
- * also downloads something. That single rule finds **25** features. `isDirty` and
+ * also downloads something. That single rule finds **26** features. `isDirty` and
  * `isDragging` are excluded because their setters live in other effects; the remaining
  * output-state features and the four export-time producers are excluded by *named
  * exemption*, each with a structural proof.
@@ -50,7 +50,7 @@ import { describe, expect, it } from "vitest";
  * one: its gate *already* mentioned `preview.isProcessing` — the gate arm was green
  * while the placement arm was red, which is exactly why the guard holds both.
  *
- * Six remain exempt, and the proof is a different kind. Each re-derives the artifact
+ * Seven remain exempt, and the proof is a different kind. Each re-derives the artifact
  * inside the export handler, like `advanced-cropper` scales at export time, so their
  * download cannot be one frame behind. A gate that reads a *produced value* is not a
  * freshness claim — six routes just paid for that sentence.
@@ -187,6 +187,7 @@ const EXEMPT: Array<{ feature: string; producer: string; why: string }> = [
   { feature: "image-to-line-art", producer: "createLineArtExportCanvas", why: "traces again at export" },
   { feature: "meme-generator", producer: "renderMeme", why: "renders the export canvas on click" },
   { feature: "collage-maker", producer: "renderCollage", why: "renders every cell again at export" },
+  { feature: "gif-maker", producer: "encodeGif", why: "re-renders and re-encodes every frame on export" },
   { feature: "redact-brush", producer: "renderRedacted", why: "re-applies every region at full size on export" },
 ];
 

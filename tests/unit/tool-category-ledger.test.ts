@@ -67,6 +67,10 @@ const TAXONOMY: [string, ToolCategory][] = [
   ["meme-generator", "Create"],
   ["watermark-tool", "Edit"],
   ["background-remover", "Edit"],
+  ["pdf-to-image", "Convert"],
+  ["heic-to-jpg", "Convert"],
+  ["gif-maker", "Convert"],
+  ["video-frame-extractor", "Convert"],
 ];
 
 const authoredIds = TAXONOMY.map(([id]) => id);
@@ -105,7 +109,7 @@ describe("tool category ledger", () => {
     );
     expect(Object.fromEntries(counts)).toEqual({
       Create: 10,
-      Convert: 5,
+      Convert: 9,
       Edit: 10,
       Read: 3,
       Encode: 8,

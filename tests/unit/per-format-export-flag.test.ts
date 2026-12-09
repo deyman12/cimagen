@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..", "..");
 const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
 
-/** The twenty-two declaring sites: thirteen from the Phase 30 census
+/** The twenty-three declaring sites: thirteen from the Phase 30 census
  * (p30-census5.json), plus the three R6-2 Pattern-A outliers (advanced-cropper,
  * background-remover, face-blur) that had a hand-rolled `isExporting` boolean and
  * the two R6-2 Pattern-B tools (image-compressor, image-resizer) that were
@@ -51,6 +51,7 @@ const SITES = [
   "src/features/collage-maker/hooks/useCollageMaker.ts",
   "src/features/image-splitter/hooks/useImageSplitter.ts",
   "src/features/redact-brush/hooks/useRedactBrush.ts",
+  "src/features/heic-to-jpg/hooks/useHeicToJpg.ts",
 ].sort();
 
 function sourceFiles(dir: string): string[] {
@@ -83,7 +84,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 describe("usePerFormatExportFlag owns the per-format export map", () => {
-  it("is used by exactly the twenty-two sites the census found", () => {
+  it("is used by exactly the twenty-three sites the census found", () => {
     const users = ALL
       .filter(
         ({ rel, text }) =>
@@ -155,8 +156,10 @@ describe("the B13 ordering survives the migration", () => {
     // generator cleared the flag in both arms of its `canvas.toBlob` callback, and
     // PG-37 folded those arms into one exit because the release must be the last
     // word *and* precede `endExport` — a split pair of clear sites is how that
-    // ordering gets lost.
-    expect(totals).toEqual({ claims: 23, releases: 23, begins: 22, ends: 22 });
+    // ordering gets lost. The converter wave's HEIC export is the 23rd site:
+    // one handler, one claim, one release, one begin, one end, so all four
+    // totals move together (24/24/23/23).
+    expect(totals).toEqual({ claims: 24, releases: 24, begins: 23, ends: 23 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {

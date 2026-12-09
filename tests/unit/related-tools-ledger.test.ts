@@ -190,12 +190,12 @@ describe("related tools ledger (IN-10 / HD-05)", () => {
   });
 
   it("resolves the tools with no authored relation to nothing at all", () => {
-    // The other half of "opt-in": 26 of 36 tools have no edge, and the card must
+    // The other half of "opt-in": 30 of 40 tools have no edge, and the card must
     // not be handed a fabricated neighbour to fill the space.
     const unlinked = tools
       .map((tool) => tool.id)
       .filter((id) => !(id in toolRelationships));
-    expect(unlinked).toHaveLength(26);
+    expect(unlinked).toHaveLength(30);
     for (const id of ["ocr-reader", "watermark-tool", "pdf-converter"]) {
       expect(getRelatedTools(id), id).toEqual([]);
     }
