@@ -233,7 +233,7 @@ export default function useGifMaker() {
           height: imageData.height,
         });
       }
-      const blob = encodeGif(pixels, delayMs, loop);
+      const blob = await encodeGif(pixels, delayMs, loop);
       const base = frames[0] ? stripExtension(frames[0].filename) : "animation";
       downloadBlob(blob, `${base || "animation"}.gif`);
       setIsDirty(false);

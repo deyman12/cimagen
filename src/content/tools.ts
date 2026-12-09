@@ -147,50 +147,6 @@ export const tools: ToolDefinition[] = [
     tags: ["pdf", "document", "converter", "images to pdf", "pages"],
   },
   {
-    id: "pdf-to-image",
-    category: "Convert",
-    title: "PDF to Image",
-    description:
-      "Render every page of a PDF to a PNG or JPG image: pick a render scale, download pages one by one or all together as a ZIP.",
-    thumbnail: `${BASE}images/sample_pdf_to_image.webp`,
-    href: "/pdf-to-image",
-    icon: "fileImage",
-    tags: ["pdf", "pages", "render", "pdf to png", "pdf to jpg", "document"],
-  },
-  {
-    id: "heic-to-jpg",
-    category: "Convert",
-    title: "HEIC to JPG",
-    description:
-      "Convert a HEIC or HEIF photo to a JPG, PNG or WebP image at its full decoded size, right in the browser.",
-    thumbnail: `${BASE}images/sample_heic_to_jpg.webp`,
-    href: "/heic-to-jpg",
-    icon: "smartphone",
-    tags: ["heic", "heif", "iphone", "jpg", "converter", "photo"],
-  },
-  {
-    id: "gif-maker",
-    category: "Convert",
-    title: "GIF Maker",
-    description:
-      "Turn a queue of images into one animated GIF: set the frame delay and output size, and choose whether it loops.",
-    thumbnail: `${BASE}images/sample_gif_maker.webp`,
-    href: "/gif-maker",
-    icon: "layers",
-    tags: ["gif", "animation", "frames", "animated", "converter"],
-  },
-  {
-    id: "video-frame-extractor",
-    category: "Convert",
-    title: "Video Frame Extractor",
-    description:
-      "Capture still frames from a video at chosen timestamps: download them one by one or all together as a ZIP.",
-    thumbnail: `${BASE}images/sample_video_frame_extractor.webp`,
-    href: "/video-frame-extractor",
-    icon: "image",
-    tags: ["video", "frames", "capture", "stills", "screenshot"],
-  },
-  {
     id: "svg-converter",
     category: "Convert",
     title: "Image to SVG",
@@ -509,6 +465,50 @@ export const tools: ToolDefinition[] = [
       "offline",
       "editor",
     ],
+  },
+  {
+    id: "pdf-to-image",
+    category: "Convert",
+    title: "PDF to Image",
+    description:
+      "Render every page of a PDF to a PNG or JPG image: pick a render scale, download pages one by one or all together as a ZIP.",
+    thumbnail: `${BASE}images/sample_pdf_to_image.webp`,
+    href: "/pdf-to-image",
+    icon: "fileImage",
+    tags: ["pdf", "pages", "render", "pdf to png", "pdf to jpg", "document"],
+  },
+  {
+    id: "heic-to-jpg",
+    category: "Convert",
+    title: "HEIC to JPG",
+    description:
+      "Convert a HEIC or HEIF photo to a JPG, PNG or WebP image at its full decoded size, right in the browser.",
+    thumbnail: `${BASE}images/sample_heic_to_jpg.webp`,
+    href: "/heic-to-jpg",
+    icon: "smartphone",
+    tags: ["heic", "heif", "iphone", "jpg", "converter", "photo"],
+  },
+  {
+    id: "gif-maker",
+    category: "Convert",
+    title: "GIF Maker",
+    description:
+      "Turn a queue of images into one animated GIF: set the frame delay and output size, and choose whether it loops.",
+    thumbnail: `${BASE}images/sample_gif_maker.webp`,
+    href: "/gif-maker",
+    icon: "layers",
+    tags: ["gif", "animation", "frames", "animated", "converter"],
+  },
+  {
+    id: "video-frame-extractor",
+    category: "Convert",
+    title: "Video Frame Extractor",
+    description:
+      "Capture still frames from a video at chosen timestamps: download them one by one or all together as a ZIP.",
+    thumbnail: `${BASE}images/sample_video_frame_extractor.webp`,
+    href: "/video-frame-extractor",
+    icon: "image",
+    tags: ["video", "frames", "capture", "stills", "screenshot"],
   },
 ];
 

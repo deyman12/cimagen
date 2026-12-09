@@ -113,11 +113,11 @@ export interface GifFramePixels {
  * 256-color palette; `repeat` is written on the first frame only
  * (0 loops forever, -1 plays once).
  */
-export function encodeGif(
+export async function encodeGif(
   frames: GifFramePixels[],
   delayMs: number,
   loop: boolean,
-): Blob {
+): Promise<Blob> {
   if (frames.length === 0) throw new Error("A GIF needs at least one frame.");
   const gif = GIFEncoder();
   const delay = clampFrameDelay(delayMs);
