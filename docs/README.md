@@ -1,7 +1,7 @@
 # CimaGen Documentation
 
 Public engineering documentation for CimaGen, a static client-side image
-processing toolkit (36 browser tools) built with React 19 and Vite 7 and
+processing toolkit (40 browser tools) built with React 19 and Vite 7 and
 deployed to GitHub Pages.
 
 | Document | Contents |

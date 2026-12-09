@@ -234,6 +234,37 @@ release boundary, because no release has been cut.
   screenshots of the built pages. The census ledgers were re-pinned by measurement throughout (catalogue
   32→36, registry locs 34→38, export cards 27→31, paste features 24→27, per-format flag sites 19→22,
   tryBegin sites 29→34, unlinked tools 22→26, among others).
+- **PDF to Image (`/pdf-to-image`)** — the 37th tool, and the first of a four-tool converter wave. Every
+  page of a PDF rendered to a PNG or JPG at a selectable scale (72–216 DPI, measured against the page's
+  own point size), downloadable one by one or all together as one ZIP with zero-padded page names. The
+  renderer is `pdfjs-dist`, imported lazily inside the feature with its worker bundled same-origin
+  through Vite's `?url` handling, so no other route pays for it; it is inventoried in
+  `docs/dependency-load.md`. A file that cannot be read as a PDF — damaged or password-protected — lands
+  on an explicit error state rather than a blank grid.
+- **HEIC to JPG (`/heic-to-jpg`)** — the 38th tool. A HEIC or HEIF photo (the format iPhones save, which
+  browsers cannot open) decoded in the browser and exported as JPG, PNG, or WebP at its full decoded
+  size. The decoder is `heic2any`, likewise lazy and route-local. A file holding several images converts
+  the first and says how many it held; a file the decoder cannot read lands on the same kind of explicit
+  error state. The browser suite pins the decode with a real 128 × 128 HEIC fixture rather than a
+  stand-in, so a decoder that substituted a thumbnail would fail the number.
+- **GIF Maker (`/gif-maker`)** — the 39th tool. A queue of up to thirty images encoded as one animated
+  GIF: frame delay, an output-size cap that only ever scales down, and a loop toggle. Frames share the
+  first frame's shape (later frames are center-cropped to it) and each is encoded with its own 256-color
+  palette through `gifenc`, a small pure-JS encoder that is this wave's third and last new dependency.
+  The queue mirrors the collage maker's multi-file picker, and the shared file hook adds the paste door —
+  a pasted image joins the same queue — which makes this the wave's only new paste route. The export
+  re-renders and re-encodes every frame inside the handler, the structural exemption the render-gate
+  census names.
+- **Video Frame Extractor (`/video-frame-extractor`)** — the 40th tool, and the wave's only tool with no
+  new dependency: capture is a `<video>` seek plus a canvas draw. Still frames are captured as PNG at the
+  video's own resolution, at timestamps set by a slider or by percentage presets, and download one by
+  one or all together as a ZIP. The last fraction of a second cannot be seeked to in some files, so
+  captures near the end land just before it — the settings card says so rather than letting the final
+  preset look broken. All four tools in this wave join the honestly unlinked — no authored discovery
+  edges — and their catalogue thumbnails are generated compositions rather than screenshots of the
+  built pages. The census ledgers were re-pinned by measurement throughout (catalogue 36→40, registry
+  locs 38→42, Convert group 5→9, export cards 31→35, paste features 27→28, per-format flag sites 22→23,
+  tryBegin sites 34→39, unlinked tools 26→30, runtime dependencies 25→28, among others).
 - **Watermark layer visibility (`/watermark-tool`)** — the renderer has honoured `WatermarkLayer.hidden` since the
   migration: a hidden layer returns no bound, so it paints no ink and gains no drag handles. **Nothing in the app could
   ever set that flag.** This ships the surface, not the behaviour — the layer list's existing icon-button shape (the row

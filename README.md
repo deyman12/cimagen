@@ -1,6 +1,6 @@
 # CimaGen
 
-Static client-side image processing toolkit of 36 browser tools built with
+Static client-side image processing toolkit of 40 browser tools built with
 React 19, TypeScript and Vite 7, deployed to GitHub Pages. Each route exposes a
 focused browser tool for image transformation, export, inspection, or
 generation. All image data is processed entirely in the browser — files are
@@ -78,6 +78,10 @@ The project is intentionally designed around static hosting. It does not depend 
 | 34 | <img src="public/images/sample_collage_maker.webp" alt="Collage Maker" width="120"> | Collage Maker | Combine up to nine images into a grid, row, or column collage with adjustable gaps and background color, exported as one image. | [Open](https://motebaya.github.io/cimagen/collage-maker) |
 | 35 | <img src="public/images/sample_qr_code_studio.webp" alt="QR Code Studio" width="120"> | QR Code Studio | Create QR codes from any text or link with custom colors and sizes, and scan QR codes from uploaded or pasted images — all on the device. | [Open](https://motebaya.github.io/cimagen/qr-code-studio) |
 | 36 | <img src="public/images/sample_image_adjust.webp" alt="Image Adjust" width="120"> | Image Adjust | Adjust white balance, brightness, contrast, saturation, and hue in one pass, then download the result at its original size as PNG, JPG, or WebP. | [Open](https://motebaya.github.io/cimagen/image-adjust) |
+| 37 | <img src="public/images/sample_pdf_to_image.webp" alt="PDF to Image" width="120"> | PDF to Image | Render every page of a PDF to a PNG or JPG image at a selectable scale from 72 to 216 DPI. Download pages one by one, or all together as a ZIP. | [Open](https://motebaya.github.io/cimagen/pdf-to-image) |
+| 38 | <img src="public/images/sample_heic_to_jpg.webp" alt="HEIC to JPG" width="120"> | HEIC to JPG | Convert HEIC or HEIF photos — the format iPhones save — to JPG, PNG, or WebP at full size, decoded entirely in the browser. | [Open](https://motebaya.github.io/cimagen/heic-to-jpg) |
+| 39 | <img src="public/images/sample_gif_maker.webp" alt="GIF Maker" width="120"> | GIF Maker | Turn a queue of up to thirty images into one animated GIF with a custom frame delay, an output-size cap, and a loop toggle. | [Open](https://motebaya.github.io/cimagen/gif-maker) |
+| 40 | <img src="public/images/sample_video_frame_extractor.webp" alt="Video Frame Extractor" width="120"> | Video Frame Extractor | Capture still frames from a video at chosen timestamps, by slider or percentage presets, and download them one by one or as a ZIP. | [Open](https://motebaya.github.io/cimagen/video-frame-extractor) |
 
 ## How It Works
 
