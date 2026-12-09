@@ -180,6 +180,17 @@ export const tools: ToolDefinition[] = [
     tags: ["gif", "animation", "frames", "animated", "converter"],
   },
   {
+    id: "video-frame-extractor",
+    category: "Convert",
+    title: "Video Frame Extractor",
+    description:
+      "Capture still frames from a video at chosen timestamps: download them one by one or all together as a ZIP.",
+    thumbnail: `${BASE}images/sample_video_frame_extractor.webp`,
+    href: "/video-frame-extractor",
+    icon: "image",
+    tags: ["video", "frames", "capture", "stills", "screenshot"],
+  },
+  {
     id: "svg-converter",
     category: "Convert",
     title: "Image to SVG",

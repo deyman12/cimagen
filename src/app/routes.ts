@@ -69,6 +69,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/gif-maker/index.js"),
   },
   {
+    path: "/video-frame-extractor",
+    loader: () => import("../features/video-frame-extractor/index.js"),
+  },
+  {
     path: "/svg-converter",
     loader: () => import("../features/svg-converter/index.js"),
   },

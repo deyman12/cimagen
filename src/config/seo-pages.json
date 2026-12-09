@@ -135,6 +135,14 @@
       "image": "/cimagen/images/sample_gif_maker.webp"
     },
     {
+      "path": "video-frame-extractor",
+      "pageKey": "videoFrameExtractor",
+      "title": "Video Frame Extractor - Capture Still Frames from a Video | CimaGen",
+      "description": "Capture still frames from a video at chosen timestamps in the browser: seek by slider or percentage presets, download frames one by one or all together as a ZIP. Nothing is uploaded.",
+      "keywords": "video frame extractor, capture frame from video, video to image, video stills, grab video frames, browser video",
+      "image": "/cimagen/images/sample_video_frame_extractor.webp"
+    },
+    {
       "path": "svg-converter",
       "pageKey": "svgConverter",
       "title": "Image to SVG Converter - Vector Graphics Generator | CimaGen",
