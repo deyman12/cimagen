@@ -31,7 +31,7 @@ test.describe("heic-to-jpg: the tool surface", () => {
     const jpg = await downloadBytes(page, () => jpgButton.click(), {
       extension: "jpg",
     });
-    expect(jpg.suggestedFilename).toBe("photo.jpg");
+    expect(jpg.name).toBe("photo.jpg");
     const print = await fingerprintImage(page, jpg.bytes);
     expect([print.width, print.height]).toEqual([128, 128]);
 

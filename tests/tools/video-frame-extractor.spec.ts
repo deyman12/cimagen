@@ -42,7 +42,7 @@ test.describe("video-frame-extractor: the tool surface", () => {
     const single = await downloadBytes(page, () => firstDownload.click(), {
       extension: "png",
     });
-    expect(single.suggestedFilename).toBe("clip_frame-01_at-0.0s.png");
+    expect(single.name).toBe("clip_frame-01_at-0.0s.png");
     const print = await fingerprintImage(page, single.bytes);
     expect([print.width, print.height]).toEqual([320, 240]);
 

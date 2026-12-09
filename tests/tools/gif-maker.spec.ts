@@ -35,7 +35,7 @@ test.describe("gif-maker: the tool surface", () => {
     const gif = await downloadBytes(page, () => gifButton.click(), {
       extension: "gif",
     });
-    expect(gif.suggestedFilename).toBe("small-image.gif");
+    expect(gif.name).toBe("small-image.gif");
     expect(gif.bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
     const print = await fingerprintImage(page, gif.bytes);
     expect([print.width, print.height]).toEqual([128, 128]);

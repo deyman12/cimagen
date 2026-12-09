@@ -48,7 +48,7 @@ test.describe("pdf-to-image: the tool surface", () => {
     const single = await downloadBytes(page, () => pageOne.click(), {
       extension: "png",
     });
-    expect(single.suggestedFilename).toBe("fixture_page-01.png");
+    expect(single.name).toBe("fixture_page-01.png");
     const print = await fingerprintImage(page, single.bytes);
     expect([print.width, print.height]).toEqual([595, 842]);
 
