@@ -119,6 +119,14 @@
       "image": "/cimagen/images/sample_pdf_to_image.webp"
     },
     {
+      "path": "heic-to-jpg",
+      "pageKey": "heicToJpg",
+      "title": "HEIC to JPG Converter - Convert iPhone Photos in the Browser | CimaGen",
+      "description": "Convert HEIC and HEIF photos to JPG, PNG or WebP in the browser at full size. The file is decoded on your device; nothing is uploaded.",
+      "keywords": "heic to jpg, heif converter, iphone photo converter, heic to png, open heic, browser heic",
+      "image": "/cimagen/images/sample_heic_to_jpg.webp"
+    },
+    {
       "path": "svg-converter",
       "pageKey": "svgConverter",
       "title": "Image to SVG Converter - Vector Graphics Generator | CimaGen",

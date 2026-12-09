@@ -158,6 +158,17 @@ export const tools: ToolDefinition[] = [
     tags: ["pdf", "pages", "render", "pdf to png", "pdf to jpg", "document"],
   },
   {
+    id: "heic-to-jpg",
+    category: "Convert",
+    title: "HEIC to JPG",
+    description:
+      "Convert a HEIC or HEIF photo to a JPG, PNG or WebP image at its full decoded size, right in the browser.",
+    thumbnail: `${BASE}images/sample_heic_to_jpg.webp`,
+    href: "/heic-to-jpg",
+    icon: "smartphone",
+    tags: ["heic", "heif", "iphone", "jpg", "converter", "photo"],
+  },
+  {
     id: "svg-converter",
     category: "Convert",
     title: "Image to SVG",
