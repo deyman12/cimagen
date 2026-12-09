@@ -65,6 +65,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/heic-to-jpg/index.js"),
   },
   {
+    path: "/gif-maker",
+    loader: () => import("../features/gif-maker/index.js"),
+  },
+  {
     path: "/svg-converter",
     loader: () => import("../features/svg-converter/index.js"),
   },

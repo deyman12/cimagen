@@ -169,6 +169,17 @@ export const tools: ToolDefinition[] = [
     tags: ["heic", "heif", "iphone", "jpg", "converter", "photo"],
   },
   {
+    id: "gif-maker",
+    category: "Convert",
+    title: "GIF Maker",
+    description:
+      "Turn a queue of images into one animated GIF: set the frame delay and output size, and choose whether it loops.",
+    thumbnail: `${BASE}images/sample_gif_maker.webp`,
+    href: "/gif-maker",
+    icon: "layers",
+    tags: ["gif", "animation", "frames", "animated", "converter"],
+  },
+  {
     id: "svg-converter",
     category: "Convert",
     title: "Image to SVG",

@@ -127,6 +127,14 @@
       "image": "/cimagen/images/sample_heic_to_jpg.webp"
     },
     {
+      "path": "gif-maker",
+      "pageKey": "gifMaker",
+      "title": "GIF Maker - Turn Images into an Animated GIF | CimaGen",
+      "description": "Combine a queue of images into one animated GIF in the browser: set the frame delay and output size, choose whether it loops, and download the animation. Nothing is uploaded.",
+      "keywords": "gif maker, animated gif, images to gif, gif creator, gif from photos, browser gif",
+      "image": "/cimagen/images/sample_gif_maker.webp"
+    },
+    {
       "path": "svg-converter",
       "pageKey": "svgConverter",
       "title": "Image to SVG Converter - Vector Graphics Generator | CimaGen",
