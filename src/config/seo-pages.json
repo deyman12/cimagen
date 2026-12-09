@@ -111,6 +111,14 @@
       "image": "/cimagen/images/sample-imagetopdf.webp"
     },
     {
+      "path": "pdf-to-image",
+      "pageKey": "pdfToImage",
+      "title": "PDF to Image Converter - Render PDF Pages to PNG or JPG | CimaGen",
+      "description": "Render every page of a PDF to a PNG or JPG image in the browser: pick a render scale from 72 to 216 DPI, download pages one by one or all together as a ZIP. Nothing is uploaded.",
+      "keywords": "pdf to image, pdf to png, pdf to jpg, render pdf pages, pdf page images, browser pdf converter",
+      "image": "/cimagen/images/sample_pdf_to_image.webp"
+    },
+    {
       "path": "svg-converter",
       "pageKey": "svgConverter",
       "title": "Image to SVG Converter - Vector Graphics Generator | CimaGen",

@@ -147,6 +147,17 @@ export const tools: ToolDefinition[] = [
     tags: ["pdf", "document", "converter", "images to pdf", "pages"],
   },
   {
+    id: "pdf-to-image",
+    category: "Convert",
+    title: "PDF to Image",
+    description:
+      "Render every page of a PDF to a PNG or JPG image: pick a render scale, download pages one by one or all together as a ZIP.",
+    thumbnail: `${BASE}images/sample_pdf_to_image.webp`,
+    href: "/pdf-to-image",
+    icon: "fileImage",
+    tags: ["pdf", "pages", "render", "pdf to png", "pdf to jpg", "document"],
+  },
+  {
     id: "svg-converter",
     category: "Convert",
     title: "Image to SVG",

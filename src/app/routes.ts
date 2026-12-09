@@ -57,6 +57,10 @@ export const appRoutes: readonly AppRoute[] = [
   { path: "/ico-converter", loader: () => import("../features/ico-converter/index.js") },
   { path: "/pdf-converter", loader: () => import("../features/pdf-converter/index.js") },
   {
+    path: "/pdf-to-image",
+    loader: () => import("../features/pdf-to-image/index.js"),
+  },
+  {
     path: "/svg-converter",
     loader: () => import("../features/svg-converter/index.js"),
   },
