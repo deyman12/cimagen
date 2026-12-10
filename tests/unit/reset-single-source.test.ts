@@ -118,7 +118,7 @@ describe("every settings-owning feature owns a way back", () => {
     expect(unreset, "features with settings state and no reset").toEqual([]);
   });
 
-  it("the adoption is the fifteen parameter panels the item measured", () => {
+  it("the adoption is the sixteen parameter panels the item measured", () => {
     expect(adoptingFeatures).toEqual([
       "background-remover",
       "bluearchive-logo",
@@ -134,6 +134,7 @@ describe("every settings-owning feature owns a way back", () => {
       "image-to-pixel",
       "image-upscaler",
       "lowres-generator",
+      "passport-photo-maker",
       "pdf-converter",
     ]);
   });
@@ -399,7 +400,7 @@ describe("the primitive keeps both of its halves", () => {
   });
 
   /** The extractor has to actually find the objects, or the arm above is vacuous. */
-  it("the nesting extractor sees all fifteen defaults", () => {
+  it("the nesting extractor sees all sixteen defaults", () => {
     const found = adoptingFeatures.filter((feature) =>
       filesOf(feature).some((rel) =>
         /const DEFAULT_[A-Z0-9_]*SETTINGS[^=]*=\s*\{/.test(read(rel)),

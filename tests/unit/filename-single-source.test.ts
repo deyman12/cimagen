@@ -151,6 +151,7 @@ describe("filename strip has one owner (PG-32)", () => {
       "src/features/meme-generator/lib/editorHelpers.ts",
       "src/features/metadata-viewer/lib/metadataExport.ts",
       "src/features/ocr-reader/lib/ocrExport.ts",
+      "src/features/passport-photo-maker/hooks/usePassportPhotoMaker.ts",
       "src/features/pdf-to-image/hooks/usePdfToImage.ts",
       "src/features/redact-brush/hooks/useRedactBrush.ts",
       "src/features/statistic-frame-creator/hooks/useStatisticFrameCreator.ts",
@@ -163,12 +164,12 @@ describe("filename strip has one owner (PG-32)", () => {
     const featureSites = CONSUMER_FILES.map((f) =>
       stripCallSites(join(ROOT, f)),
     );
-    // 20 files strip once; metadata-viewer and ocr-reader name two artifacts
+    // 21 files strip once; metadata-viewer and ocr-reader name two artifacts
     // each (json + txt / txt + json), which is why sites > files.
     expect(
       featureSites.reduce((a, b) => a + b, 0),
       "feature call sites",
-    ).toBe(24);
+    ).toBe(25);
     expect(
       stripCallSites(join(ROOT, OWNER)),
       "the owner's own downloadCanvas name",

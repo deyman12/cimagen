@@ -74,6 +74,9 @@ const TAXONOMY: [string, ToolCategory][] = [
   ["image-diff-checker", "Read"],
   ["color-picker", "Read"],
   ["image-histogram", "Read"],
+  ["screenshot-beautifier", "Create"],
+  ["before-after-combiner", "Create"],
+  ["passport-photo-maker", "Create"],
 ];
 
 const authoredIds = TAXONOMY.map(([id]) => id);
@@ -111,7 +114,7 @@ describe("tool category ledger", () => {
         [category, tools.filter((tool) => tool.category === category).length] as const,
     );
     expect(Object.fromEntries(counts)).toEqual({
-      Create: 10,
+      Create: 13,
       Convert: 9,
       Edit: 10,
       Read: 6,

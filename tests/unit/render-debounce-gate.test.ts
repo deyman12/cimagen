@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
  * guard keyed on file names or on the word "Export" goes blind the moment someone
  * names a file well. A site joins by shape: a `useState(false)` busy flag whose setter
  * is written **inside a `useEffect` that contains a `setTimeout`**, in a feature that
- * also downloads something. That single rule finds **26** features. `isDirty` and
+ * also downloads something. That single rule finds **29** features. `isDirty` and
  * `isDragging` are excluded because their setters live in other effects; the remaining
  * output-state features and the four export-time producers are excluded by *named
  * exemption*, each with a structural proof.
@@ -45,7 +45,7 @@ import { describe, expect, it } from "vitest";
  * `/image-to-ansi-art` 92–100, `/image-to-ascii` 91–92, `/image-to-emoji-mosaic`
  * 77–82, `/image-to-pixel` 77–88, `/lowres-generator` 76–87; control **enabled on
  * arrival 18/18**, and `lowres-face-photo.png` came back carrying
- * `lowres-text-image.png`'s sha `6a6bf49d`). They are gated now, so nineteen sites
+ * `lowres-text-image.png`'s sha `6a6bf49d`). They are gated now, so twenty sites
  * pass both arms. `lowres-generator` is the case that proves the arms are two and not
  * one: its gate *already* mentioned `preview.isProcessing` — the gate arm was green
  * while the placement arm was red, which is exactly why the guard holds both.
@@ -189,6 +189,8 @@ const EXEMPT: Array<{ feature: string; producer: string; why: string }> = [
   { feature: "collage-maker", producer: "renderCollage", why: "renders every cell again at export" },
   { feature: "gif-maker", producer: "encodeGif", why: "re-renders and re-encodes every frame on export" },
   { feature: "redact-brush", producer: "renderRedacted", why: "re-applies every region at full size on export" },
+  { feature: "screenshot-beautifier", producer: "renderScreenshot", why: "renders the backdrop, frame and shadow again at export" },
+  { feature: "before-after-combiner", producer: "renderCombine", why: "renders the pair again at export" },
 ];
 
 const EXEMPT_FEATURES = EXEMPT.map((e) => e.feature).sort();
@@ -205,6 +207,9 @@ const SCALES_AT_EXPORT = "advanced-cropper";
 /**
  * The nine creator routes PG-35 measured, the `image-adjust` precedent,
  * `html-to-image` (PG-25) and the six produced-value routes PG-39 measured 18/18 stale.
+ * The passport photo maker joined with the Create wave: its export resamples
+ * the stored segmentation result rather than re-running the pipeline, so it
+ * gates on its processing flag like the produced-value routes.
  */
 const GATED_FEATURES = [
   "blackpink-creator",
@@ -219,6 +224,7 @@ const GATED_FEATURES = [
   "image-to-pixel",
   "lowres-generator",
   "paperwriter-creator",
+  "passport-photo-maker",
   "phlogo-creator",
   "pokemon-card-creator",
   "qr-code-studio",
@@ -283,7 +289,7 @@ describe("PG-35/PG-39: a debounced render gates the export it feeds", () => {
     ).toEqual([...GATED_FEATURES, ...EXEMPT_FEATURES].sort());
   });
 
-  it("holds the nineteen gated routes the three phases measured, no more and no fewer", () => {
+  it("holds the twenty gated routes the phases measured, no more and no fewer", () => {
     expect(
       [...new Set(gated.map((c) => c.feature))].sort(),
       `gated sites:\n${gated.map((c) => `  ${describeSite(c)}`).join("\n")}`,

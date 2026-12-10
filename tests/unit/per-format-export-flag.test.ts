@@ -21,13 +21,15 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..", "..");
 const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
 
-/** The twenty-three declaring sites: thirteen from the Phase 30 census
+/** The twenty-six declaring sites: thirteen from the Phase 30 census
  * (p30-census5.json), plus the three R6-2 Pattern-A outliers (advanced-cropper,
  * background-remover, face-blur) that had a hand-rolled `isExporting` boolean and
  * the two R6-2 Pattern-B tools (image-compressor, image-resizer) that were
  * already per-format in state but swapped every sibling's label on one flag,
  * plus the three tools added with the four-tool batch (collage-maker,
- * image-splitter, redact-brush). */
+ * image-splitter, redact-brush), the converter wave's HEIC export, and the
+ * three tools of the create wave (screenshot-beautifier,
+ * before-after-combiner, passport-photo-maker). */
 const SITES = [
   "src/features/advanced-cropper/hooks/useAdvancedCropper.ts",
   "src/features/background-remover/hooks/useBackgroundRemovalExport.ts",
@@ -52,6 +54,9 @@ const SITES = [
   "src/features/image-splitter/hooks/useImageSplitter.ts",
   "src/features/redact-brush/hooks/useRedactBrush.ts",
   "src/features/heic-to-jpg/hooks/useHeicToJpg.ts",
+  "src/features/screenshot-beautifier/hooks/useScreenshotBeautifier.ts",
+  "src/features/before-after-combiner/hooks/useBeforeAfterCombiner.ts",
+  "src/features/passport-photo-maker/hooks/usePassportPhotoMaker.ts",
 ].sort();
 
 function sourceFiles(dir: string): string[] {
@@ -84,7 +89,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 describe("usePerFormatExportFlag owns the per-format export map", () => {
-  it("is used by exactly the twenty-three sites the census found", () => {
+  it("is used by exactly the twenty-six sites the census found", () => {
     const users = ALL
       .filter(
         ({ rel, text }) =>
@@ -158,8 +163,12 @@ describe("the B13 ordering survives the migration", () => {
     // word *and* precede `endExport` — a split pair of clear sites is how that
     // ordering gets lost. The converter wave's HEIC export is the 23rd site:
     // one handler, one claim, one release, one begin, one end, so all four
-    // totals move together (24/24/23/23).
-    expect(totals).toEqual({ claims: 24, releases: 24, begins: 23, ends: 23 });
+    // totals move together (24/24/23/23). The create wave added three sites:
+    // the beautifier and the combiner move all four totals together, and the
+    // passport maker claims the ref a second time for its print sheet, which
+    // flies on the ref alone like the splitter's per-tile download, so
+    // claims and releases run two ahead of the flag pair (28/28/26/26).
+    expect(totals).toEqual({ claims: 28, releases: 28, begins: 26, ends: 26 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {

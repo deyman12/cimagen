@@ -595,6 +595,7 @@ describe("whole-image canvas families are measured and the identical half has on
       "src/features/image-to-pixel/hooks/usePixelPreview.ts",
       "src/features/image-upscaler/hooks/useImageUpscaler.ts",
       "src/features/meme-generator/hooks/useMemeEditor.ts",
+      "src/features/passport-photo-maker/hooks/usePassportPhotoMaker.ts",
       "src/features/watermark-tool/hooks/useWatermarkEditor.ts",
     ]);
 
@@ -613,11 +614,12 @@ describe("whole-image canvas families are measured and the identical half has on
             : total + (read(file).match(new RegExp(`${name}\\(`, "g")) ?? []).length,
         0,
       );
-    // 16 paint calls across the ten features (most blit a before/after pair;
+    // 17 paint calls across the eleven features (most blit a before/after pair;
     // the histogram chart card blits its rendered chart onto the visible
-    // canvas), 4 downscale calls (face-blur reaches the fit owner from three
+    // canvas, and the passport maker blits its replaced-background result),
+    // 4 downscale calls (face-blur reaches the fit owner from three
     // modules).
-    expect(callSites("drawCanvasSurface"), "blit call sites").toBe(16);
+    expect(callSites("drawCanvasSurface"), "blit call sites").toBe(17);
     expect(callSites("fitCanvasToMaxDimension"), "fit call sites").toBe(4);
   });
 

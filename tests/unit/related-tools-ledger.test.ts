@@ -195,7 +195,7 @@ describe("related tools ledger (IN-10 / HD-05)", () => {
     const unlinked = tools
       .map((tool) => tool.id)
       .filter((id) => !(id in toolRelationships));
-    expect(unlinked).toHaveLength(33);
+    expect(unlinked).toHaveLength(36);
     for (const id of ["ocr-reader", "watermark-tool", "pdf-converter"]) {
       expect(getRelatedTools(id), id).toEqual([]);
     }
