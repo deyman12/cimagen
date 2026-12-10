@@ -284,7 +284,7 @@ describe("documentation claims (PG-19)", () => {
     // Two independent registries must agree before a document is allowed to
     // count them, or the guard would be pinning one hand-written number to
     // another.
-    expect(TOOL_COUNT, "tool routes in src/app/routes.ts").toBe(43);
+    expect(TOOL_COUNT, "tool routes in src/app/routes.ts").toBe(46);
     expect(
       tools
         .map((tool) => tool.href.slice(1))
@@ -440,8 +440,11 @@ describe("the docs detector refuses the pre-fix document", () => {
     // metadata map, html-to-image, OCR's worker fetch) against the current
     // catalogue: the converter wave's four tools and the read wave's three
     // tools are all zero-third-party, so the numerator grew with the
-    // denominator (32 of 36 -> 36 of 40 -> 39 of 43).
-    const resynced = "Most tools (39 of 43) make zero third-party requests";
+    // denominator (32 of 36 -> 36 of 40 -> 39 of 43). The create wave's three
+    // tools are zero-third-party too — the passport maker reuses the
+    // background remover's same-origin model through the same consent and
+    // vault path — so the numerator grew again (39 of 43 -> 42 of 46).
+    const resynced = "Most tools (42 of 46) make zero third-party requests";
     expect(staleToolClaims("docs/offline.md", resynced, 4)).toEqual([]);
   });
 

@@ -304,7 +304,7 @@ describe("PG-29: the export button has one owner", () => {
     const adopters = files.filter((f) =>
       read(relative(ROOT, f).split(sep).join("/")).includes("ExportActionButton.tsx"),
     );
-    expect(adopters.length, "surfaces importing the owner").toBe(44);
+    expect(adopters.length, "surfaces importing the owner").toBe(47);
     const totalOpen = SITES.reduce((n, s) => n + s.open, 0);
     const totalSecondary = SITES.reduce((n, s) => n + s.secondary, 0);
     const totalLg = SITES.reduce((n, s) => n + s.lg, 0);

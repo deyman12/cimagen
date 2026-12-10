@@ -267,6 +267,12 @@ const SITES: Site[] = [
     writes: ["accentColor: value, borderColor: value, stampColor: value"],
   },
   {
+    file: "src/features/before-after-combiner/components/BeforeAfterSettingsCard.tsx",
+    label: "Background",
+    value: "background",
+    writes: ["onChange={onBackgroundChange}"],
+  },
+  {
     file: "src/features/collage-maker/components/CollageSettingsCard.tsx",
     label: "Background",
     value: "background",
@@ -289,6 +295,12 @@ const SITES: Site[] = [
     label: "Fill color",
     value: "solidColor",
     writes: ["onChange={onSolidColorChange}"],
+  },
+  {
+    file: "src/features/screenshot-beautifier/components/ScreenshotBeautifierSettingsCard.tsx",
+    label: "Backdrop color",
+    value: "backdropColor",
+    writes: ["onChange={onBackdropColorChange}"],
   },
 ];
 
@@ -314,8 +326,8 @@ describe("ColorField — census: what may still write a colour input by hand", (
       100,
     );
     expect(read(OWNER)).toContain("export default function ColorField");
-    expect(SITES.length).toBe(22);
-    expect(new Set(SITES.map((s) => s.file)).size).toBe(14);
+    expect(SITES.length).toBe(24);
+    expect(new Set(SITES.map((s) => s.file)).size).toBe(16);
     // The extractor is what the per-site arms are built on; if it silently
     // matched nothing, every wiring arm below would pass on an empty list.
     expect(colorFieldBlocks(read(WATERMARK))).toHaveLength(4);
@@ -361,7 +373,7 @@ describe("ColorField — census: what may still write a colour input by hand", (
     expect(
       live.reduce((total, [, n]) => total + n, 0),
       "total folded sites",
-    ).toBe(22);
+    ).toBe(24);
   });
 
   it("keeps each site's caption, state expression and write target", () => {

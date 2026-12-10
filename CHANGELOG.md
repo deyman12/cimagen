@@ -289,6 +289,32 @@ release boundary, because no release has been cut.
   census ledgers were re-pinned by measurement throughout (catalogue 40→43, registry locs 42→45,
   Read group 3→6, export cards 35→38, paste features 28→31, intake instances 30→34, tryBegin sites
   39→42, unlinked tools 30→33, among others).
+- **Screenshot Beautifier (`/screenshot-beautifier`)** — the 44th tool, and the first of a three-tool create
+  wave. An uploaded screenshot is centred on a styled backdrop: one of four gradient presets drawn from the
+  app's own palette (the primary ramp, the background remover's blue pair, the slate ramp, the paper ramp) or
+  a solid colour through the shared colour field, with padding, corner radius and shadow strength as the
+  three shaping controls. The shadow's blur, offset and alpha are derived from the one strength value, so
+  the three numbers cannot disagree. The preview is the same render fitted to the page; the export re-renders
+  at the full output size and honours the 1x/2x scale chosen in the settings, and the render is debounced
+  behind the shared ticket like the other canvas creators.
+- **Before/After Combiner (`/before-after-combiner`)** — the 45th tool. Two images are cover-cropped into one
+  shared cell taken from the before image's shape (capped at 1600 px wide) and combined side by side,
+  stacked, or as a split view whose divider is baked into the export at the chosen position. The gap and the
+  background colour behind it are controls; the Before and After labels are editable text drawn as pills on
+  the frame itself, so what the preview shows is what the PNG holds. The before intake takes a paste like
+  the diff checker's does; the after intake is picker-only by the same design.
+- **Passport Photo Maker (`/passport-photo-maker`)** — the 46th tool. An Indonesian pas foto at 2x3, 3x4 or
+  4x6 cm, sized at the print pipeline's 300 DPI, with a crop guide over the source and the crop position as
+  two sliders. The background replacement writes **no segmentation code of its own**: it runs the background
+  remover's exported pipeline values — the same registry entry (the default tier's MediaPipe DeepLab model),
+  the same loader, consent gate, runtime cache and vault — with the tool's own colour as the replacement
+  background, so no new model, loading path or storage kind appears. Exports are the single photo at the
+  preset's exact pixel size and a print sheet tiling it on a 4R page (nine copies of a 3x4, sixteen of a
+  2x3, four of a 4x6). All three tools in this wave join the honestly unlinked, take no new dependency, and
+  their catalogue thumbnails are generated compositions rather than screenshots of the built pages. The
+  census ledgers were re-pinned by measurement throughout (catalogue 43→46, registry locs 45→48, Create
+  group 10→13, export cards 38→41, paste features 31→34, intake instances 34→38, tryBegin sites 42→46,
+  per-format flag sites 23→26, unlinked tools 33→36, among others).
 - **Watermark layer visibility (`/watermark-tool`)** — the renderer has honoured `WatermarkLayer.hidden` since the
   migration: a hidden layer returns no bound, so it paints no ink and gains no drag handles. **Nothing in the app could
   ever set that flag.** This ships the surface, not the behaviour — the layer list's existing icon-button shape (the row

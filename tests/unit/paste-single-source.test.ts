@@ -31,9 +31,9 @@ const READER = "src/shared/lib/pasteImage.ts";
 const HOOK = "src/shared/hooks/useImageFileInput.ts";
 
 /** Features with a paste-enabled primary intake, measured not assumed. */
-const EXPECTED_PASTE_FEATURES = 31;
+const EXPECTED_PASTE_FEATURES = 34;
 /** Intake instances in the product, of which three stay picker-only. */
-const EXPECTED_INTAKE_INSTANCES = 34;
+const EXPECTED_INTAKE_INSTANCES = 38;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

@@ -84,12 +84,12 @@ describe("seoArtifacts builders (E6)", () => {
 });
 
 describe("seoArtifacts registry derivation (E6)", () => {
-  it("turns the 45-route registry into one absolute loc each, home included", () => {
+  it("turns the 48-route registry into one absolute loc each, home included", () => {
     const slugs = registrySlugs();
     const xml = core.buildSitemapXml(slugs, SITE_URL);
     const locs = locsOf(xml);
     expect(locs).toHaveLength(appRoutes.length);
-    expect(locs).toHaveLength(45);
+    expect(locs).toHaveLength(48);
     expect(new Set(locs).size).toBe(locs.length);
     expect(locs).toContain(SITE_URL);
     for (const route of appRoutes) {

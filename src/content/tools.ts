@@ -543,6 +543,39 @@ export const tools: ToolDefinition[] = [
     icon: "barChart3",
     tags: ["histogram", "rgb", "luminance", "exposure", "clipping"],
   },
+  {
+    id: "screenshot-beautifier",
+    category: "Create",
+    title: "Screenshot Beautifier",
+    description:
+      "Place a screenshot on a solid or gradient backdrop with custom padding, rounded corners and a soft shadow, then export it at 1x or 2x.",
+    thumbnail: `${BASE}images/sample_screenshot_beautifier.webp`,
+    href: "/screenshot-beautifier",
+    icon: "image",
+    tags: ["screenshot", "backdrop", "gradient", "rounded corners", "shadow"],
+  },
+  {
+    id: "before-after-combiner",
+    category: "Create",
+    title: "Before/After Combiner",
+    description:
+      "Combine two images into one comparison: side by side, stacked, or a split view with the divider baked in, with editable labels drawn on the export.",
+    thumbnail: `${BASE}images/sample_before_after_combiner.webp`,
+    href: "/before-after-combiner",
+    icon: "layoutGrid",
+    tags: ["before after", "comparison", "side by side", "split view", "combine"],
+  },
+  {
+    id: "passport-photo-maker",
+    category: "Create",
+    title: "Passport Photo Maker",
+    description:
+      "Make an Indonesian pas foto: crop a portrait to 2x3, 3x4 or 4x6, replace the background with solid red, blue or white, and export at 300 DPI or as a 4R print sheet.",
+    thumbnail: `${BASE}images/sample_passport_photo_maker.webp`,
+    href: "/passport-photo-maker",
+    icon: "creditCard",
+    tags: ["pas foto", "passport photo", "id photo", "print", "background"],
+  },
 ];
 
 export default tools;

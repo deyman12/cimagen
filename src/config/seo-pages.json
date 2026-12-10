@@ -359,6 +359,30 @@
       "image": "/cimagen/images/sample_image_histogram.webp"
     },
     {
+      "path": "screenshot-beautifier",
+      "pageKey": "screenshotBeautifier",
+      "title": "Screenshot Beautifier - Frame Screenshots on a Styled Backdrop | CimaGen",
+      "description": "Place a screenshot on a solid or gradient backdrop in the browser: adjustable padding, rounded corners and a soft shadow, exported as PNG, JPG or WebP at 1x or 2x. Nothing is uploaded.",
+      "keywords": "screenshot beautifier, screenshot backdrop, screenshot frame, gradient background, rounded corners, shadow",
+      "image": "/cimagen/images/sample_screenshot_beautifier.webp"
+    },
+    {
+      "path": "before-after-combiner",
+      "pageKey": "beforeAfterCombiner",
+      "title": "Before/After Combiner - Side by Side, Stacked and Split View | CimaGen",
+      "description": "Combine two images into one comparison in the browser: side by side, stacked, or a split view with the divider baked in, with editable Before and After labels drawn on the export. Nothing is uploaded.",
+      "keywords": "before after, image comparison, side by side, split view, before after slider export, photo comparison",
+      "image": "/cimagen/images/sample_before_after_combiner.webp"
+    },
+    {
+      "path": "passport-photo-maker",
+      "pageKey": "passportPhotoMaker",
+      "title": "Passport Photo Maker - Pas Foto 2x3, 3x4, 4x6 with Red, Blue or White Background | CimaGen",
+      "description": "Make an Indonesian pas foto in the browser: crop a portrait to 2x3, 3x4 or 4x6 cm, replace the background with solid red, blue or white, and export at 300 DPI or as a 4R print sheet. Nothing is uploaded.",
+      "keywords": "pas foto, passport photo, foto 3x4, foto 4x6, latar merah, latar biru, print photo",
+      "image": "/cimagen/images/sample_passport_photo_maker.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

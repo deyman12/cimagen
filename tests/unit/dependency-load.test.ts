@@ -342,7 +342,7 @@ describe("IN-09: dependency load", () => {
     expect(RUNTIME_DEPS.length, "runtime dependencies").toBe(28);
     expect(DEV_DEPS.length, "devDependencies").toBe(16);
     expect(DIRECT_TOTAL, "the row's 38 direct").toBe(44);
-    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(45);
+    expect(ROUTE_PATHS.length, "routes in src/app/routes.ts").toBe(48);
     expect(
       tableRows(DOC_TEXT, ["Package", "Version", "Imported by", "Load class"]).length,
       "rows in the docs/dependency-load.md dependency table",
