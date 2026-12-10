@@ -36,7 +36,7 @@ import { appUrl } from "../helpers/app";
 const ROUTES = appRoutes.map((route) => route.path);
 
 /** The measured population of the registry at the time this guard was written. */
-const ROUTE_COUNT = 42;
+const ROUTE_COUNT = 45;
 
 type Census = {
   deadLabels: string[];
