@@ -14,6 +14,8 @@ export const FIXTURES = {
   // the preview↔export parity test must exercise.
   facePhotoLarge: path.join(here, "..", "fixtures", "face-photo-large.jpg"),
   gpsImage: path.join(here, "..", "fixtures", "gps-image.jpg"),
+  heicPhoto: path.join(here, "..", "fixtures", "photo.heic"),
+  videoClip: path.join(here, "..", "fixtures", "clip.mp4"),
   invalidText: path.join(here, "..", "fixtures", "invalid.txt"),
   // Pre-existing repo sample assets (same files the app ships/serves):
   sampleBefore: path.join(here, "..", "..", "public", "images", "before.jpg"),

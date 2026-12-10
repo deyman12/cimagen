@@ -36,7 +36,7 @@ import { appUrl } from "../helpers/app";
 const ROUTES = appRoutes.map((route) => route.path);
 
 /** The measured population of the registry at the time this guard was written. */
-const ROUTE_COUNT = 38;
+const ROUTE_COUNT = 42;
 
 type Census = {
   deadLabels: string[];
@@ -192,6 +192,7 @@ test("the census sees the app's caption population", async ({ page }) => {
   const EMPTY_ON_PURPOSE = [
     "/metadata-viewer", // reads EXIF from the file; owns no settings panel
     "/wasted-creator", // controls appear once the base image is in
+    "/heic-to-jpg", // decodes the file; owns no settings panel — its format choice is the export card's buttons
     "/meme-generator", // the layer editor mounts with the first image
     "/storage-model", // a byte report: its only affordances are buttons and links
   ];

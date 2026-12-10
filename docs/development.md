@@ -36,7 +36,7 @@ Every change should leave these passing, as they do on `main`:
 
 ```bash
 npm run typecheck   # 0 errors (src + tests projects)
-npm run build       # exit 0, dist/ with 38 prerendered HTML stubs
+npm run build       # exit 0, dist/ with 42 prerendered HTML stubs
 npm run lint        # 0 errors (a baseline of non-blocking warnings exists)
 npm run test:unit   # Vitest: source censuses + pure logic
 npm test            # Playwright suite green against the production build

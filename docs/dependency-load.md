@@ -80,6 +80,9 @@ inventory below is the 25 that can.
 | jszip | ^3.10.1 | `src/features/app-icon-generator/lib/appIconGenerator.ts` (3 sites) | route-local |
 | jsqr | ^1.4.0 | `src/features/qr-code-studio/lib/qrStudio.ts` | route-local |
 | qrcode | ^1.5.4 | `src/features/qr-code-studio/lib/qrStudio.ts` | route-local |
+| pdfjs-dist | ^6.5.438 | `src/features/pdf-to-image/lib/pdfToImage.ts` | route-local (dynamic) |
+| heic2any | ^0.0.4 | `src/features/heic-to-jpg/lib/heicToJpg.ts` | route-local (dynamic) |
+| gifenc | ^1.0.3 | `src/features/gif-maker/lib/gifMaker.ts` | route-local |
 | konva | ^10.2.3 | `src/shared/ui/WatermarkSelectionOverlay.tsx` | route-local |
 | react-konva | ^19.2.3 | `src/shared/ui/WatermarkSelectionOverlay.tsx` | route-local |
 

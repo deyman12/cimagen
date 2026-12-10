@@ -136,15 +136,19 @@ describe("file-input fold: what may still read a File by hand", () => {
     expect(read(HOOK)).toContain("export default function useImageFileInput");
   });
 
-  it("raw FileReader lives only in the shared reader and the two recorded exclusions", () => {
+  it("raw FileReader lives only in the shared reader and the recorded exclusions", () => {
     // `reports/70 §4b`: 8 call sites before, 4 after, and the three that left
-    // this list are the four clones this batch folded.
+    // this list are the four clones this batch folded. The converter wave's
+    // GIF maker joins the exclusions for the recorded reason: its appending
+    // multi-file queue is the same shape as the collage maker's, which the
+    // single-file shared reader cannot serve.
     expect(
       containing("new FileReader()").sort(),
       "FileReader is a shared-lib primitive or a recorded non-picker",
     ).toEqual(
       [
         "src/features/collage-maker/hooks/useCollageMaker.ts",
+        "src/features/gif-maker/hooks/useGifMaker.ts",
         "src/features/metadata-viewer/lib/metadataExtractor.ts",
         "src/features/watermark-tool/hooks/useWatermarkEditor.ts",
         "src/shared/lib/readFileAsDataUrl.ts",
@@ -285,13 +289,22 @@ describe("file-input fold: what may still read a File by hand", () => {
     // its picker appends to a batch queue the same way the watermark queue does,
     // so the shared hook still has no shape for it. `useCollageMaker` belongs to
     // the same group for the same reason — an appending multi-image queue.
+    // The converter wave added four more members of the same outside family:
+    // `usePdfToImage` and `useVideoFrameExtractor` pick non-image files the
+    // image hook cannot validate, `useHeicToJpg` picks a format the image
+    // allow-list rejects, and `useGifMaker` resets its appending multi-frame
+    // queue picker (its paste door does go through the shared hook).
     // background-remover's entry
     // was item 2b's clone and is gone. If any remaining entry drops off, this
     // list is stale rather than the behaviour.
     expect(containing('event.target.value = ""').sort()).toEqual([
       "src/features/collage-maker/hooks/useCollageMaker.ts",
+      "src/features/gif-maker/hooks/useGifMaker.ts",
+      "src/features/heic-to-jpg/hooks/useHeicToJpg.ts",
       "src/features/image-resizer/hooks/useImageResizer.ts",
       "src/features/pdf-converter/hooks/usePdfConverter.ts",
+      "src/features/pdf-to-image/hooks/usePdfToImage.ts",
+      "src/features/video-frame-extractor/hooks/useVideoFrameExtractor.ts",
       WM_PAGE,
       HOOK,
     ].sort());

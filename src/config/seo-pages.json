@@ -111,6 +111,38 @@
       "image": "/cimagen/images/sample-imagetopdf.webp"
     },
     {
+      "path": "pdf-to-image",
+      "pageKey": "pdfToImage",
+      "title": "PDF to Image Converter - Render PDF Pages to PNG or JPG | CimaGen",
+      "description": "Render every page of a PDF to a PNG or JPG image in the browser: pick a render scale from 72 to 216 DPI, download pages one by one or all together as a ZIP. Nothing is uploaded.",
+      "keywords": "pdf to image, pdf to png, pdf to jpg, render pdf pages, pdf page images, browser pdf converter",
+      "image": "/cimagen/images/sample_pdf_to_image.webp"
+    },
+    {
+      "path": "heic-to-jpg",
+      "pageKey": "heicToJpg",
+      "title": "HEIC to JPG Converter - Convert iPhone Photos in the Browser | CimaGen",
+      "description": "Convert HEIC and HEIF photos to JPG, PNG or WebP in the browser at full size. The file is decoded on your device; nothing is uploaded.",
+      "keywords": "heic to jpg, heif converter, iphone photo converter, heic to png, open heic, browser heic",
+      "image": "/cimagen/images/sample_heic_to_jpg.webp"
+    },
+    {
+      "path": "gif-maker",
+      "pageKey": "gifMaker",
+      "title": "GIF Maker - Turn Images into an Animated GIF | CimaGen",
+      "description": "Combine a queue of images into one animated GIF in the browser: set the frame delay and output size, choose whether it loops, and download the animation. Nothing is uploaded.",
+      "keywords": "gif maker, animated gif, images to gif, gif creator, gif from photos, browser gif",
+      "image": "/cimagen/images/sample_gif_maker.webp"
+    },
+    {
+      "path": "video-frame-extractor",
+      "pageKey": "videoFrameExtractor",
+      "title": "Video Frame Extractor - Capture Still Frames from a Video | CimaGen",
+      "description": "Capture still frames from a video at chosen timestamps in the browser: seek by slider or percentage presets, download frames one by one or all together as a ZIP. Nothing is uploaded.",
+      "keywords": "video frame extractor, capture frame from video, video to image, video stills, grab video frames, browser video",
+      "image": "/cimagen/images/sample_video_frame_extractor.webp"
+    },
+    {
       "path": "svg-converter",
       "pageKey": "svgConverter",
       "title": "Image to SVG Converter - Vector Graphics Generator | CimaGen",
