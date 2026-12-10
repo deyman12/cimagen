@@ -1,16 +1,19 @@
 import { useId } from "react";
 import RangeField from "../../../shared/ui/RangeField.tsx";
+import ResetSettingsButton from "../../../shared/ui/ResetSettingsButton.tsx";
 import Toggle from "../../../shared/ui/Toggle.tsx";
 import type { BarcodeSettingsCardProps } from "../hooks/useBarcodeGenerator.js";
 
 export default function BarcodeSettingsCard({
   barHeight,
+  canResetSettings,
   moduleWidth,
   showText,
   symbologies,
   symbology,
   onBarHeightChange,
   onModuleWidthChange,
+  onResetSettings,
   onShowTextChange,
   onSymbologyChange,
 }: BarcodeSettingsCardProps) {
@@ -24,13 +27,17 @@ export default function BarcodeSettingsCard({
         boxShadow: "var(--card-shadow)",
       }}
     >
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2
           className="text-sm font-medium m-0"
           style={{ color: "var(--text-secondary)" }}
         >
           Settings
         </h2>
+        <ResetSettingsButton
+          disabled={!canResetSettings}
+          onReset={onResetSettings}
+        />
       </div>
       <div
         className="space-y-3 pt-1 border-t"

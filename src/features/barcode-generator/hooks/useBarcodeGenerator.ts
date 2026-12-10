@@ -5,6 +5,7 @@ import {
   downloadCanvas,
 } from "../../../shared/lib/exportImage.js";
 import useExportSingleFlight from "../../../shared/hooks/useExportSingleFlight.js";
+import useResettableSettings from "../../../shared/hooks/useResettableSettings.js";
 import {
   BARCODE_SYMBOLOGIES,
   DEFAULT_BARCODE_SETTINGS,
@@ -31,8 +32,12 @@ type EncodeState =
 
 export default function useBarcodeGenerator() {
   const [text, setText] = useState("");
-  const [settings, setSettings] =
-    useState<BarcodeSettings>(DEFAULT_BARCODE_SETTINGS);
+  const {
+    settings,
+    updateSetting,
+    resetSettings,
+    isDirty: settingsDirty,
+  } = useResettableSettings(DEFAULT_BARCODE_SETTINGS);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,7 +80,11 @@ export default function useBarcodeGenerator() {
   const size = encoded ? barcodeSize(encoded, settings) : null;
 
   const updateSettings = (patch: Partial<BarcodeSettings>): void => {
-    setSettings((current) => ({ ...current, ...patch }));
+    if (patch.symbology !== undefined) updateSetting("symbology", patch.symbology);
+    if (patch.moduleWidth !== undefined)
+      updateSetting("moduleWidth", patch.moduleWidth);
+    if (patch.barHeight !== undefined) updateSetting("barHeight", patch.barHeight);
+    if (patch.showText !== undefined) updateSetting("showText", patch.showText);
   };
 
   const handleExportPng = async (): Promise<void> => {
@@ -145,8 +154,10 @@ export default function useBarcodeGenerator() {
     pageState: { error },
     settingsCard: {
       barHeight: settings.barHeight,
+      canResetSettings: settingsDirty,
       moduleWidth: settings.moduleWidth,
       showText: settings.showText,
+      onResetSettings: resetSettings,
       symbologies: BARCODE_SYMBOLOGIES,
       symbology: settings.symbology,
       onBarHeightChange: (value: number) =>

@@ -14,7 +14,10 @@
  * noisy pixel never sets the target.
  */
 
-import { createCanvas } from "../../../shared/lib/canvasUtils.js";
+import {
+  createCanvas,
+  loadImageElement,
+} from "../../../shared/lib/canvasUtils.js";
 
 export interface ColorSplashSettings {
   /** Target colour as `#rrggbb`. */
@@ -184,12 +187,13 @@ export function sampleImageColor(
  * Render the splash into `canvas` at the image's natural size (or the
  * given max width, for the preview). Returns the size rendered.
  */
-export function renderColorSplash(
+export async function renderColorSplash(
   canvas: HTMLCanvasElement,
-  image: HTMLImageElement,
+  imageSrc: string,
   settings: ColorSplashSettings,
   maxWidth = Infinity,
-): { width: number; height: number } {
+): Promise<{ width: number; height: number }> {
+  const image = await loadImageElement(imageSrc);
   const scale = Math.min(1, maxWidth / image.naturalWidth);
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
   const height = Math.max(1, Math.round(image.naturalHeight * scale));

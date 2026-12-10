@@ -84,11 +84,10 @@ export default function usePhotoFilters() {
       }
       setError(null);
       try {
-        const image = await loadImageElement(imageSrc);
         if (!ticket.active) return;
-        renderPhotoFilter(
+        await renderPhotoFilter(
           previewCanvasRef.current,
-          image,
+          imageSrc,
           settings,
           PREVIEW_MAX_WIDTH,
         );
@@ -143,8 +142,7 @@ export default function usePhotoFilters() {
     beginExport(format);
     setError(null);
     try {
-      const image = await loadImageElement(imageSrc);
-      renderPhotoFilter(exportCanvas, image, settings);
+      await renderPhotoFilter(exportCanvas, imageSrc, settings);
       await downloadCanvas(
         exportCanvas,
         `${baseName}_${preset.id}`,

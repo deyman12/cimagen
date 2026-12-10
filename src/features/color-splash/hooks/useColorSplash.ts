@@ -82,11 +82,10 @@ export default function useColorSplash() {
       }
       setError(null);
       try {
-        const image = await loadImageElement(imageSrc);
         if (!ticket.active) return;
-        renderColorSplash(
+        await renderColorSplash(
           previewCanvasRef.current,
-          image,
+          imageSrc,
           settings,
           PREVIEW_MAX_WIDTH,
         );
@@ -150,8 +149,7 @@ export default function useColorSplash() {
     beginExport(format);
     setError(null);
     try {
-      const image = await loadImageElement(imageSrc);
-      renderColorSplash(exportCanvas, image, settings);
+      await renderColorSplash(exportCanvas, imageSrc, settings);
       await downloadCanvas(
         exportCanvas,
         `${baseName}_color-splash`,

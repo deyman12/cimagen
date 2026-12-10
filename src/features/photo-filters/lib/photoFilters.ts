@@ -18,6 +18,8 @@
  * - `warm` / `cool` — channel gains that shift the white balance.
  */
 
+import { loadImageElement } from "../../../shared/lib/canvasUtils.js";
+
 export interface PhotoFilterSettings {
   presetId: string;
   /** Blend toward the preset, 0..100 percent. */
@@ -165,12 +167,13 @@ export function applyPhotoFilter(
  * Render a preset into `canvas` at the image's natural size (or the
  * given max width, for the preview). Returns the size rendered.
  */
-export function renderPhotoFilter(
+export async function renderPhotoFilter(
   canvas: HTMLCanvasElement,
-  image: HTMLImageElement,
+  imageSrc: string,
   settings: PhotoFilterSettings,
   maxWidth = Infinity,
-): { width: number; height: number } {
+): Promise<{ width: number; height: number }> {
+  const image = await loadImageElement(imageSrc);
   const scale = Math.min(1, maxWidth / image.naturalWidth);
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
   const height = Math.max(1, Math.round(image.naturalHeight * scale));
