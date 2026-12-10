@@ -289,6 +289,39 @@ release boundary, because no release has been cut.
   census ledgers were re-pinned by measurement throughout (catalogue 40→43, registry locs 42→45,
   Read group 3→6, export cards 35→38, paste features 28→31, intake instances 30→34, tryBegin sites
   39→42, unlinked tools 30→33, among others).
+- **Background Blur (`/background-blur`)** — the 47th tool, and the first of the final four-tool wave. The
+  portrait counterpart to the background remover: the subject stays sharp and everything behind it is
+  blurred, with an optional dim over the blurred field. Like the passport maker it writes **no segmentation
+  code of its own** — it runs the background remover's exported pipeline values (the same registry entry,
+  loader, consent gate, runtime cache and vault) and keeps the transparent-background result, then
+  composites locally: the original photo blurred by the redact brush's two-smooth-resample engine — never
+  `ctx.filter`, so preview and export share one engine — with the sharp subject drawn over it. Blur strength
+  and dim recompose from the stored segmentation without re-running the model, and the export gates on the
+  processing flag for exactly that reason.
+- **Color Splash (`/color-splash`)** — the 48th tool. One colour survives in full; every other pixel goes
+  to its Rec. 601 luminance. A pixel keeps its colour when its hue sits within the tolerance of the target
+  and its saturation clears the floor — the floor is what stops near-grey pixels, whose hue is noise, from
+  surviving on a technicality. The target comes from the shared colour field or from clicking the photo,
+  which samples a 5×5 patch average at full resolution. The transform is one pass over the pixels in the
+  feature's lib, and the export re-renders it at full size inside the handler.
+- **Photo Filters (`/photo-filters`)** — the 49th tool. Six curated looks as closed-form per-pixel
+  transforms — sepia (the standard matrix), noir (luminance through a contrast curve), vintage (sepia
+  pulled toward the source, then lifted and faded), fade (black point raised, contrast eased), warm and
+  cool (white-balance gains) — with one intensity slider blending the result back toward the original.
+  Deliberately presets rather than the image adjuster's per-channel sliders: the look is the unit, not the
+  channel. The export re-renders at full size inside the handler, like the splash's.
+- **Barcode Generator (`/barcode-generator`)** — the 50th tool, completing the catalogue. Text becomes a
+  scannable barcode with no image intake, modelled on the QR studio's create tab. CODE128 is hand-rolled:
+  set B for text, a latch to set C for digit runs of four or more (an odd run spends its first digit in B so
+  the rest pairs up), the weighted checksum taken mod 103, and the module string rendered to canvas and to
+  SVG from the same source, so the two exports cannot disagree. EAN-13 computes the check digit for twelve
+  digits and validates it for thirteen. Both encoders were cross-checked against an independent
+  implementation: every reachable CODE128 pattern value and 130 EAN-13 payloads matched. All four tools in
+  this wave take no new dependency, and their catalogue thumbnails are generated compositions rather than
+  screenshots of the built pages. The census ledgers were re-pinned by measurement throughout (catalogue
+  46→50, registry locs 48→52, Edit group 10→11, Encode group 8→11, export cards 41→45, paste features
+  34→37, intake instances 38→41, announce sites 45→50, unlinked tools 36→40, reset panels 16→20,
+  debounce-gated routes 20→21, among others).
 - **Screenshot Beautifier (`/screenshot-beautifier`)** — the 44th tool, and the first of a three-tool create
   wave. An uploaded screenshot is centred on a styled backdrop: one of four gradient presets drawn from the
   app's own palette (the primary ramp, the background remover's blue pair, the slate ramp, the paper ramp) or

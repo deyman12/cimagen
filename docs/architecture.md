@@ -17,7 +17,7 @@ src/
 │   └── providers/          # ThemeContext
 ├── config/                 # seo-pages.json (the metadata source), seo.ts (its SPA reader)
 ├── content/                # tools.ts (homepage catalog), memeTemplates.ts
-├── features/<slug>/        # one directory per tool (46 slices)
+├── features/<slug>/        # one directory per tool (50 slices)
 ├── shared/                 # cross-feature code
 ├── types/                  # ambient declarations (browser.d.ts)
 └── index.css               # Tailwind v4 + CSS-variable design tokens

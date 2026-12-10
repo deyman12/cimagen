@@ -32,11 +32,11 @@ A download is approved once per browsing session, and how much that asks of
 the network depends on whether the app can see the bytes:
 
 - A tool whose files the vault can be checked against (face blur, background
-  remover, passport photo maker, image upscaler) loads silently once those
-  files are on the device — no dialog, no request, even in a fresh session.
-  The passport photo maker holds no files of its own: it runs the background
-  remover's segmentation model, so the bytes it needs are the ones that tool
-  already confirmed.
+  remover, background blur, passport photo maker, image upscaler) loads
+  silently once those files are on the device — no dialog, no request, even
+  in a fresh session. The passport photo maker and the background blur hold
+  no files of their own: each runs the background remover's segmentation
+  model, so the bytes they need are the ones that tool already confirmed.
 - A tool whose files are fetched from inside a Worker scope, where the app
   cannot see or store them (OCR Reader), asks again every session and needs
   the browser's HTTP cache to work without network at all.
@@ -47,9 +47,9 @@ Most tools make zero third-party requests: all libraries, fonts,
 and same-origin assets ship with the site or are bundled by Vite. The
 MediaPipe tools are not exceptions either — their WASM runtime and their
 weights are same-origin files that enter the vault when you confirm them.
-The passport photo maker is one of them by reuse rather than by shipment: it
-runs the background remover's model through the same loader, so it adds no
-request of its own. Only
+The passport photo maker and the background blur are two of them by reuse
+rather than by shipment: each runs the background remover's model through
+the same loader, so neither adds a request of its own. Only
 the WASM *loader* is different: it arrives through a `<script src>` tag, so it
 is served from the browser's HTTP cache instead of the vault. Same-origin
 either way, so no third party is involved. OCR Reader belongs to this group

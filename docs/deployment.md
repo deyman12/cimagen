@@ -19,7 +19,7 @@ Two workflows divide the work:
 - `.github/workflows/deploy.yml` runs on push to `main` (and via manual
   dispatch) and only publishes: `npm ci` on Node 22, `npm run build` — the
   Vite production bundle, then `scripts/generateSEO.js` rewrites each route
-  into a prerendered HTML stub (48 total: home + 46 tools + 1 surface) so
+  into a prerendered HTML stub (52 total: home + 50 tools + 1 surface) so
   crawlers and link-preview bots see static meta tags without executing the
   SPA — then `actions/upload-pages-artifact` from `./dist` and
   `actions/deploy-pages`.

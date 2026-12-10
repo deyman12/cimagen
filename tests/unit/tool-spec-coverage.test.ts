@@ -49,8 +49,9 @@ const ALIASES: Record<string, string> = {
  * heic-to-jpg, gif-maker, video-frame-extractor) raised it to 40; the
  * read wave (image-diff-checker, color-picker, image-histogram) raised
  * it to 43; the create wave (screenshot-beautifier, before-after-combiner,
- * passport-photo-maker) raised it to 46. */
-const TOOL_COUNT = 46;
+ * passport-photo-maker) raised it to 46; the final wave (background-blur,
+ * color-splash, photo-filters, barcode-generator) raised it to 50. */
+const TOOL_COUNT = 50;
 
 function featureSlugs(): string[] {
   return readdirSync(FEATURES_DIR, { withFileTypes: true })

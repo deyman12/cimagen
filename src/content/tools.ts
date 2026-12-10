@@ -576,6 +576,50 @@ export const tools: ToolDefinition[] = [
     icon: "creditCard",
     tags: ["pas foto", "passport photo", "id photo", "print", "background"],
   },
+  {
+    id: "background-blur",
+    category: "Edit",
+    title: "Background Blur",
+    description:
+      "Give a photo the portrait look: the subject stays sharp while the background is blurred, with adjustable strength and an optional dim, using the same on-device model as the Background Remover.",
+    thumbnail: `${BASE}images/sample_background_blur.webp`,
+    href: "/background-blur",
+    icon: "image",
+    tags: ["portrait", "blur", "background", "bokeh", "depth"],
+  },
+  {
+    id: "color-splash",
+    category: "Encode",
+    title: "Color Splash",
+    description:
+      "Keep one colour and turn the rest of the photo greyscale. Sample the colour from the image or pick it, then tune the hue tolerance and saturation floor.",
+    thumbnail: `${BASE}images/sample_color_splash.webp`,
+    href: "/color-splash",
+    icon: "palette",
+    tags: ["selective color", "greyscale", "splash", "hue", "pop"],
+  },
+  {
+    id: "photo-filters",
+    category: "Encode",
+    title: "Photo Filters",
+    description:
+      "Apply a curated preset look in one tap: sepia, noir, vintage, fade, warm or cool, with an intensity slider that blends the look back toward the original photo.",
+    thumbnail: `${BASE}images/sample_photo_filters.webp`,
+    href: "/photo-filters",
+    icon: "sparkles",
+    tags: ["filter", "preset", "sepia", "noir", "vintage", "look"],
+  },
+  {
+    id: "barcode-generator",
+    category: "Encode",
+    title: "Barcode Generator",
+    description:
+      "Generate a scannable barcode from text: CODE128 for general text, EAN-13 for product codes with the check digit computed, exported as PNG or SVG.",
+    thumbnail: `${BASE}images/sample_barcode_generator.webp`,
+    href: "/barcode-generator",
+    icon: "image",
+    tags: ["barcode", "code128", "ean-13", "product code", "label"],
+  },
 ];
 
 export default tools;

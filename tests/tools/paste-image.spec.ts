@@ -25,14 +25,16 @@ import { appUrl, FIXTURES, realErrors, trackErrors } from "../helpers/app";
 const PNG_BASE64 = readFileSync(FIXTURES.smallImage).toString("base64");
 const TXT_BASE64 = readFileSync(FIXTURES.invalidText).toString("base64");
 
-/** The 34 routes whose primary intake opened the door, by registry path. */
+/** The 37 routes whose primary intake opened the door, by registry path. */
 const PASTE_ROUTES = [
   "/advanced-cropper",
   "/app-icon-generator",
+  "/background-blur",
   "/background-remover",
   "/before-after-combiner",
   "/color-palette-extractor",
   "/color-picker",
+  "/color-splash",
   "/duotone-creator",
   "/face-blur",
   "/gif-maker",
@@ -53,6 +55,7 @@ const PASTE_ROUTES = [
   "/metadata-viewer",
   "/ocr-reader",
   "/passport-photo-maker",
+  "/photo-filters",
   "/pokemon-card-creator",
   "/qr-code-studio",
   "/redact-brush",

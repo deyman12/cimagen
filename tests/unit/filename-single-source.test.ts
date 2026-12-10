@@ -127,7 +127,11 @@ describe("filename strip has one owner (PG-32)", () => {
    * pdf-to-image, gif-maker and video-frame-extractor hooks, and both the
    * lib and the hook of heic-to-jpg), so 19 files called the owner; the
    * read wave added three more (the diff-checker, color-picker and
-   * histogram hooks), so 22 files now call the owner, and
+   * histogram hooks), so 22 files called the owner; the create wave
+   * added one more (the passport-photo-maker hook), so 23 files called
+   * the owner; the final wave added three more (the background-blur,
+   * color-splash and photo-filters hooks), so 26 files now call the
+   * owner, and
    * the owner calls it once for
    * its own filename. A half-folded tree moves one of these numbers.
    */
@@ -136,7 +140,9 @@ describe("filename strip has one owner (PG-32)", () => {
       CONSUMER_FILES.slice().sort(),
       "features importing stripExtension",
     ).toEqual([
+      "src/features/background-blur/hooks/useBackgroundBlur.ts",
       "src/features/color-picker/hooks/useColorPicker.ts",
+      "src/features/color-splash/hooks/useColorSplash.ts",
       "src/features/duotone-creator/hooks/useDuotoneCreator.ts",
       "src/features/gif-maker/hooks/useGifMaker.ts",
       "src/features/heic-to-jpg/hooks/useHeicToJpg.ts",
@@ -153,6 +159,7 @@ describe("filename strip has one owner (PG-32)", () => {
       "src/features/ocr-reader/lib/ocrExport.ts",
       "src/features/passport-photo-maker/hooks/usePassportPhotoMaker.ts",
       "src/features/pdf-to-image/hooks/usePdfToImage.ts",
+      "src/features/photo-filters/hooks/usePhotoFilters.ts",
       "src/features/redact-brush/hooks/useRedactBrush.ts",
       "src/features/statistic-frame-creator/hooks/useStatisticFrameCreator.ts",
       "src/features/svg-converter/hooks/useSvgConverter.ts",
@@ -164,12 +171,12 @@ describe("filename strip has one owner (PG-32)", () => {
     const featureSites = CONSUMER_FILES.map((f) =>
       stripCallSites(join(ROOT, f)),
     );
-    // 21 files strip once; metadata-viewer and ocr-reader name two artifacts
+    // 24 files strip once; metadata-viewer and ocr-reader name two artifacts
     // each (json + txt / txt + json), which is why sites > files.
     expect(
       featureSites.reduce((a, b) => a + b, 0),
       "feature call sites",
-    ).toBe(25);
+    ).toBe(28);
     expect(
       stripCallSites(join(ROOT, OWNER)),
       "the owner's own downloadCanvas name",

@@ -249,7 +249,7 @@ function scanTryBeginSites(): TryBeginSite[] {
 describe("no tryBegin export handler may skip its catch (C3 census)", () => {
   const sites = scanTryBeginSites();
 
-  it("finds exactly the 46 measured sites, none without a catch", () => {
+  it("finds exactly the 51 measured sites, none without a catch", () => {
     const bad = sites.filter((site) => site.kind !== "OK" && site.kind !== "NO-TRY");
     expect(
       bad.map((site) => `${site.file}:${site.line} ${site.kind}`),
@@ -274,8 +274,11 @@ describe("no tryBegin export handler may skip its catch (C3 census)", () => {
     // reason. The create wave added four more (43rd-46th): the beautifier
     // and combiner exports, and the passport maker's single-photo and
     // print-sheet handlers — each takes the same shape for the same reason.
-    expect(sites.length, "the family changed — review the new member").toBe(46);
-    expect(sites.filter((site) => site.kind === "OK").length).toBe(45);
+    // The final wave added five more (47th-51st): the background blur, splash
+    // and filters exports, and the barcode generator's PNG and SVG handlers
+    // — each takes the same shape for the same reason.
+    expect(sites.length, "the family changed — review the new member").toBe(51);
+    expect(sites.filter((site) => site.kind === "OK").length).toBe(50);
   });
 
   it("keeps the single carve-out honest: lowres discharges it in the callback", () => {

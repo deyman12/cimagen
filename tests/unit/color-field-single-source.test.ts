@@ -302,6 +302,12 @@ const SITES: Site[] = [
     value: "backdropColor",
     writes: ["onChange={onBackdropColorChange}"],
   },
+  {
+    file: "src/features/color-splash/components/ColorSplashSettingsCard.tsx",
+    label: "Colour to keep",
+    value: "targetColor",
+    writes: ["onChange={onTargetColorChange}"],
+  },
 ];
 
 const H11_FILES = SITES.filter((s) => s.wasH11)
@@ -326,8 +332,8 @@ describe("ColorField — census: what may still write a colour input by hand", (
       100,
     );
     expect(read(OWNER)).toContain("export default function ColorField");
-    expect(SITES.length).toBe(24);
-    expect(new Set(SITES.map((s) => s.file)).size).toBe(16);
+    expect(SITES.length).toBe(25);
+    expect(new Set(SITES.map((s) => s.file)).size).toBe(17);
     // The extractor is what the per-site arms are built on; if it silently
     // matched nothing, every wiring arm below would pass on an empty list.
     expect(colorFieldBlocks(read(WATERMARK))).toHaveLength(4);
@@ -373,7 +379,7 @@ describe("ColorField — census: what may still write a colour input by hand", (
     expect(
       live.reduce((total, [, n]) => total + n, 0),
       "total folded sites",
-    ).toBe(24);
+    ).toBe(25);
   });
 
   it("keeps each site's caption, state expression and write target", () => {
