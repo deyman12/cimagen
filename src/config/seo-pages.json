@@ -399,6 +399,14 @@
       "image": "/cimagen/images/sample_color_splash.webp"
     },
     {
+      "path": "photo-filters",
+      "pageKey": "photoFilters",
+      "title": "Photo Filters - Sepia, Noir, Vintage, Fade, Warm and Cool Presets | CimaGen",
+      "description": "Apply curated photo filter presets in the browser: sepia, noir, vintage, fade, warm and cool looks with an intensity slider that blends back toward the original. Nothing is uploaded.",
+      "keywords": "photo filters, sepia filter, noir filter, vintage photo, fade filter, warm cool filter, preset looks",
+      "image": "/cimagen/images/sample_photo_filters.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

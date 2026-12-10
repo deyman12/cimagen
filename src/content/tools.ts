@@ -598,6 +598,17 @@ export const tools: ToolDefinition[] = [
     icon: "palette",
     tags: ["selective color", "greyscale", "splash", "hue", "pop"],
   },
+  {
+    id: "photo-filters",
+    category: "Encode",
+    title: "Photo Filters",
+    description:
+      "Apply a curated preset look in one tap: sepia, noir, vintage, fade, warm or cool, with an intensity slider that blends the look back toward the original photo.",
+    thumbnail: `${BASE}images/sample_photo_filters.webp`,
+    href: "/photo-filters",
+    icon: "sparkles",
+    tags: ["filter", "preset", "sepia", "noir", "vintage", "look"],
+  },
 ];
 
 export default tools;
