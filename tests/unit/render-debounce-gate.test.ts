@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
  * guard keyed on file names or on the word "Export" goes blind the moment someone
  * names a file well. A site joins by shape: a `useState(false)` busy flag whose setter
  * is written **inside a `useEffect` that contains a `setTimeout`**, in a feature that
- * also downloads something. That single rule finds **29** features. `isDirty` and
+ * also downloads something. That single rule finds **32** features. `isDirty` and
  * `isDragging` are excluded because their setters live in other effects; the remaining
  * output-state features and the four export-time producers are excluded by *named
  * exemption*, each with a structural proof.
@@ -45,12 +45,12 @@ import { describe, expect, it } from "vitest";
  * `/image-to-ansi-art` 92–100, `/image-to-ascii` 91–92, `/image-to-emoji-mosaic`
  * 77–82, `/image-to-pixel` 77–88, `/lowres-generator` 76–87; control **enabled on
  * arrival 18/18**, and `lowres-face-photo.png` came back carrying
- * `lowres-text-image.png`'s sha `6a6bf49d`). They are gated now, so twenty sites
+ * `lowres-text-image.png`'s sha `6a6bf49d`). They are gated now, so twenty-one sites
  * pass both arms. `lowres-generator` is the case that proves the arms are two and not
  * one: its gate *already* mentioned `preview.isProcessing` — the gate arm was green
  * while the placement arm was red, which is exactly why the guard holds both.
  *
- * Seven remain exempt, and the proof is a different kind. Each re-derives the artifact
+ * Eleven remain exempt, and the proof is a different kind. Each re-derives the artifact
  * inside the export handler, like `advanced-cropper` scales at export time, so their
  * download cannot be one frame behind. A gate that reads a *produced value* is not a
  * freshness claim — six routes just paid for that sentence.
@@ -191,6 +191,8 @@ const EXEMPT: Array<{ feature: string; producer: string; why: string }> = [
   { feature: "redact-brush", producer: "renderRedacted", why: "re-applies every region at full size on export" },
   { feature: "screenshot-beautifier", producer: "renderScreenshot", why: "renders the backdrop, frame and shadow again at export" },
   { feature: "before-after-combiner", producer: "renderCombine", why: "renders the pair again at export" },
+  { feature: "color-splash", producer: "renderColorSplash", why: "re-renders the splash at full size on export" },
+  { feature: "photo-filters", producer: "renderPhotoFilter", why: "re-renders the preset at full size on export" },
 ];
 
 const EXEMPT_FEATURES = EXEMPT.map((e) => e.feature).sort();
@@ -209,9 +211,14 @@ const SCALES_AT_EXPORT = "advanced-cropper";
  * `html-to-image` (PG-25) and the six produced-value routes PG-39 measured 18/18 stale.
  * The passport photo maker joined with the Create wave: its export resamples
  * the stored segmentation result rather than re-running the pipeline, so it
- * gates on its processing flag like the produced-value routes.
+ * gates on its processing flag like the produced-value routes. The final
+ * wave's background blur joined for the same reason: its export composes
+ * from the stored segmentation result, so it gates on `isProcessing`; the
+ * wave's other two painters (color-splash, photo-filters) re-render inside
+ * their export handlers and sit with the exemptions.
  */
 const GATED_FEATURES = [
+  "background-blur",
   "blackpink-creator",
   "bluearchive-logo",
   "duotone-creator",
@@ -289,7 +296,7 @@ describe("PG-35/PG-39: a debounced render gates the export it feeds", () => {
     ).toEqual([...GATED_FEATURES, ...EXEMPT_FEATURES].sort());
   });
 
-  it("holds the twenty gated routes the phases measured, no more and no fewer", () => {
+  it("holds the twenty-one gated routes the phases measured, no more and no fewer", () => {
     expect(
       [...new Set(gated.map((c) => c.feature))].sort(),
       `gated sites:\n${gated.map((c) => `  ${describeSite(c)}`).join("\n")}`,

@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..", "..");
 const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
 
-/** The twenty-six declaring sites: thirteen from the Phase 30 census
+/** The twenty-nine declaring sites: thirteen from the Phase 30 census
  * (p30-census5.json), plus the three R6-2 Pattern-A outliers (advanced-cropper,
  * background-remover, face-blur) that had a hand-rolled `isExporting` boolean and
  * the two R6-2 Pattern-B tools (image-compressor, image-resizer) that were
@@ -29,7 +29,9 @@ const HOOK = "src/shared/hooks/usePerFormatExportFlag.ts";
  * plus the three tools added with the four-tool batch (collage-maker,
  * image-splitter, redact-brush), the converter wave's HEIC export, and the
  * three tools of the create wave (screenshot-beautifier,
- * before-after-combiner, passport-photo-maker). */
+ * before-after-combiner, passport-photo-maker) and the three
+ * image tools of the final wave (background-blur, color-splash,
+ * photo-filters). */
 const SITES = [
   "src/features/advanced-cropper/hooks/useAdvancedCropper.ts",
   "src/features/background-remover/hooks/useBackgroundRemovalExport.ts",
@@ -57,6 +59,9 @@ const SITES = [
   "src/features/screenshot-beautifier/hooks/useScreenshotBeautifier.ts",
   "src/features/before-after-combiner/hooks/useBeforeAfterCombiner.ts",
   "src/features/passport-photo-maker/hooks/usePassportPhotoMaker.ts",
+  "src/features/background-blur/hooks/useBackgroundBlur.ts",
+  "src/features/color-splash/hooks/useColorSplash.ts",
+  "src/features/photo-filters/hooks/usePhotoFilters.ts",
 ].sort();
 
 function sourceFiles(dir: string): string[] {
@@ -89,7 +94,7 @@ function countAll(text: string, re: RegExp): number {
 }
 
 describe("usePerFormatExportFlag owns the per-format export map", () => {
-  it("is used by exactly the twenty-six sites the census found", () => {
+  it("is used by exactly the twenty-nine sites the census found", () => {
     const users = ALL
       .filter(
         ({ rel, text }) =>
@@ -167,8 +172,10 @@ describe("the B13 ordering survives the migration", () => {
     // the beautifier and the combiner move all four totals together, and the
     // passport maker claims the ref a second time for its print sheet, which
     // flies on the ref alone like the splitter's per-tile download, so
-    // claims and releases run two ahead of the flag pair (28/28/26/26).
-    expect(totals).toEqual({ claims: 28, releases: 28, begins: 26, ends: 26 });
+    // claims and releases run two ahead of the flag pair (28/28/26/26). The
+    // final wave added three more single-handler sites, each moving all
+    // four totals together (31/31/29/29).
+    expect(totals).toEqual({ claims: 31, releases: 31, begins: 29, ends: 29 });
   });
 
   it("claims the ref before setting the flag, and releases it before clearing", () => {

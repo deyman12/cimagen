@@ -396,17 +396,19 @@ describe("PG-18 arms 2–3: the fold has one owner and the consumers use it", ()
     // histogram chart prints its axis values — single short labels again,
     // so the wrap arm below still measures zero. The create wave added one
     // more: the before/after combiner prints its two editable labels as
-    // pills on the exported frame — single short labels again.
+    // pills on the exported frame — single short labels again. The final
+    // wave added one more: the barcode generator prints its
+    // human-readable line under the bars — a single short label again.
     const drawers = filesMatching((source) => /\.fillText\(/.test(source));
     expect(
       drawers.length,
       `files drawing canvas text (owner included):\n  ${drawers.join("\n  ")}`,
-    ).toBe(19);
+    ).toBe(20);
     expect(drawers).toContain(OWNER);
     expect(
       filesMatching((source) => /\.fillText\(/.test(source), "src/features/").length,
       "features still drawing text of their own",
-    ).toBe(18);
+    ).toBe(19);
     expect(
       filesMatching(WRAPS_TO_MEASURED_WIDTH, "src/features/").length,
       "no feature may re-open the wrap the owner now holds",

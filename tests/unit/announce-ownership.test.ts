@@ -356,13 +356,13 @@ describe("the announcement text has owners", () => {
     }
     // The claim reads the *first* handover, not the last: a per-format batch
     // loop may legitimately interleave later ones, so the wider claim would
-    // over-constrain a shape that is not a bug. 45 of the 46 measured
-    // `tryBegin` windows hand a file over here; the 46th is `html-to-image`,
+    // over-constrain a shape that is not a bug. 50 of the 51 measured
+    // `tryBegin` windows hand a file over here; the 51st is `html-to-image`,
     // which sits outside this funnel entirely (PG-37's side finding).
     expect(
       checked.length,
       `the claim is only as wide as the sites measured (${checked.join(", ")})`,
-    ).toBe(45);
+    ).toBe(50);
     expect(
       checked.some((site) => site.startsWith("src/features/lowres-generator/")),
       "the one callback-emitting site is in the census",

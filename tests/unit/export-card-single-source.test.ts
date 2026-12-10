@@ -166,7 +166,7 @@ type Card = {
 const card = (feature: string, name: string): string =>
   `${FOLDER}/${feature}/components/${name}`;
 
-/** The 41 export cards, in path order (24 folded + the seventeen born in the shell). */
+/** The 45 export cards, in path order (24 folded + the twenty-one born in the shell). */
 const CARDS: Card[] = [
   {
     file: card("advanced-cropper", "ExportCard.tsx"),
@@ -180,6 +180,20 @@ const CARDS: Card[] = [
     title: null,
     description:
       "Download a ZIP package with Android and iOS app icon assets once an image is uploaded.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("background-blur", "BackgroundBlurExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once the subject has been segmented. The export composes at the segmentation result's full size, not the scaled preview.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("barcode-generator", "BarcodeExportCard.tsx"),
+    title: null,
+    description:
+      "Downloads the barcode with its quiet zones included, so scanners can lock on. PNG renders the bars to a bitmap; the SVG keeps them as vector rectangles. Enabled once the text encodes cleanly.",
     metadata: "exportMetadata",
   },
   {
@@ -223,6 +237,13 @@ const CARDS: Card[] = [
     title: null,
     description:
       "Export is enabled once at least one colour sits in the sample history. The download is a PNG strip of the picked colours, each labelled with its HEX value, in sampling order.",
+    metadata: "exportMetadata",
+  },
+  {
+    file: card("color-splash", "ColorSplashExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once an image is uploaded. The export renders at the image's full size, not the scaled preview.",
     metadata: "exportMetadata",
   },
   {
@@ -413,6 +434,13 @@ const CARDS: Card[] = [
     metadata: "exportMetadata",
   },
   {
+    file: card("photo-filters", "PhotoFiltersExportCard.tsx"),
+    title: null,
+    description:
+      "Export is enabled once an image is uploaded. The export renders at the image's full size, not the scaled preview.",
+    metadata: "exportMetadata",
+  },
+  {
     file: card("pokemon-card-creator", "PokemonCardExportCard.tsx"),
     title: null,
     description:
@@ -499,9 +527,9 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
       "feature sources",
     ).toBeGreaterThan(100);
     expect(read(OWNER)).toContain("export default function CreatorExportCardShell");
-    expect(CARDS.length).toBe(41);
-    expect(new Set(CARDS.map((c) => c.file)).size).toBe(41);
-    expect(new Set(CARDS.map((c) => c.file.split("/")[2])).size).toBe(41);
+    expect(CARDS.length).toBe(45);
+    expect(new Set(CARDS.map((c) => c.file)).size).toBe(45);
+    expect(new Set(CARDS.map((c) => c.file.split("/")[2])).size).toBe(45);
     expect(FOLDED).toHaveLength(8);
     // The extractor the per-site arms are built on; if it matched nothing, every
     // wiring arm below would pass on an empty list.
@@ -541,12 +569,12 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     expect(carriers, "files writing the shell's own box class").toEqual([OWNER]);
   });
 
-  it("sees exactly the 41 measured export cards, so a 42nd cannot appear quietly", () => {
+  it("sees exactly the 45 measured export cards, so a 46th cannot appear quietly", () => {
     const live = ALL.filter((f) => /components\/\w*ExportCard\.tsx$/.test(f.rel))
       .map((f) => f.rel)
       .sort();
     expect(live).toEqual(CARD_FILES);
-    expect(live).toHaveLength(41);
+    expect(live).toHaveLength(45);
   });
 
   it("counts one shell per card, so none can be deleted instead of migrated", () => {
@@ -619,12 +647,12 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
 
   it("matches the prop adoption the rendered census measured", () => {
     // title: 1 of 31 (html-to-image). description: 30 of 31 (advanced-cropper has
-    // never had one). metadata: 40 of 41 (advanced-cropper renders no grid).
+    // never had one). metadata: 44 of 45 (advanced-cropper renders no grid).
     expect(CARDS.filter((c) => c.title !== null).map((c) => c.file)).toEqual([
       card("html-to-image", "HtmlExportCard.tsx"),
     ]);
-    expect(CARDS.filter((c) => c.description !== null)).toHaveLength(40);
-    expect(CARDS.filter((c) => c.metadata !== null)).toHaveLength(40);
+    expect(CARDS.filter((c) => c.description !== null)).toHaveLength(44);
+    expect(CARDS.filter((c) => c.metadata !== null)).toHaveLength(44);
     const byExpression = new Map<string, number>();
     CARDS.forEach((c) => {
       const key = c.metadata ?? "(none)";
@@ -632,7 +660,7 @@ describe("CreatorExportCardShell — census: who owns the export card", () => {
     });
     expect([...byExpression.entries()].sort()).toEqual([
       ["(none)", 1],
-      ["exportMetadata", 36],
+      ["exportMetadata", 40],
       ["metadata", 3],
       ["statRows", 1],
     ]);

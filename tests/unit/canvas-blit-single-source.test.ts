@@ -587,6 +587,7 @@ describe("whole-image canvas families are measured and the identical half has on
 
     expect(importer("drawCanvasSurface")).toEqual([
       "src/features/advanced-cropper/hooks/useAdvancedCropper.ts",
+      "src/features/background-blur/hooks/useBackgroundBlur.ts",
       "src/features/background-remover/hooks/useBackgroundRemover.ts",
       "src/features/face-blur/hooks/useFaceBlur.ts",
       "src/features/html-to-image/hooks/useHtmlToImage.ts",
@@ -614,12 +615,13 @@ describe("whole-image canvas families are measured and the identical half has on
             : total + (read(file).match(new RegExp(`${name}\\(`, "g")) ?? []).length,
         0,
       );
-    // 17 paint calls across the eleven features (most blit a before/after pair;
+    // 18 paint calls across the twelve features (most blit a before/after pair;
     // the histogram chart card blits its rendered chart onto the visible
-    // canvas, and the passport maker blits its replaced-background result),
+    // canvas, the passport maker blits its replaced-background result, and
+    // the background blur blits its stored segmentation subject),
     // 4 downscale calls (face-blur reaches the fit owner from three
     // modules).
-    expect(callSites("drawCanvasSurface"), "blit call sites").toBe(17);
+    expect(callSites("drawCanvasSurface"), "blit call sites").toBe(18);
     expect(callSites("fitCanvasToMaxDimension"), "fit call sites").toBe(4);
   });
 

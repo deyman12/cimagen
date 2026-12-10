@@ -77,6 +77,10 @@ const TAXONOMY: [string, ToolCategory][] = [
   ["screenshot-beautifier", "Create"],
   ["before-after-combiner", "Create"],
   ["passport-photo-maker", "Create"],
+  ["background-blur", "Edit"],
+  ["color-splash", "Encode"],
+  ["photo-filters", "Encode"],
+  ["barcode-generator", "Encode"],
 ];
 
 const authoredIds = TAXONOMY.map(([id]) => id);
@@ -116,9 +120,9 @@ describe("tool category ledger", () => {
     expect(Object.fromEntries(counts)).toEqual({
       Create: 13,
       Convert: 9,
-      Edit: 10,
+      Edit: 11,
       Read: 6,
-      Encode: 8,
+      Encode: 11,
     });
   });
 
