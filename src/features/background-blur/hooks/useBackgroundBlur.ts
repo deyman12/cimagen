@@ -58,6 +58,7 @@ export default function useBackgroundBlur() {
 
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resultRef = useRef<BackgroundRemovalPreview | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
   const flight = useExportSingleFlight();
 
   useBeforeUnload(isDirty);
@@ -80,6 +81,7 @@ export default function useBackgroundBlur() {
     if (!imageSrc || !BLUR_MODEL) {
       setResult(null);
       resultRef.current = null;
+      imageRef.current = null;
       setIsProcessing(false);
       return undefined;
     }
@@ -89,6 +91,7 @@ export default function useBackgroundBlur() {
       setError(null);
       try {
         const image = await loadImageElement(imageSrc);
+        imageRef.current = image;
         const preview = await removeBackground(image, {
           ...DEFAULT_BACKGROUND_REMOVAL_SETTINGS,
           modelId: BLUR_MODEL.id,
@@ -118,15 +121,13 @@ export default function useBackgroundBlur() {
   useEffect(() => {
     const preview = result;
     const canvas = resultCanvasRef.current;
-    if (!preview || !canvas) return;
+    const image = imageRef.current;
+    if (!preview || !canvas || !image) return;
     try {
-      const composed = createCanvas(preview.width, preview.height);
-      renderBackgroundBlur(
-        composed,
-        preview.originalCanvas,
-        preview.canvas,
-        settings,
-      );
+      const original = createCanvas(image.naturalWidth, image.naturalHeight);
+      original.getContext("2d")?.drawImage(image, 0, 0);
+      const composed = createCanvas(image.naturalWidth, image.naturalHeight);
+      renderBackgroundBlur(composed, original, preview.canvas, settings);
       drawCanvasSurface(canvas, composed);
     } catch (composeError) {
       console.error(composeError);
@@ -145,6 +146,7 @@ export default function useBackgroundBlur() {
     setFileName("");
     setResult(null);
     resultRef.current = null;
+    imageRef.current = null;
     setError(null);
     fileInput.clearInput();
   };
@@ -158,13 +160,12 @@ export default function useBackgroundBlur() {
     beginExport(format);
     setError(null);
     try {
-      const composed = createCanvas(preview.width, preview.height);
-      renderBackgroundBlur(
-        composed,
-        preview.originalCanvas,
-        preview.canvas,
-        settings,
-      );
+      const image = imageRef.current;
+      if (!image) return;
+      const original = createCanvas(image.naturalWidth, image.naturalHeight);
+      original.getContext("2d")?.drawImage(image, 0, 0);
+      const composed = createCanvas(image.naturalWidth, image.naturalHeight);
+      renderBackgroundBlur(composed, original, preview.canvas, settings);
       await downloadCanvas(
         composed,
         `${baseName}_background-blur`,
@@ -188,7 +189,12 @@ export default function useBackgroundBlur() {
     exportCard: {
       disabled: !result || isProcessing,
       exportMetadata: [
-        ["Output", result ? `${result.width} × ${result.height}px` : "-"],
+        [
+          "Output",
+          imageRef.current
+            ? `${imageRef.current.naturalWidth} × ${imageRef.current.naturalHeight}px`
+            : "-",
+        ],
         ["Blur", `${blurStrength}%`],
         ["Dim", `${dim}%`],
         ["Model", result?.model ?? "-"],

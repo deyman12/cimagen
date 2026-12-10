@@ -96,8 +96,9 @@ export function blurCanvasCopy(
 /**
  * Compose the portrait effect into `target`: blurred (and optionally
  * dimmed) original first, the sharp subject cut-out over it. `subject`
- * is the removal pipeline's transparent-mode canvas and must share the
- * original's dimensions.
+ * is the removal pipeline's transparent-mode canvas; the pipeline works
+ * at its own size, so the subject is drawn to fill the target — the
+ * composite always lands at the original's full dimensions.
  */
 export function renderBackgroundBlur(
   target: HTMLCanvasElement,
@@ -119,5 +120,5 @@ export function renderBackgroundBlur(
     context.fillStyle = `rgba(0, 0, 0, ${alpha})`;
     context.fillRect(0, 0, target.width, target.height);
   }
-  context.drawImage(subject, 0, 0);
+  context.drawImage(subject, 0, 0, target.width, target.height);
 }
