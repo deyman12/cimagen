@@ -532,6 +532,17 @@ export const tools: ToolDefinition[] = [
     icon: "palette",
     tags: ["color picker", "eyedropper", "hex", "pixel color", "sampler"],
   },
+  {
+    id: "image-histogram",
+    category: "Read",
+    title: "Image Histogram",
+    description:
+      "Read an image's tonal distribution: RGB and luminance histograms with per-channel mean, spread, and shadow and highlight clipping percentages.",
+    thumbnail: `${BASE}images/sample_image_histogram.webp`,
+    href: "/image-histogram",
+    icon: "barChart3",
+    tags: ["histogram", "rgb", "luminance", "exposure", "clipping"],
+  },
 ];
 
 export default tools;

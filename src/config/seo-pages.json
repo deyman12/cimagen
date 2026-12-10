@@ -351,6 +351,14 @@
       "image": "/cimagen/images/sample_color_picker.webp"
     },
     {
+      "path": "image-histogram",
+      "pageKey": "imageHistogram",
+      "title": "Image Histogram - RGB and Luminance Chart with Clipping Stats | CimaGen",
+      "description": "Read an image's histogram in the browser: RGB and luminance channels with per-channel mean, standard deviation and shadow/highlight clipping percentages, exportable as a PNG chart. Nothing is uploaded.",
+      "keywords": "image histogram, rgb histogram, luminance histogram, clipping, exposure chart, photo histogram",
+      "image": "/cimagen/images/sample_image_histogram.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

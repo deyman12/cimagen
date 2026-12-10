@@ -171,6 +171,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/color-picker/index.js"),
   },
   {
+    path: "/image-histogram",
+    loader: () => import("../features/image-histogram/index.js"),
+  },
+  {
     path: "/bluearchive-logo",
     loader: () => import("../features/bluearchive-logo/index.js"),
   },
