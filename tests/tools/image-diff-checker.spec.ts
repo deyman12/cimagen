@@ -29,7 +29,11 @@ test.describe("image-diff-checker: the tool surface", () => {
     await inputs.nth(0).setInputFiles(FIXTURES.diffBefore);
     await inputs.nth(1).setInputFiles(FIXTURES.diffAfter);
 
-    await expect(page.getByText("2.44%")).toBeVisible({ timeout: 30_000 });
+    // The share is stated twice by design: the stats grid and the export
+    // card's metadata both carry it.
+    await expect(page.getByText("2.44%").first()).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(page.getByText("10 × 10 at 20, 30")).toBeVisible();
     await expect(page.getByText("1.55")).toBeVisible();
 
