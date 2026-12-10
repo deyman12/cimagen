@@ -175,6 +175,18 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/image-histogram/index.js"),
   },
   {
+    path: "/screenshot-beautifier",
+    loader: () => import("../features/screenshot-beautifier/index.js"),
+  },
+  {
+    path: "/before-after-combiner",
+    loader: () => import("../features/before-after-combiner/index.js"),
+  },
+  {
+    path: "/passport-photo-maker",
+    loader: () => import("../features/passport-photo-maker/index.js"),
+  },
+  {
     path: "/bluearchive-logo",
     loader: () => import("../features/bluearchive-logo/index.js"),
   },
