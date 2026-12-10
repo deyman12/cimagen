@@ -335,6 +335,14 @@
       "image": "/cimagen/images/sample_background_remover.webp"
     },
     {
+      "path": "image-diff-checker",
+      "pageKey": "imageDiffChecker",
+      "title": "Image Diff Checker - Compare Two Images Pixel by Pixel | CimaGen",
+      "description": "Compare two images pixel by pixel in the browser: changed pixels are highlighted over the dimmed original, with the changed share, mean difference and changed region measured. Nothing is uploaded.",
+      "keywords": "image diff, compare images, pixel difference, image comparison, visual diff, changed pixels",
+      "image": "/cimagen/images/sample_image_diff_checker.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

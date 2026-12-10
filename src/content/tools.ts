@@ -510,6 +510,17 @@ export const tools: ToolDefinition[] = [
     icon: "image",
     tags: ["video", "frames", "capture", "stills", "screenshot"],
   },
+  {
+    id: "image-diff-checker",
+    category: "Read",
+    title: "Image Diff Checker",
+    description:
+      "Compare two images pixel by pixel: changed pixels are highlighted over the dimmed original, with the changed share, mean difference and changed region measured.",
+    thumbnail: `${BASE}images/sample_image_diff_checker.webp`,
+    href: "/image-diff-checker",
+    icon: "layers",
+    tags: ["diff", "compare", "pixel difference", "comparison", "changes"],
+  },
 ];
 
 export default tools;
