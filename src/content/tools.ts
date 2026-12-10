@@ -559,7 +559,7 @@ export const tools: ToolDefinition[] = [
     category: "Create",
     title: "Before/After Combiner",
     description:
-      "Combine two images into one comparison: side by side, stacked, or a split view with the divider baked in, with editable labels drawn on the export.",
+      "Combine two images into one comparison: side by side, stacked, or a split view with the divider baked in, with custom labels drawn on the export.",
     thumbnail: `${BASE}images/sample_before_after_combiner.webp`,
     href: "/before-after-combiner",
     icon: "layoutGrid",
