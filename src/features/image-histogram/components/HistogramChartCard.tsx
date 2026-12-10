@@ -32,7 +32,7 @@ export default function HistogramChartCard({
 
   return (
     <div
-      className="rounded-xl border p-5 space-y-4"
+      className="rounded-xl border p-5 space-y-5"
       style={{
         borderColor: "var(--border-color)",
         backgroundColor: "var(--card-bg)",
