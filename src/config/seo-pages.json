@@ -407,6 +407,14 @@
       "image": "/cimagen/images/sample_photo_filters.webp"
     },
     {
+      "path": "barcode-generator",
+      "pageKey": "barcodeGenerator",
+      "title": "Barcode Generator - CODE128 and EAN-13 with Check Digits | CimaGen",
+      "description": "Generate scannable barcodes in the browser: CODE128 for text and EAN-13 for product codes, with correct checksums, adjustable bar width and height, and PNG or SVG export. Nothing is uploaded.",
+      "keywords": "barcode generator, code 128, ean-13, barcode maker, check digit, barcode svg, product barcode",
+      "image": "/cimagen/images/sample_barcode_generator.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

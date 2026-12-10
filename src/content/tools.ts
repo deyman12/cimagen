@@ -609,6 +609,17 @@ export const tools: ToolDefinition[] = [
     icon: "sparkles",
     tags: ["filter", "preset", "sepia", "noir", "vintage", "look"],
   },
+  {
+    id: "barcode-generator",
+    category: "Encode",
+    title: "Barcode Generator",
+    description:
+      "Generate a scannable barcode from text: CODE128 for general text, EAN-13 for product codes with the check digit computed, exported as PNG or SVG.",
+    thumbnail: `${BASE}images/sample_barcode_generator.webp`,
+    href: "/barcode-generator",
+    icon: "image",
+    tags: ["barcode", "code128", "ean-13", "product code", "label"],
+  },
 ];
 
 export default tools;

@@ -199,6 +199,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/photo-filters/index.js"),
   },
   {
+    path: "/barcode-generator",
+    loader: () => import("../features/barcode-generator/index.js"),
+  },
+  {
     path: "/bluearchive-logo",
     loader: () => import("../features/bluearchive-logo/index.js"),
   },
