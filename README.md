@@ -1,6 +1,6 @@
 # CimaGen
 
-Static client-side image processing toolkit of 40 browser tools built with
+Static client-side image processing toolkit of 43 browser tools built with
 React 19, TypeScript and Vite 7, deployed to GitHub Pages. Each route exposes a
 focused browser tool for image transformation, export, inspection, or
 generation. All image data is processed entirely in the browser — files are
@@ -82,6 +82,9 @@ The project is intentionally designed around static hosting. It does not depend 
 | 38 | <img src="public/images/sample_heic_to_jpg.webp" alt="HEIC to JPG" width="120"> | HEIC to JPG | Convert HEIC or HEIF photos — the format iPhones save — to JPG, PNG, or WebP at full size, decoded entirely in the browser. | [Open](https://motebaya.github.io/cimagen/heic-to-jpg) |
 | 39 | <img src="public/images/sample_gif_maker.webp" alt="GIF Maker" width="120"> | GIF Maker | Turn a queue of up to thirty images into one animated GIF with a custom frame delay, an output-size cap, and a loop toggle. | [Open](https://motebaya.github.io/cimagen/gif-maker) |
 | 40 | <img src="public/images/sample_video_frame_extractor.webp" alt="Video Frame Extractor" width="120"> | Video Frame Extractor | Capture still frames from a video at chosen timestamps, by slider or percentage presets, and download them one by one or as a ZIP. | [Open](https://motebaya.github.io/cimagen/video-frame-extractor) |
+| 41 | <img src="public/images/sample_image_diff_checker.webp" alt="Image Diff Checker" width="120"> | Image Diff Checker | Compare two images pixel by pixel with an adjustable threshold: changed pixels are highlighted over the dimmed original, with the changed share, mean difference, and changed region measured. | [Open](https://motebaya.github.io/cimagen/image-diff-checker) |
+| 42 | <img src="public/images/sample_color_picker.webp" alt="Color Picker" width="120"> | Color Picker | Pick the exact color of any pixel with a zoom loupe: HEX, RGB and HSL readouts with copy buttons, plus a sample history exportable as a palette strip. | [Open](https://motebaya.github.io/cimagen/color-picker) |
+| 43 | <img src="public/images/sample_image_histogram.webp" alt="Image Histogram" width="120"> | Image Histogram | Read an image's RGB and luminance histograms with per-channel mean, spread, and shadow/highlight clipping, and export the chart as a PNG. | [Open](https://motebaya.github.io/cimagen/image-histogram) |
 
 ## How It Works
 

@@ -265,6 +265,30 @@ release boundary, because no release has been cut.
   built pages. The census ledgers were re-pinned by measurement throughout (catalogue 36→40, registry
   locs 38→42, Convert group 5→9, export cards 31→35, paste features 27→28, per-format flag sites 22→23,
   tryBegin sites 34→39, unlinked tools 26→30, runtime dependencies 25→28, among others).
+- **Image Diff Checker (`/image-diff-checker`)** — the 41st tool, and the first of a three-tool read
+  wave. Two images compared pixel by pixel: the second is scaled onto the first's dimensions (and the
+  settings card says so, with both sizes, whenever that resampling happens), a threshold slider sets
+  how large a channel difference counts as a change, and the result is a visualization — changed
+  pixels highlighted over the dimmed before image — plus the changed share, the mean absolute
+  difference and the bounding region of the change. The visualization exports as a PNG. The before
+  intake takes a paste; the after intake is the census's third picker-only secondary, since one paste
+  cannot name two images.
+- **Color Picker (`/color-picker`)** — the 42nd tool. The single-point counterpart to the palette
+  extractor's mass sampling: click or drag on the image and the colour under the pointer is read at
+  full resolution, with a zoom loupe ringing the exact pixel. HEX, RGB and HSL readouts copy through
+  the shared clipboard hook; every committed sample joins a history strip, which exports as a PNG of
+  labelled swatches. A sample-size setting (1×1, 3×3, 5×5) averages the square around the point,
+  clamped at the image's edges, for noisy photos.
+- **Image Histogram (`/image-histogram`)** — the 43rd tool. One pass over the pixels fills the red,
+  green, blue and luminance 256-bin histograms and the sums behind each channel's mean, standard
+  deviation and end-bin clipping shares, so the chart and the statistics are two readings of the same
+  count. Channels toggle individually; hiding one re-scales the chart to the tallest channel still
+  visible, and the export is the chart as drawn, at its fixed 960×480. All three tools in this wave
+  join the honestly unlinked — no authored discovery edges — take no new dependency, and their
+  catalogue thumbnails are generated compositions rather than screenshots of the built pages. The
+  census ledgers were re-pinned by measurement throughout (catalogue 40→43, registry locs 42→45,
+  Read group 3→6, export cards 35→38, paste features 28→31, intake instances 30→34, tryBegin sites
+  39→42, unlinked tools 30→33, among others).
 - **Watermark layer visibility (`/watermark-tool`)** — the renderer has honoured `WatermarkLayer.hidden` since the
   migration: a hidden layer returns no bound, so it paints no ink and gains no drag handles. **Nothing in the app could
   ever set that flag.** This ships the surface, not the behaviour — the layer list's existing icon-button shape (the row
