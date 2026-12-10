@@ -1,5 +1,12 @@
 /** Public surface of the background-remover slice (only import path from outside). */
 export { default } from "./BackgroundRemoverPage.tsx";
+// The pipeline values below are the slice's second surface: the passport
+// photo maker composes onto a solid background through the same
+// `removeBackground` run — same registry, same loader, same consent gate
+// the loader primes — instead of growing a second segmentation path.
+export { DEFAULT_BACKGROUND_REMOVAL_SETTINGS } from "./lib/backgroundRemovalConstants.js";
+export { removeBackground } from "./lib/removalPipeline.js";
+export { getDefaultTier, getModelsForTier } from "./lib/modelRegistry.js";
 export type {
   BackgroundRemoverViewModel,
   BackgroundRemoverComparisonPreviewProps,
