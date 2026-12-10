@@ -521,6 +521,17 @@ export const tools: ToolDefinition[] = [
     icon: "layers",
     tags: ["diff", "compare", "pixel difference", "comparison", "changes"],
   },
+  {
+    id: "color-picker",
+    category: "Read",
+    title: "Color Picker",
+    description:
+      "Pick the exact color of any pixel in an image: HEX, RGB and HSL readouts with copy buttons, a zoom loupe, and a sample history you can export as a palette strip.",
+    thumbnail: `${BASE}images/sample_color_picker.webp`,
+    href: "/color-picker",
+    icon: "palette",
+    tags: ["color picker", "eyedropper", "hex", "pixel color", "sampler"],
+  },
 ];
 
 export default tools;

@@ -343,6 +343,14 @@
       "image": "/cimagen/images/sample_image_diff_checker.webp"
     },
     {
+      "path": "color-picker",
+      "pageKey": "colorPicker",
+      "title": "Color Picker - Pick a Pixel's HEX, RGB and HSL Color | CimaGen",
+      "description": "Pick the exact colour of any pixel in an image: click or drag with a zoom loupe, read HEX, RGB and HSL values with copy buttons, and export the picked colours as a PNG palette strip. Nothing is uploaded.",
+      "keywords": "color picker, eyedropper, pick color from image, hex color, rgb, hsl, pixel color",
+      "image": "/cimagen/images/sample_color_picker.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",
