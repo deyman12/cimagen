@@ -46,8 +46,10 @@ const ALIASES: Record<string, string> = {
 /** The pinned census: the roadmap's Stage 3 closed at 32 tools; the
  * four-tool batch (image-splitter, redact-brush, collage-maker,
  * qr-code-studio) raised it to 36; the converter wave (pdf-to-image,
- * heic-to-jpg, gif-maker, video-frame-extractor) raised it to 40. */
-const TOOL_COUNT = 40;
+ * heic-to-jpg, gif-maker, video-frame-extractor) raised it to 40; the
+ * read wave (image-diff-checker, color-picker, image-histogram) raised
+ * it to 43. */
+const TOOL_COUNT = 43;
 
 function featureSlugs(): string[] {
   return readdirSync(FEATURES_DIR, { withFileTypes: true })

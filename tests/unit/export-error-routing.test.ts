@@ -249,7 +249,7 @@ function scanTryBeginSites(): TryBeginSite[] {
 describe("no tryBegin export handler may skip its catch (C3 census)", () => {
   const sites = scanTryBeginSites();
 
-  it("finds exactly the 39 measured sites, none without a catch", () => {
+  it("finds exactly the 42 measured sites, none without a catch", () => {
     const bad = sites.filter((site) => site.kind !== "OK" && site.kind !== "NO-TRY");
     expect(
       bad.map((site) => `${site.file}:${site.line} ${site.kind}`),
@@ -268,9 +268,12 @@ describe("no tryBegin export handler may skip its catch (C3 census)", () => {
     // exports — each takes the same shape for the same reason. The converter
     // wave added five more (35th-39th): the PDF-to-image page and ZIP
     // handlers, the HEIC export, the GIF encode and the frame ZIP — each
-    // takes the same shape for the same reason.
-    expect(sites.length, "the family changed — review the new member").toBe(39);
-    expect(sites.filter((site) => site.kind === "OK").length).toBe(38);
+    // takes the same shape for the same reason. The read wave added three
+    // more (40th-42nd): the diff visualization, the palette strip and the
+    // histogram chart exports — each takes the same shape for the same
+    // reason.
+    expect(sites.length, "the family changed — review the new member").toBe(42);
+    expect(sites.filter((site) => site.kind === "OK").length).toBe(41);
   });
 
   it("keeps the single carve-out honest: lowres discharges it in the callback", () => {

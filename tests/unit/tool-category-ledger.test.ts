@@ -71,6 +71,9 @@ const TAXONOMY: [string, ToolCategory][] = [
   ["heic-to-jpg", "Convert"],
   ["gif-maker", "Convert"],
   ["video-frame-extractor", "Convert"],
+  ["image-diff-checker", "Read"],
+  ["color-picker", "Read"],
+  ["image-histogram", "Read"],
 ];
 
 const authoredIds = TAXONOMY.map(([id]) => id);
@@ -111,7 +114,7 @@ describe("tool category ledger", () => {
       Create: 10,
       Convert: 9,
       Edit: 10,
-      Read: 3,
+      Read: 6,
       Encode: 8,
     });
   });
