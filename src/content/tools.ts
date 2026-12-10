@@ -510,6 +510,39 @@ export const tools: ToolDefinition[] = [
     icon: "image",
     tags: ["video", "frames", "capture", "stills", "screenshot"],
   },
+  {
+    id: "image-diff-checker",
+    category: "Read",
+    title: "Image Diff Checker",
+    description:
+      "Compare two images pixel by pixel: changed pixels are highlighted over the dimmed original, with the changed share, mean difference and changed region measured.",
+    thumbnail: `${BASE}images/sample_image_diff_checker.webp`,
+    href: "/image-diff-checker",
+    icon: "layers",
+    tags: ["diff", "compare", "pixel difference", "comparison", "changes"],
+  },
+  {
+    id: "color-picker",
+    category: "Read",
+    title: "Color Picker",
+    description:
+      "Pick the exact color of any pixel in an image: HEX, RGB and HSL readouts with copy buttons, a zoom loupe, and a sample history you can export as a palette strip.",
+    thumbnail: `${BASE}images/sample_color_picker.webp`,
+    href: "/color-picker",
+    icon: "palette",
+    tags: ["color picker", "eyedropper", "hex", "pixel color", "sampler"],
+  },
+  {
+    id: "image-histogram",
+    category: "Read",
+    title: "Image Histogram",
+    description:
+      "Read an image's tonal distribution: RGB and luminance histograms with per-channel mean, spread, and shadow and highlight clipping percentages.",
+    thumbnail: `${BASE}images/sample_image_histogram.webp`,
+    href: "/image-histogram",
+    icon: "barChart3",
+    tags: ["histogram", "rgb", "luminance", "exposure", "clipping"],
+  },
 ];
 
 export default tools;

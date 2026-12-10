@@ -390,17 +390,21 @@ describe("PG-18 arms 2–3: the fold has one owner and the consumers use it", ()
     // deliberately. The redact-brush renderer joined the drawers with the
     // four-tool batch: it paints each region's index label on the preview
     // overlay — single short labels, never wrapped, so the wrap arm below
-    // still measures zero.
+    // still measures zero. The read wave added two more drawers, both
+    // labelling an exported artifact rather than wrapping prose: the color
+    // picker's swatch strip prints each HEX under its colour, and the
+    // histogram chart prints its axis values — single short labels again,
+    // so the wrap arm below still measures zero.
     const drawers = filesMatching((source) => /\.fillText\(/.test(source));
     expect(
       drawers.length,
       `files drawing canvas text (owner included):\n  ${drawers.join("\n  ")}`,
-    ).toBe(16);
+    ).toBe(18);
     expect(drawers).toContain(OWNER);
     expect(
       filesMatching((source) => /\.fillText\(/.test(source), "src/features/").length,
       "features still drawing text of their own",
-    ).toBe(15);
+    ).toBe(17);
     expect(
       filesMatching(WRAPS_TO_MEASURED_WIDTH, "src/features/").length,
       "no feature may re-open the wrap the owner now holds",

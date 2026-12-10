@@ -335,6 +335,30 @@
       "image": "/cimagen/images/sample_background_remover.webp"
     },
     {
+      "path": "image-diff-checker",
+      "pageKey": "imageDiffChecker",
+      "title": "Image Diff Checker - Compare Two Images Pixel by Pixel | CimaGen",
+      "description": "Compare two images pixel by pixel in the browser: changed pixels are highlighted over the dimmed original, with the changed share, mean difference and changed region measured. Nothing is uploaded.",
+      "keywords": "image diff, compare images, pixel difference, image comparison, visual diff, changed pixels",
+      "image": "/cimagen/images/sample_image_diff_checker.webp"
+    },
+    {
+      "path": "color-picker",
+      "pageKey": "colorPicker",
+      "title": "Color Picker - Pick a Pixel's HEX, RGB and HSL Color | CimaGen",
+      "description": "Pick the exact colour of any pixel in an image: click or drag with a zoom loupe, read HEX, RGB and HSL values with copy buttons, and export the picked colours as a PNG palette strip. Nothing is uploaded.",
+      "keywords": "color picker, eyedropper, pick color from image, hex color, rgb, hsl, pixel color",
+      "image": "/cimagen/images/sample_color_picker.webp"
+    },
+    {
+      "path": "image-histogram",
+      "pageKey": "imageHistogram",
+      "title": "Image Histogram - RGB and Luminance Chart with Clipping Stats | CimaGen",
+      "description": "Read an image's histogram in the browser: RGB and luminance channels with per-channel mean, standard deviation and shadow/highlight clipping percentages, exportable as a PNG chart. Nothing is uploaded.",
+      "keywords": "image histogram, rgb histogram, luminance histogram, clipping, exposure chart, photo histogram",
+      "image": "/cimagen/images/sample_image_histogram.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

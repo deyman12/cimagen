@@ -14,9 +14,10 @@ import { imageFromPaste, isEditableTarget } from "../../src/shared/lib/pasteImag
  * This spec is the census that keeps the door from closing again: the clipboard
  * payload is read in one file, the `paste` listener is attached in one file, and
  * every feature that owns an image intake has exactly one paste-enabled
- * instance. The two secondary pickers (`background-remover`'s replacement
- * background, `meme-generator`'s extra layer) stay picker-only on purpose — two
- * window listeners in one feature would read one paste twice.
+ * instance. The three secondary pickers (`background-remover`'s replacement
+ * background, `meme-generator`'s extra layer, `image-diff-checker`'s after
+ * image) stay picker-only on purpose — two window listeners in one feature
+ * would read one paste twice.
  *
  * What the file does with a pasted File — validation, size cap, rejection
  * sentence, data-URL read — is the same path a drop or a pick already takes, so
@@ -30,9 +31,9 @@ const READER = "src/shared/lib/pasteImage.ts";
 const HOOK = "src/shared/hooks/useImageFileInput.ts";
 
 /** Features with a paste-enabled primary intake, measured not assumed. */
-const EXPECTED_PASTE_FEATURES = 28;
-/** Intake instances in the product, of which two stay picker-only. */
-const EXPECTED_INTAKE_INSTANCES = 30;
+const EXPECTED_PASTE_FEATURES = 31;
+/** Intake instances in the product, of which three stay picker-only. */
+const EXPECTED_INTAKE_INSTANCES = 34;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

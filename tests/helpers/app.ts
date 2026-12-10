@@ -15,6 +15,14 @@ export const FIXTURES = {
   facePhotoLarge: path.join(here, "..", "fixtures", "face-photo-large.jpg"),
   gpsImage: path.join(here, "..", "fixtures", "gps-image.jpg"),
   heicPhoto: path.join(here, "..", "fixtures", "photo.heic"),
+  // 64x64 solid (10,20,30); the after twin recolours a 10x10 block at
+  // (20,30) to (200,20,30) — a +190 red step on exactly 100 pixels.
+  diffBefore: path.join(here, "..", "fixtures", "diff-before.png"),
+  diffAfter: path.join(here, "..", "fixtures", "diff-after.png"),
+  // 100x100, left half pure red, right half pure blue.
+  pickerSample: path.join(here, "..", "fixtures", "picker-sample.png"),
+  // 100x100, left half black, right half white.
+  histogramSample: path.join(here, "..", "fixtures", "histogram-sample.png"),
   videoClip: path.join(here, "..", "fixtures", "clip.mp4"),
   invalidText: path.join(here, "..", "fixtures", "invalid.txt"),
   // Pre-existing repo sample assets (same files the app ships/serves):

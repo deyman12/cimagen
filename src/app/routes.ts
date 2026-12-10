@@ -163,6 +163,18 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/background-remover/index.js"),
   },
   {
+    path: "/image-diff-checker",
+    loader: () => import("../features/image-diff-checker/index.js"),
+  },
+  {
+    path: "/color-picker",
+    loader: () => import("../features/color-picker/index.js"),
+  },
+  {
+    path: "/image-histogram",
+    loader: () => import("../features/image-histogram/index.js"),
+  },
+  {
     path: "/bluearchive-logo",
     loader: () => import("../features/bluearchive-logo/index.js"),
   },

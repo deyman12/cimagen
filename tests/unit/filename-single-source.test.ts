@@ -125,7 +125,9 @@ describe("filename strip has one owner (PG-32)", () => {
    * batch added two more consumers (image-splitter, redact-brush), so 14
    * files called the owner; the converter wave added five more (the
    * pdf-to-image, gif-maker and video-frame-extractor hooks, and both the
-   * lib and the hook of heic-to-jpg), so 19 files now call the owner, and
+   * lib and the hook of heic-to-jpg), so 19 files called the owner; the
+   * read wave added three more (the diff-checker, color-picker and
+   * histogram hooks), so 22 files now call the owner, and
    * the owner calls it once for
    * its own filename. A half-folded tree moves one of these numbers.
    */
@@ -134,12 +136,15 @@ describe("filename strip has one owner (PG-32)", () => {
       CONSUMER_FILES.slice().sort(),
       "features importing stripExtension",
     ).toEqual([
+      "src/features/color-picker/hooks/useColorPicker.ts",
       "src/features/duotone-creator/hooks/useDuotoneCreator.ts",
       "src/features/gif-maker/hooks/useGifMaker.ts",
       "src/features/heic-to-jpg/hooks/useHeicToJpg.ts",
       "src/features/heic-to-jpg/lib/heicToJpg.ts",
       "src/features/ico-converter/hooks/useIcoConverter.ts",
       "src/features/image-compressor/hooks/useImageCompressor.ts",
+      "src/features/image-diff-checker/hooks/useImageDiffChecker.ts",
+      "src/features/image-histogram/hooks/useImageHistogram.ts",
       "src/features/image-resizer/lib/resizeBatch.ts",
       "src/features/image-splitter/hooks/useImageSplitter.ts",
       "src/features/lowres-generator/hooks/useLowResGenerator.ts",
@@ -158,12 +163,12 @@ describe("filename strip has one owner (PG-32)", () => {
     const featureSites = CONSUMER_FILES.map((f) =>
       stripCallSites(join(ROOT, f)),
     );
-    // 17 files strip once; metadata-viewer and ocr-reader name two artifacts
+    // 20 files strip once; metadata-viewer and ocr-reader name two artifacts
     // each (json + txt / txt + json), which is why sites > files.
     expect(
       featureSites.reduce((a, b) => a + b, 0),
       "feature call sites",
-    ).toBe(21);
+    ).toBe(24);
     expect(
       stripCallSites(join(ROOT, OWNER)),
       "the owner's own downloadCanvas name",
