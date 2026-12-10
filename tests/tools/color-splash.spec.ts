@@ -23,7 +23,7 @@ async function previewPixel(
   y: number,
 ): Promise<number[]> {
   return page.evaluate(
-    ([px, py]) => {
+    ({ px, py }: { px: number; py: number }) => {
       const canvases = Array.from(document.querySelectorAll("canvas"));
       const preview = canvases.find(
         (canvas) => canvas.width === 100 && canvas.height === 100,
@@ -33,7 +33,7 @@ async function previewPixel(
       if (!context) throw new Error("no 2d context");
       return Array.from(context.getImageData(px, py, 1, 1).data);
     },
-    [x, y],
+    { px: x, py: y },
   );
 }
 
