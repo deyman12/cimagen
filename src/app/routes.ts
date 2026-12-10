@@ -187,6 +187,10 @@ export const appRoutes: readonly AppRoute[] = [
     loader: () => import("../features/passport-photo-maker/index.js"),
   },
   {
+    path: "/background-blur",
+    loader: () => import("../features/background-blur/index.js"),
+  },
+  {
     path: "/bluearchive-logo",
     loader: () => import("../features/bluearchive-logo/index.js"),
   },

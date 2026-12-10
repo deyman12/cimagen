@@ -576,6 +576,17 @@ export const tools: ToolDefinition[] = [
     icon: "creditCard",
     tags: ["pas foto", "passport photo", "id photo", "print", "background"],
   },
+  {
+    id: "background-blur",
+    category: "Edit",
+    title: "Background Blur",
+    description:
+      "Give a photo the portrait look: the subject stays sharp while the background is blurred, with adjustable strength and an optional dim, using the same on-device model as the Background Remover.",
+    thumbnail: `${BASE}images/sample_background_blur.webp`,
+    href: "/background-blur",
+    icon: "image",
+    tags: ["portrait", "blur", "background", "bokeh", "depth"],
+  },
 ];
 
 export default tools;

@@ -383,6 +383,14 @@
       "image": "/cimagen/images/sample_passport_photo_maker.webp"
     },
     {
+      "path": "background-blur",
+      "pageKey": "backgroundBlur",
+      "title": "Background Blur - Portrait Effect with a Sharp Subject | CimaGen",
+      "description": "Blur a photo's background in the browser while the subject stays sharp: the same on-device segmentation model as the Background Remover, a blur strength slider and an optional background dim. Nothing is uploaded.",
+      "keywords": "background blur, portrait mode, blur photo background, bokeh effect, subject sharp background blurred",
+      "image": "/cimagen/images/sample_background_blur.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",
