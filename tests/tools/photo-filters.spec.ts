@@ -28,7 +28,12 @@ async function previewPixel(
       const preview = canvases.find(
         (canvas) => canvas.width === 100 && canvas.height === 100,
       );
-      if (!preview) throw new Error("preview canvas not found");
+      // A sentinel, not a throw: expect.poll retries on a mismatched
+      // value but fails immediately when the polled function throws, so
+      // throwing here turned the 30s wait into a single-shot race against
+      // the preview's debounced render — green on a slow machine, red on
+      // a fast CI runner.
+      if (!preview) return [-1, -1, -1, -1];
       const context = preview.getContext("2d");
       if (!context) throw new Error("no 2d context");
       return Array.from(context.getImageData(px, py, 1, 1).data);
