@@ -1,6 +1,6 @@
 # CimaGen
 
-Static client-side image processing toolkit of 43 browser tools built with
+Static client-side image processing toolkit of 46 browser tools built with
 React 19, TypeScript and Vite 7, deployed to GitHub Pages. Each route exposes a
 focused browser tool for image transformation, export, inspection, or
 generation. All image data is processed entirely in the browser — files are
@@ -85,6 +85,9 @@ The project is intentionally designed around static hosting. It does not depend 
 | 41 | <img src="public/images/sample_image_diff_checker.webp" alt="Image Diff Checker" width="120"> | Image Diff Checker | Compare two images pixel by pixel with an adjustable threshold: changed pixels are highlighted over the dimmed original, with the changed share, mean difference, and changed region measured. | [Open](https://motebaya.github.io/cimagen/image-diff-checker) |
 | 42 | <img src="public/images/sample_color_picker.webp" alt="Color Picker" width="120"> | Color Picker | Pick the exact color of any pixel with a zoom loupe: HEX, RGB and HSL readouts with copy buttons, plus a sample history exportable as a palette strip. | [Open](https://motebaya.github.io/cimagen/color-picker) |
 | 43 | <img src="public/images/sample_image_histogram.webp" alt="Image Histogram" width="120"> | Image Histogram | Read an image's RGB and luminance histograms with per-channel mean, spread, and shadow/highlight clipping, and export the chart as a PNG. | [Open](https://motebaya.github.io/cimagen/image-histogram) |
+| 44 | <img src="public/images/sample_screenshot_beautifier.webp" alt="Screenshot Beautifier" width="120"> | Screenshot Beautifier | Place a screenshot on a styled backdrop with gradient or solid colour, padding, rounded corners, and a soft shadow, and export a presentation-ready PNG. | [Open](https://motebaya.github.io/cimagen/screenshot-beautifier) |
+| 45 | <img src="public/images/sample_before_after_combiner.webp" alt="Before/After Combiner" width="120"> | Before/After Combiner | Combine two images into one side-by-side, stacked, or split-view frame with optional Before and After labels, and export it as a PNG. | [Open](https://motebaya.github.io/cimagen/before-after-combiner) |
+| 46 | <img src="public/images/sample_passport_photo_maker.webp" alt="Passport Photo Maker" width="120"> | Passport Photo Maker | Make an Indonesian passport photo (pas foto) at 2x3, 3x4, or 4x6 cm with the background replaced by red, blue, or white, plus a tiled 4R print sheet. | [Open](https://motebaya.github.io/cimagen/passport-photo-maker) |
 
 ## How It Works
 
