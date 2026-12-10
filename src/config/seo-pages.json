@@ -391,6 +391,14 @@
       "image": "/cimagen/images/sample_background_blur.webp"
     },
     {
+      "path": "color-splash",
+      "pageKey": "colorSplash",
+      "title": "Color Splash - Keep One Colour, Greyscale the Rest | CimaGen",
+      "description": "Make a colour splash photo in the browser: keep one colour, sampled from the image or picked, and turn everything else greyscale, with hue tolerance and saturation floor controls. Nothing is uploaded.",
+      "keywords": "color splash, selective color, keep one color, black and white with color, colour pop photo",
+      "image": "/cimagen/images/sample_color_splash.webp"
+    },
+    {
       "path": "storage-model",
       "pageKey": "storageModel",
       "title": "Model Storage Manager - See and Delete Downloaded AI Models | CimaGen",

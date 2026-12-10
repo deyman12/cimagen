@@ -587,6 +587,17 @@ export const tools: ToolDefinition[] = [
     icon: "image",
     tags: ["portrait", "blur", "background", "bokeh", "depth"],
   },
+  {
+    id: "color-splash",
+    category: "Encode",
+    title: "Color Splash",
+    description:
+      "Keep one colour and turn the rest of the photo greyscale. Sample the colour from the image or pick it, then tune the hue tolerance and saturation floor.",
+    thumbnail: `${BASE}images/sample_color_splash.webp`,
+    href: "/color-splash",
+    icon: "palette",
+    tags: ["selective color", "greyscale", "splash", "hue", "pop"],
+  },
 ];
 
 export default tools;
