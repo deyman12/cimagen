@@ -1,6 +1,6 @@
 # CimaGen
 
-Static client-side image processing toolkit of 46 browser tools built with
+Static client-side image processing toolkit of 50 browser tools built with
 React 19, TypeScript and Vite 7, deployed to GitHub Pages. Each route exposes a
 focused browser tool for image transformation, export, inspection, or
 generation. All image data is processed entirely in the browser — files are
@@ -88,6 +88,10 @@ The project is intentionally designed around static hosting. It does not depend 
 | 44 | <img src="public/images/sample_screenshot_beautifier.webp" alt="Screenshot Beautifier" width="120"> | Screenshot Beautifier | Place a screenshot on a styled backdrop with gradient or solid colour, padding, rounded corners, and a soft shadow, and export a presentation-ready PNG. | [Open](https://motebaya.github.io/cimagen/screenshot-beautifier) |
 | 45 | <img src="public/images/sample_before_after_combiner.webp" alt="Before/After Combiner" width="120"> | Before/After Combiner | Combine two images into one side-by-side, stacked, or split-view frame with optional Before and After labels, and export it as a PNG. | [Open](https://motebaya.github.io/cimagen/before-after-combiner) |
 | 46 | <img src="public/images/sample_passport_photo_maker.webp" alt="Passport Photo Maker" width="120"> | Passport Photo Maker | Make an Indonesian passport photo (pas foto) at 2x3, 3x4, or 4x6 cm with the background replaced by red, blue, or white, plus a tiled 4R print sheet. | [Open](https://motebaya.github.io/cimagen/passport-photo-maker) |
+| 47 | <img src="public/images/sample_background_blur.webp" alt="Background Blur" width="120"> | Background Blur | Keep the subject sharp and blur the background behind it, with blur strength and an optional background dim, reusing the background remover's segmentation. | [Open](https://motebaya.github.io/cimagen/background-blur) |
+| 48 | <img src="public/images/sample_color_splash.webp" alt="Color Splash" width="120"> | Color Splash | Keep one colour in full and turn the rest of the photo greyscale: pick the colour, click the photo to sample it, and tune the hue tolerance and saturation floor. | [Open](https://motebaya.github.io/cimagen/color-splash) |
+| 49 | <img src="public/images/sample_photo_filters.webp" alt="Photo Filters" width="120"> | Photo Filters | Apply a curated preset look — sepia, noir, vintage, fade, warm, or cool — with one intensity slider blending the result back toward the original. | [Open](https://motebaya.github.io/cimagen/photo-filters) |
+| 50 | <img src="public/images/sample_barcode_generator.webp" alt="Barcode Generator" width="120"> | Barcode Generator | Generate a scannable CODE128 or EAN-13 barcode from text or digits, with bar width, height and human-readable text controls, and export it as PNG or SVG. | [Open](https://motebaya.github.io/cimagen/barcode-generator) |
 
 ## How It Works
 
